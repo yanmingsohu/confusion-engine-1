@@ -1,0 +1,30 @@
+[submodule "imgui"]
+	path = imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "bullet3"]
+	path = bullet3
+	url = https://github.com/bulletphysics/bullet3.git
+[submodule "ogre"]
+	path = ogre
+	url = https://github.com/OGRECave/ogre.git
+[submodule "openvdb"]
+	path = openvdb
+	url = https://github.com/AcademySoftwareFoundation/openvdb.git
+[submodule "sqlite"]
+	path = sqlite
+	url = https://github.com/sqlite/sqlite.git
+[submodule "librg"]
+	path = librg
+	url = https://github.com/zpl-c/librg.git
+[submodule "GameNetworkingSockets"]
+	path = GameNetworkingSockets
+	url = https://github.com/ValveSoftware/GameNetworkingSockets.git
+[submodule "zlib"]
+	path = zlib
+	url = https://github.com/madler/zlib.git
+[submodule "eventpp"]
+	path = eventpp
+	url = https://github.com/wqking/eventpp.git
+[submodule "angelscript"]
+	path = angelscript
+	url = https://github.com/codecat/angelscript-mirror.git
