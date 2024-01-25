@@ -27,6 +27,7 @@ zlib/**
 ChaiScript/**
 eventpp/**
 angelscript/**
+physfs/**
 
 **/.vs/**
 vs/x64/**
@@ -37,9 +38,3 @@ vs/x86/**
 _L/**
 _build/**
 
-!LICENSE.txt
-!COPYING.LESSER
-!*.sln
-!*.vcxproj
-!*.filters
-!*.user

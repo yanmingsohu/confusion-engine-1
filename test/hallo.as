@@ -1,4 +1,6 @@
 void main()
 {
-  print("\n\n\tHello world from Angel Script !\n\n");
+  print("\n\n");
+  print("\tHello world from Angel Script!!!");
+  print("\n\n");
 }
