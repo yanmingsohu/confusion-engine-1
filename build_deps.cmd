@@ -5,10 +5,12 @@ set VC=%VS_BUILD%\VC\Tools\MSVC\14.36.32532
 set CCC=%VC%\bin\Hostx64\x64
 set build=%~dp0\_build
 set root=%~dp0
+set CMOPT=-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 
 IF NOT DEFINED VSCMD_VER (
   call "%VS_BUILD%\VC\Auxiliary\Build\vcvars64.bat"
 )
+goto physfs
 
 
 :angelscript
@@ -29,17 +31,17 @@ cd %root%
 
 :physfs
 echo # physfs ---------------------------------------------
-cmake physfs/. -B %build%/physfs
+cmake physfs/. -B %build%/physfs %CMOPT%
 cd %build%/physfs
-nmake
+msbuild PhysicsFS.sln -maxCpuCount -p:Configuration=Release
 cd %root%
 
 
 :spdlog
 echo # spdlog ---------------------------------------------
-cmake spdlog/. -B %build%/spdlog
+cmake spdlog/. -B %build%/spdlog %CMOPT%
 cd %build%/spdlog
-nmake
+msbuild spdlog.sln -maxCpuCount -p:Configuration=Release
 cd %root%
 
 

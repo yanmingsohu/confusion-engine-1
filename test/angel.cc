@@ -8,6 +8,7 @@
 #include "angelscript.h"
 #include "scriptstdstring/scriptstdstring.h"
 #include "spdlog/spdlog.h"
+#include "physfs.h"
 
 using namespace std;
 
@@ -33,40 +34,43 @@ struct fmt::formatter<asSMessageInfo> : fmt::formatter<std::string> {
 
 
 void MessageCallback(const asSMessageInfo *msg) {
-  // const char* type;
   switch (msg->type) {
     default:
     case asMSGTYPE_INFORMATION:
-      // type = "\033[1;31mAngelScript info";
       spdlog::info(*msg);
       break;
+
     case asMSGTYPE_WARNING:
-      // type = "\033[1;33mAngelScript warning";
       spdlog::warn(*msg);
       break;
-    case asMSGTYPE_ERROR:
-      // type = "\033[1;37mAngelScript error";
+
+    case asMSGTYPE_ERROR: 
       spdlog::error(*msg);
       break;
   }
-  // printf("%s on %s(%d/%d) %s \033[0m\n", 
-  //     type, msg->section, msg->row, msg->col, msg->message);
 }
 
 
 int main() {
-  ifstream myfile("test/hallo.as");
-
-  string code;
-  if ( myfile.is_open() ) {
-    stringstream strStream;
-    strStream << myfile.rdbuf(); //read the file
-    code = strStream.str();
-    std::cout << code << std::endl;
-  } else {
-    std::cout << "cannot open code\n"; 
+  PHYSFS_init(NULL);
+  if (!PHYSFS_mount("./test", "/", 1)) {
+    spdlog::error("cannot mount fs");
     return 1;
   }
+
+  auto file = PHYSFS_openRead("hallo.as");
+  if (!file) {
+    spdlog::error("cannot open file");
+    return 2;
+  }
+  const PHYSFS_sint64 fsize = PHYSFS_fileLength(file);
+  char *buf = new char[fsize];
+  PHYSFS_readBytes(file, buf, fsize);
+
+  ifstream myfile("test/hallo.as");
+
+  string code(buf, fsize);
+  std::cout << code << std::endl;
 
   int r = 0;
   asIScriptEngine *engine = asCreateScriptEngine();
@@ -75,9 +79,11 @@ int main() {
   assert( r >= 0 ); 
   RegisterStdString(engine);
   
-  r = engine->RegisterGlobalFunction("void print(const string &in)", asFUNCTION(print), asCALL_CDECL); 
+  r = engine->RegisterGlobalFunction(
+      "void print(const string &in)", asFUNCTION(print), asCALL_CDECL); 
   assert( r >= 0 );
-  r = engine->RegisterGlobalFunction("void log(const string &in)", asFUNCTION(log), asCALL_CDECL); 
+  r = engine->RegisterGlobalFunction(
+      "void log(const string &in)", asFUNCTION(log), asCALL_CDECL); 
   assert( r >= 0 );
 
   asIScriptFunction* func = 0;
@@ -97,13 +103,20 @@ int main() {
   asIScriptContext* ctx = engine->CreateContext();
   ctx->Prepare(func);
   r = ctx->Execute();
-  assert( r == 0 );
+  if( r != asEXECUTION_FINISHED )
+  {
+    if( r == asEXECUTION_EXCEPTION )
+    {
+      spdlog::error("An exception {}\n", ctx->GetExceptionString());
+    }
+  }
 
   func->Release();
-  mod->Discard();
   ctx->Release();
   engine->ShutDownAndRelease();
+  PHYSFS_deinit();
+  delete buf;
 
-  printf("bye\n");
+  printf("\n  bye.\n");
   return r;
 }

@@ -28,6 +28,7 @@ ChaiScript/**
 eventpp/**
 angelscript/**
 physfs/**
+spdlog/**
 
 **/.vs/**
 vs/x64/**
@@ -37,4 +38,5 @@ vs/x86/**
 .vscode
 _L/**
 _build/**
+build/**
 
