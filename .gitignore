@@ -29,6 +29,7 @@ eventpp/**
 angelscript/**
 physfs/**
 spdlog/**
+daScript/**
 
 **/.vs/**
 vs/x64/**

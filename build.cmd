@@ -1,4 +1,5 @@
 @echo off
+prompt confusion-engine$S]
 
 set VS_BUILD=%ProgramFiles%\Microsoft Visual Studio\2022\Community
 set VC=%VS_BUILD%\VC\Tools\MSVC\14.36.32532

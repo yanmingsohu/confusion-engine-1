@@ -1,48 +1,60 @@
 @echo off
+prompt confusion-engine$S]
 
 set VS_BUILD=%ProgramFiles%\Microsoft Visual Studio\2022\Community
 set VC=%VS_BUILD%\VC\Tools\MSVC\14.36.32532
 set CCC=%VC%\bin\Hostx64\x64
 set build=%~dp0\_build
 set root=%~dp0
-set CMOPT=-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+set CMOPT=-G "Visual Studio 17 2022" -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+set MSBOPT=-maxCpuCount -p:Configuration=Release
+set LIB=%build%\libs
 
 IF NOT DEFINED VSCMD_VER (
   call "%VS_BUILD%\VC\Auxiliary\Build\vcvars64.bat"
 )
-goto physfs
+mkdir %LIB%
 
 
 :angelscript
-echo # angelscript ----------------------------------------
+echo # ------------------------------------------------------------------------
+echo # angelscript
 set AngelBuildFile=%~dp0\angelscript\sdk\angelscript\projects\msvc2022\angelscript.sln
-
-mkdir %build%\angelscript\release
-msbuild %AngelBuildFile% -maxCpuCount -p:Configuration=Release
-move %~dp0\angelscript\sdk\angelscript\lib\* %build%\angelscript\release\
-
-@REM mkdir %build%\angelscript\debug
-@REM msbuild %AngelBuildFile% -maxCpuCount -p:Configuration=Debug
-@REM move %~dp0\angelscript\sdk\angelscript\lib\* %build%\angelscript\debug\
-
-@REM rem msbuild %AngelBuildFile% -t:Clean
-cd %root%
+msbuild %AngelBuildFile% %MSBOPT%
+move %~dp0\angelscript\sdk\angelscript\lib\* %LIB%
 
 
 :physfs
-echo # physfs ---------------------------------------------
+echo # ------------------------------------------------------------------------
+echo # physfs
 cmake physfs/. -B %build%/physfs %CMOPT%
-cd %build%/physfs
-msbuild PhysicsFS.sln -maxCpuCount -p:Configuration=Release
-cd %root%
+msbuild %build%/physfs/PhysicsFS.sln %MSBOPT%
+mv %build%/physfs/Release/* %LIB%
 
 
 :spdlog
-echo # spdlog ---------------------------------------------
+echo # ------------------------------------------------------------------------
+echo # spdlog
 cmake spdlog/. -B %build%/spdlog %CMOPT%
-cd %build%/spdlog
-msbuild spdlog.sln -maxCpuCount -p:Configuration=Release
-cd %root%
+msbuild %build%/spdlog/spdlog.sln %MSBOPT%
+mv %build%/spdlog/Release/* %LIB%
+
+
+:dascript
+echo # ------------------------------------------------------------------------
+echo # daScript / Daslang
+cmake daScript/. -B %build%/daScript %CMOPT%
+msbuild %build%/daScript/DAS.sln %MSBOPT%
+mv %build%/daScript/Release/* %LIB%
 
 
 :allclean
+goto exit
+msbuild %AngelBuildFile% -t:Clean
+msbuild %build%/physfs/PhysicsFS.sln -t:Clean
+msbuild %build%/spdlog/spdlog.sln -t:Clean
+msbuild %build%/daScript/DAS.sln -t:Clean
+
+
+:exit
+cd %root%

@@ -6,3 +6,5 @@ void main()
 
   log("script exit");
 }
+
+// print("script init");

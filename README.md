@@ -17,9 +17,12 @@
 * [File system] https://icculus.org/physfs/
 * [Event dispatcher] https://github.com/wqking/eventpp
 
+
 ## backup script
-* https://dascript.org/ 
-* https://chaiscript.com/ 
-* https://www.angelcode.com/angelscript/ : https://www.angelcode.com/angelscript/sdk/docs/manual/index.html
-* https://wren.io/ https://github.com/matusnovak/wrenbind17
-* https://github.com/albertodemichelis/squirrel
+
+* [复杂] https://dascript.org/ 
+* [性能低] https://chaiscript.com/ 
+* [落后] https://www.angelcode.com/angelscript/ : https://www.angelcode.com/angelscript/sdk/docs/manual/index.html
+* [三年没更新] https://wren.io/ https://github.com/matusnovak/wrenbind17
+* [C api] https://github.com/albertodemichelis/squirrel
+* [没特点] https://github.com/luau-lang/luau

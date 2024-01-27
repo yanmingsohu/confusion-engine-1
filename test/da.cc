@@ -1,0 +1,70 @@
+// #undef NDEBUG
+
+#include <string>
+#include <assert.h>
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include "daScript/daScript.h"
+#include "spdlog/spdlog.h"
+#include "physfs.h"
+#include "core/fs.h"
+
+using namespace das;
+using namespace cfeg;
+
+
+int main() {
+  FileSystem fs;
+
+  if (!fs.mount("./test")) {
+    return 1;
+  }
+
+  PHYSFS_sint64 fsize = 0;
+  char *buf = 0;
+  if (!fs.readFile("t1.das", &buf, fsize)) {
+    return 2;
+  }
+
+  // NEED_ALL_DEFAULT_MODULES;
+  NEED_MODULE(Module_BuiltIn);
+
+  Module::Initialize();
+
+  auto fAccess = make_smart<FsFileAccess>();
+  auto fileInfo = make_unique<TextFileInfo>(buf, uint32_t(fsize), false);
+  fAccess->setFileInfo("t1.das", das::move(fileInfo));
+
+  TextPrinter tout;
+  ModuleGroup dummyLibGroup; 
+  auto program = compileDaScript("t1.das", fAccess, tout, dummyLibGroup);
+  if ( program->failed() ) {
+    spdlog::error("compile program failed");
+    for ( auto & err : program->errors ) {
+        tout << reportError(err.at, err.what, err.extra, err.fixme, err.cerr );
+    }
+    return -1;
+  }
+
+  // create context
+  Context ctx(program->getContextStackSize());
+  if ( !program->simulate(ctx, tout) ) {
+    spdlog::error("create context failed");
+    return -2;
+  }
+
+  // find function. its up to application to check, if function is not null
+  auto function = ctx.findFunction("test");
+  if ( !function ) {
+    spdlog::error("find function failed");
+    return -3;
+  }
+  // call context function
+  ctx.evalWithCatch(function, nullptr);
+  
+  Module::Shutdown();
+
+  spdlog::info("\n\n .bye\n");
+  return 0;
+}

@@ -9,8 +9,10 @@
 #include "scriptstdstring/scriptstdstring.h"
 #include "spdlog/spdlog.h"
 #include "physfs.h"
+#include "core/fs.h"
 
 using namespace std;
+using namespace cfeg;
 
 
 void print(string &msg) {
@@ -46,32 +48,30 @@ void MessageCallback(const asSMessageInfo *msg) {
 
     case asMSGTYPE_ERROR: 
       spdlog::error(*msg);
-      break;
+      break; 
   }
 }
 
 
 int main() {
-  PHYSFS_init(NULL);
-  if (!PHYSFS_mount("./test", "/", 1)) {
-    spdlog::error("cannot mount fs");
+  FileSystem fs;
+
+  if (!fs.mount("./test")) {
     return 1;
   }
-
-  auto file = PHYSFS_openRead("hallo.as");
-  if (!file) {
-    spdlog::error("cannot open file");
+  
+  PHYSFS_sint64 fsize = 0;
+  char *buf = 0;
+  if (!fs.readFile("hallo.as", &buf, fsize)) {
     return 2;
   }
-  const PHYSFS_sint64 fsize = PHYSFS_fileLength(file);
-  char *buf = new char[fsize];
-  PHYSFS_readBytes(file, buf, fsize);
-
-  ifstream myfile("test/hallo.as");
-
+  
   string code(buf, fsize);
   std::cout << code << std::endl;
+  delete buf;
+  buf = 0;
 
+  spdlog::info("Angel Script v{} [{}]", asGetLibraryVersion(), asGetLibraryOptions());
   int r = 0;
   asIScriptEngine *engine = asCreateScriptEngine();
 
@@ -114,8 +114,6 @@ int main() {
   func->Release();
   ctx->Release();
   engine->ShutDownAndRelease();
-  PHYSFS_deinit();
-  delete buf;
 
   printf("\n  bye.\n");
   return r;
