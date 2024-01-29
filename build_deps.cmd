@@ -69,18 +69,12 @@ cmake --build %build%/SDL --config Release
 mv %build%/SDL/Release/* %LIB%
 
 
-:ogre
-echo # ------------------------------------------------------------------------
-echo # Ogre
-rem set ZLIB_LIBRARY=%LIB%/zlibstatic.lib
-cmake ogre/. -B %build%/ogre %CMOPT% -DZLIB_INCLUDE_DIR=%root%/zlib -DOGRE_BUILD_RENDERSYSTEM_GLES2=OFF -DOGRE_BUILD_RENDERSYSTEM_TINY=OFF -DOGRE_STATIC=ON -DOGRE_BUILD_SAMPLES2=OFF -DOGRE_BUILD_SAMPLES=OFF -DOGRE_BUILD_TOOLS=OFF
-
-
 :ogre-next
 echo # ------------------------------------------------------------------------
 echo # Ogre-Next
-cmake ogre-next/. -B %build%/ogre-next %CMOPT%
-cmake --build %build%/ogre-next --config Release
+cmake ogre-next/. -B %build%/ogre-next %CMOPT% -DOGRE_STATIC=ON -DRapidjson_INCLUDE_DIR=%root%/rapidjson/include
+msbuild %build%/ogre-next/OGRE-Next.sln %MSBOPT% 
+mv %build%/ogre-next/lib/Release/* %LIB%
 
 
 :allclean
@@ -89,6 +83,9 @@ msbuild %AngelBuildFile% -t:Clean
 msbuild %build%/physfs/PhysicsFS.sln -t:Clean
 msbuild %build%/spdlog/spdlog.sln -t:Clean
 msbuild %build%/daScript/DAS.sln -t:Clean
+msbuild %build%/zlib/zlib.sln -t:Clean
+msbuild %build%/SDL/SDL3.sln -t:Clean
+msbuild %build%/ogre-next/OGRE-Next.sln -t:Clean
 
 
 :exit

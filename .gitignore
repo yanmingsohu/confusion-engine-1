@@ -32,6 +32,7 @@ spdlog/**
 daScript/**
 SDL/**
 ogre-next/**
+rapidjson/**
 
 **/.vs/**
 vs/x64/**

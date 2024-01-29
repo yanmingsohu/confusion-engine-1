@@ -9,8 +9,11 @@ IF NOT DEFINED VSCMD_VER (
   call "%VS_BUILD%\VC\Auxiliary\Build\vcvars64.bat"
 )
 
-cmake -B _build/
+cmake -B _build/ -G "Visual Studio 17 2022"
 
-cd _build/
-nmake
-cd ..
+rem cd _build/
+rem nmake
+msbuild /p:OutDir=. _build/confusion-engine.sln -maxCpuCount -p:Configuration=Release 
+rem mv _build/Release/*.exe _build/
+
+cd %~dp0

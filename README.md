@@ -1,10 +1,14 @@
 # Confusion Game Engine
 
+## Build
+
+add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 
 # Reference
 
 * [GUI] https://github.com/ocornut/imgui
-* [Render] https://github.com/OGRECave/ogre-next
+* [Render] https://github.com/OGRECave/ogre-next 
+  @doc https://ogrecave.github.io/ogre-next/api/2.3/index.html
 * [Physics] https://github.com/bulletphysics/bullet3
 * [Script] https://www.angelcode.com/angelscript/
 * [3d space] https://www.openvdb.org/
@@ -23,7 +27,7 @@
 
 * [复杂] https://dascript.org/ 
 * [性能低] https://chaiscript.com/ 
-* [落后] https://www.angelcode.com/angelscript/ : https://www.angelcode.com/angelscript/sdk/docs/manual/index.html
+* [落后] https://www.angelcode.com/angelscript/ @ https://www.angelcode.com/angelscript/sdk/docs/manual/index.html
 * [三年没更新] https://wren.io/ https://github.com/matusnovak/wrenbind17
 * [C api] https://github.com/albertodemichelis/squirrel
 * [没特点] https://github.com/luau-lang/luau

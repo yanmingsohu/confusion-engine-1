@@ -40,3 +40,6 @@
 [submodule "ogre-next"]
 	path = ogre-next
 	url = https://github.com/OGRECave/ogre-next.git
+[submodule "rapidjson"]
+	path = rapidjson
+	url = https://github.com/Tencent/rapidjson.git
