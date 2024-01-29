@@ -18,7 +18,7 @@ class MyWindowEventListener final : public Ogre::WindowEventListener
 public:
     MyWindowEventListener() : mQuit( false ) {}
     void windowClosed( Ogre::Window *rw ) override { mQuit = true; }
-    bool getQuit() const { return mQuit; }
+    inline bool getQuit() const { return mQuit; }
 };
 
 
@@ -33,18 +33,15 @@ static void screen() {
   root.installPlugin(&gl3, 0);
   root.installPlugin(&fx, 0);
 
-  // if( !root.showConfigDialog() ) {
-  //   spdlog::info("config closed");
-  //   return;
-  // }
+  if( !root.showConfigDialog() ) {
+    spdlog::info("config closed");
+    return;
+  }
   
-  auto render = root.getRenderSystemByName(d11.getName());
-  root.setRenderSystem(render);
-  // root.getRenderSystem()->setConfigOption( "sRGB Gamma Conversion", "Yes" );
-  Ogre::Window *window = root.initialise( true, "Tutorial 00: Basic" );
+  Ogre::Window *window = root.initialise( true, "Hallo Ogre" );
   MyWindowEventListener myWindowEventListener;
   Ogre::WindowEventUtilities::
-  addWindowEventListener( window, &myWindowEventListener );
+    addWindowEventListener( window, &myWindowEventListener );
   spdlog::info("init");
 
   for(int gap = 0;;) {
@@ -62,7 +59,7 @@ static void screen() {
   }
 
   Ogre::WindowEventUtilities::
-  removeWindowEventListener( window, &myWindowEventListener );
+    removeWindowEventListener( window, &myWindowEventListener );
 }
 
 
@@ -72,9 +69,7 @@ int main() {
   try {
     screen();
   } catch (Ogre::Exception &e) {
-    spdlog::error("Ogre {} {} {} {}/{}", 
-      e.what(), e.getFile(), e.getSource(), 
-      e.getLine(), e.getNumber());
+    spdlog::error("Ogre {}", e.what());
   }
 
   spdlog::info("\n\n bye.\n");
