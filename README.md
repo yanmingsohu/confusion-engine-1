@@ -4,7 +4,7 @@
 # Reference
 
 * [GUI] https://github.com/ocornut/imgui
-* [Render] https://github.com/OGRECave/ogre
+* [Render] https://github.com/OGRECave/ogre-next
 * [Physics] https://github.com/bulletphysics/bullet3
 * [Script] https://www.angelcode.com/angelscript/
 * [3d space] https://www.openvdb.org/
@@ -16,6 +16,7 @@
 * [Input] https://github.com/libsdl-org/SDL
 * [File system] https://icculus.org/physfs/
 * [Event dispatcher] https://github.com/wqking/eventpp
+* [Image] https://github.com/bkaradzic/bimg
 
 
 ## backup script

@@ -2,12 +2,15 @@
 #include "physfs.h"
 #include "spdlog/spdlog.h"
 #include <string>
+#include <mutex>
 
 namespace cfeg {
 
+  static std::mutex fs_mutex;
   int FileSystem::count = 0;
 
   FileSystem::FileSystem() {
+    std::lock_guard<std::mutex> guard(fs_mutex);
     if (count == 0) {
       PHYSFS_init(0);
     }
@@ -15,6 +18,7 @@ namespace cfeg {
   }
 
   FileSystem::~FileSystem() {
+    std::lock_guard<std::mutex> guard(fs_mutex);
     --count;
     if (count == 0) {
       PHYSFS_deinit();

@@ -4,9 +4,6 @@
 [submodule "bullet3"]
 	path = bullet3
 	url = https://github.com/bulletphysics/bullet3.git
-[submodule "ogre"]
-	path = ogre
-	url = https://github.com/OGRECave/ogre.git
 [submodule "openvdb"]
 	path = openvdb
 	url = https://github.com/AcademySoftwareFoundation/openvdb.git
@@ -37,3 +34,9 @@
 [submodule "daScript"]
 	path = daScript
 	url = https://github.com/GaijinEntertainment/daScript.git
+[submodule "SDL"]
+	path = SDL
+	url = https://github.com/libsdl-org/SDL.git
+[submodule "ogre-next"]
+	path = ogre-next
+	url = https://github.com/OGRECave/ogre-next.git

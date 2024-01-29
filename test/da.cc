@@ -5,6 +5,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <mutex>
 #include "daScript/daScript.h"
 #include "spdlog/spdlog.h"
 #include "physfs.h"
@@ -14,6 +15,24 @@ using namespace das;
 using namespace cfeg;
 
 
+class ScriptOut : public TextWriter {
+private:
+  mutex pmut;
+  int pos = 0;
+
+public:
+  virtual void output() override {
+    lock_guard<mutex> guard(pmut);
+    int newPos = tellp();
+    if (newPos != pos) {
+        string st(data.data() + pos, newPos - pos);
+        spdlog::info(st);
+        pos = newPos;
+    }
+  }
+};
+
+
 int main() {
   FileSystem fs;
 
@@ -21,24 +40,27 @@ int main() {
     return 1;
   }
 
+  const char scriptfn[] = "t1.das";
   PHYSFS_sint64 fsize = 0;
   char *buf = 0;
-  if (!fs.readFile("t1.das", &buf, fsize)) {
+  if (!fs.readFile(scriptfn, &buf, fsize)) {
     return 2;
   }
 
   // NEED_ALL_DEFAULT_MODULES;
   NEED_MODULE(Module_BuiltIn);
+  NEED_MODULE(Module_Strings);
+  NEED_MODULE(Module_DASBIND);
 
-  Module::Initialize();
+  // Module::Initialize();
 
   auto fAccess = make_smart<FsFileAccess>();
   auto fileInfo = make_unique<TextFileInfo>(buf, uint32_t(fsize), false);
-  fAccess->setFileInfo("t1.das", das::move(fileInfo));
+  fAccess->setFileInfo(scriptfn, das::move(fileInfo));
 
-  TextPrinter tout;
+  ScriptOut tout;
   ModuleGroup dummyLibGroup; 
-  auto program = compileDaScript("t1.das", fAccess, tout, dummyLibGroup);
+  auto program = compileDaScript(scriptfn, fAccess, tout, dummyLibGroup);
   if ( program->failed() ) {
     spdlog::error("compile program failed");
     for ( auto & err : program->errors ) {
@@ -46,6 +68,8 @@ int main() {
     }
     return -1;
   }
+
+  tout << scriptfn << buf;
 
   // create context
   Context ctx(program->getContextStackSize());
@@ -63,7 +87,7 @@ int main() {
   // call context function
   ctx.evalWithCatch(function, nullptr);
   
-  Module::Shutdown();
+  // Module::Shutdown();
 
   spdlog::info("\n\n .bye\n");
   return 0;

@@ -30,6 +30,8 @@ angelscript/**
 physfs/**
 spdlog/**
 daScript/**
+SDL/**
+ogre-next/**
 
 **/.vs/**
 vs/x64/**
