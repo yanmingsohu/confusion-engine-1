@@ -1,13 +1,9 @@
 *.exe
 *.pck
 *.PCK
-*.jpg
-*.ico
 *.dll
 *.so
 *.dat
-*.txt
-*.ini
 *.lib
 *.iobj
 *.ipdb
@@ -43,5 +39,3 @@ vs/x86/**
 _L/**
 _build/**
 build/**
-
-!CMakeLists.txt
