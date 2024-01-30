@@ -29,6 +29,7 @@ daScript/**
 SDL/**
 ogre-next/**
 rapidjson/**
+filament/**
 
 **/.vs/**
 vs/x64/**

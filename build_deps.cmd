@@ -18,7 +18,7 @@ set LIB=%build%\libs
 mkdir %LIB%
 
 rem Skip and Test!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-goto ogre-next
+goto filament
 
 
 :angelscript
@@ -77,6 +77,37 @@ msbuild %build%/ogre-next/OGRE-Next.sln %MSBOPT%
 mv %build%/ogre-next/lib/Release/* %LIB%
 
 
+:filament
+echo # ------------------------------------------------------------------------
+echo # Filament
+cmake filament/. -B %build%/filament %CMOPT% -DFILAMENT_SKIP_SAMPLES=ON
+msbuild %build%/filament/TNT.sln %MSBOPT%
+mkdir %LIB%\filament
+mv %build%/filament/filament/Release/* %LIB%/filament
+mv %build%/filament/filament/backend/Release/* %LIB%/filament
+mv %build%/filament/libs/bluegl/Release/* %LIB%/filament
+mv %build%/filament/libs/camutils/Release/* %LIB%/filament
+mv %build%/filament/libs/filabridge/Release/* %LIB%/filament
+mv %build%/filament/libs/filaflat/Release/* %LIB%/filament
+mv %build%/filament/libs/filagui/Release/* %LIB%/filament
+mv %build%/filament/libs/filamat/Release/* %LIB%/filament
+mv %build%/filament/libs/filamentapp/Release/* %LIB%/filament
+mv %build%/filament/libs/filameshio/Release/* %LIB%/filament
+mv %build%/filament/libs/geometry/Release/* %LIB%/filament
+mv %build%/filament/libs/gltfio/Release/* %LIB%/filament
+mv %build%/filament/libs/ibl/Release/* %LIB%/filament
+mv %build%/filament/libs/iblprefilter/Release/* %LIB%/filament
+mv %build%/filament/libs/image/Release/* %LIB%/filament
+mv %build%/filament/libs/imageio/Release/* %LIB%/filament
+mv %build%/filament/libs/ktxreader/Release/* %LIB%/filament
+mv %build%/filament/libs/matdbg/Release/* %LIB%/filament
+mv %build%/filament/libs/math/Release/* %LIB%/filament
+mv %build%/filament/libs/mathio/Release/* %LIB%/filament
+mv %build%/filament/libs/uberz/Release/* %LIB%/filament
+mv %build%/filament/libs/utils/Release/* %LIB%/filament
+mv %build%/filament/libs/viewer/Release/* %LIB%/filament
+
+
 :allclean
 goto exit
 msbuild %AngelBuildFile% -t:Clean
@@ -86,6 +117,7 @@ msbuild %build%/daScript/DAS.sln -t:Clean
 msbuild %build%/zlib/zlib.sln -t:Clean
 msbuild %build%/SDL/SDL3.sln -t:Clean
 msbuild %build%/ogre-next/OGRE-Next.sln -t:Clean
+msbuild %build%/filament/TNT.sln -t:Clean
 
 
 :exit

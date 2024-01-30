@@ -9,7 +9,9 @@ IF NOT DEFINED VSCMD_VER (
   call "%VS_BUILD%\VC\Auxiliary\Build\vcvars64.bat"
 )
 
-cmake -B _build/ -G "Visual Studio 17 2022"
+IF Not DEFINED sk (
+  cmake -B _build/ -G "Visual Studio 17 2022"
+)
 
 rem cd _build/
 rem nmake

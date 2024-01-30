@@ -7,8 +7,8 @@ add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 # Reference
 
 * [GUI] https://github.com/ocornut/imgui
-* [Render] https://github.com/OGRECave/ogre-next 
-  @doc https://ogrecave.github.io/ogre-next/api/2.3/index.html
+* [Render 2] https://github.com/google/filament
+  @doc https://google.github.io/filament/Filament.html
 * [Physics] https://github.com/bulletphysics/bullet3
 * [Script] https://www.angelcode.com/angelscript/
 * [3d space] https://www.openvdb.org/
@@ -22,8 +22,10 @@ add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 * [Event dispatcher] https://github.com/wqking/eventpp
 * [Image] https://github.com/bkaradzic/bimg
 
+> https://github.com/jslee02/awesome-graphics-libraries
 
-## backup script
+
+## Abandoned
 
 * [复杂] https://dascript.org/ 
 * [性能低] https://chaiscript.com/ 
@@ -31,3 +33,4 @@ add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 * [三年没更新] https://wren.io/ https://github.com/matusnovak/wrenbind17
 * [C api] https://github.com/albertodemichelis/squirrel
 * [没特点] https://github.com/luau-lang/luau
+* [复杂] https://github.com/OGRECave/ogre-next @doc https://ogrecave.github.io/ogre-next/api/2.3/index.html

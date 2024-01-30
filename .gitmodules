@@ -43,3 +43,6 @@
 [submodule "rapidjson"]
 	path = rapidjson
 	url = https://github.com/Tencent/rapidjson.git
+[submodule "filament"]
+	path = filament
+	url = https://github.com/google/filament.git
