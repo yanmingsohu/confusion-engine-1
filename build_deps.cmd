@@ -69,14 +69,6 @@ cmake --build %build%/SDL --config Release
 mv %build%/SDL/Release/* %LIB%
 
 
-:ogre-next
-echo # ------------------------------------------------------------------------
-echo # Ogre-Next
-cmake ogre-next/. -B %build%/ogre-next %CMOPT% -DOGRE_STATIC=ON -DRapidjson_INCLUDE_DIR=%root%/rapidjson/include
-msbuild %build%/ogre-next/OGRE-Next.sln %MSBOPT% 
-mv %build%/ogre-next/lib/Release/* %LIB%
-
-
 :filament
 echo # ------------------------------------------------------------------------
 echo # Filament

@@ -26,8 +26,6 @@ int main() {
   MaterialInstance *materialInstance = 0;
   VertexBuffer *vertexBuffer = 0;
   IndexBuffer *indexBuffer = 0;
-  BufferInterfaceBlock a;
-  DictionaryReader b;
 
   Entity renderable = EntityManager::get().create();
   // build a quad
