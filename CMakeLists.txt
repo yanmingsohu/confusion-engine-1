@@ -42,7 +42,14 @@ link_libraries(zlibstatic.lib)
 
 # SDL
 include_directories(SDL/include)
-link_libraries(SDL3-static.lib)
+link_libraries(SDL3-static.lib
+    opengl32.lib
+    dxgi.lib
+    dxguid.lib
+    d3d11.lib
+    winmm.lib
+    version.lib
+    cfgmgr32.lib)
 
 
 # filament
@@ -59,7 +66,9 @@ link_libraries(filament/filament
     filament/ibl
     filament/filamat
     filament/filabridge
-    filament/filaflat)
+    filament/filaflat
+    filament/bluevk
+    filament/smol-v)
 
 
 # imgui

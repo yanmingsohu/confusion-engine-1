@@ -72,12 +72,13 @@ mv %build%/SDL/Release/* %LIB%
 :filament
 echo # ------------------------------------------------------------------------
 echo # Filament
-cmake filament/. -B %build%/filament %CMOPT% -DFILAMENT_SKIP_SAMPLES=ON
+cmake filament/. -B %build%/filament %CMOPT% -DFILAMENT_SKIP_SAMPLES=ON -DFILAMENT_SUPPORTS_VULKAN=ON
 msbuild %build%/filament/TNT.sln %MSBOPT%
 mkdir %LIB%\filament
 mv %build%/filament/filament/Release/* %LIB%/filament
 mv %build%/filament/filament/backend/Release/* %LIB%/filament
 mv %build%/filament/libs/bluegl/Release/* %LIB%/filament
+mv %build%/filament/libs/bluevk/Release/* %LIB%/filament
 mv %build%/filament/libs/camutils/Release/* %LIB%/filament
 mv %build%/filament/libs/filabridge/Release/* %LIB%/filament
 mv %build%/filament/libs/filaflat/Release/* %LIB%/filament
@@ -98,6 +99,7 @@ mv %build%/filament/libs/mathio/Release/* %LIB%/filament
 mv %build%/filament/libs/uberz/Release/* %LIB%/filament
 mv %build%/filament/libs/utils/Release/* %LIB%/filament
 mv %build%/filament/libs/viewer/Release/* %LIB%/filament
+mv %build%/filament/third_party/smol-v/tnt/Release/* %LIB%/filament
 
 
 :allclean
