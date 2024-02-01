@@ -16,8 +16,9 @@ include_directories(
     angelscript/sdk/angelscript/include
     ${asAddon})
 link_libraries(angelscript64.lib)
-set(asExt 
+set(asAddonSrc
     ${asAddon}/scriptstdstring/scriptstdstring.cpp)
+add_library(asAddonLib OBJECT ${asAddonSrc})
 
 
 # Physfs
@@ -73,21 +74,31 @@ link_libraries(filament/filament
 
 # imgui
 include_directories(imgui)
-set(imguiExt imgui/imgui.cpp 
+set(imguiSrc 
+    imgui/imgui.cpp 
     imgui/imgui_draw.cpp 
     imgui/imgui_tables.cpp
     imgui/imgui_widgets.cpp)
+add_library(imguiLib OBJECT ${imguiSrc})
 
 
 # Core
-set(extAll ${asExt} ${ogreExt} ${imguiExt})
 set(coreSrc 
     core/fs.cc
     core/screen.cc
     core/guio.cc)
-add_executable(confusion-engine core/main.cc ${extAll} ${coreSrc})
+add_library(coreLib OBJECT ${coreSrc} 
+    $<TARGET_OBJECTS:imguiLib>)
+set(allLib
+    $<TARGET_OBJECTS:coreLib>
+    $<TARGET_OBJECTS:imguiLib>)
+
+
+# Core Executable
+add_executable(confusion-engine core/main.cc ${allLib})
 
 # Tests
-add_executable(testAngel test/angel.cc ${extAll} ${coreSrc})
-add_executable(testDa test/da.cc ${extAll} ${coreSrc})
-add_executable(filament test/filamentdemo.cc ${extAll} ${coreSrc})
+# add_executable(testAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
+add_executable(testDa test/da.cc ${allLib})
+# add_executable(filament test/filamentdemo.cc ${allLib})
+add_executable(testScreen test/screen.cc ${allLib})
