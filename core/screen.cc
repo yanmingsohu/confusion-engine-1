@@ -69,7 +69,8 @@ namespace cfeg {
     renderer = engine->createRenderer();
     swapChain = engine->createSwapChain(native_win, SwapChain::CONFIG_HAS_STENCIL_BUFFER);
 
-    camera = engine->createCamera(utils::EntityManager::get().create());
+    cameraEnt = utils::EntityManager::get().create();
+    camera = engine->createCamera(cameraEnt);
     view = engine->createView();
     scene = engine->createScene();
 
@@ -96,6 +97,13 @@ namespace cfeg {
 
 
   Screen::~Screen() {
+    engine->destroy(swapChain);
+    engine->destroy(renderer);
+    engine->destroy(view);
+    engine->destroy(scene);
+    engine->destroyCameraComponent(cameraEnt);
+    utils::EntityManager::get().destroy(cameraEnt);
+
     Engine::destroy(&engine);
 
     delete event;
@@ -123,8 +131,8 @@ namespace cfeg {
   }
 
 
-  void Screen::addEntity(utils::Entity *e) {
-    scene->addEntity(*e);
+  void Screen::addEntity(utils::Entity e) {
+    scene->addEntity(e);
   }
 
 
@@ -143,7 +151,7 @@ namespace cfeg {
             .normalized(VertexAttribute::COLOR)
             .build(*engine);      
     static const Vertex TRIANGLE_VERTICES[3] = {
-        {{1, 0}, 0xffff0000u},
+        {{1, 0.5}, 0xffff0000u},
         {{std::cos(M_PI * 2 / 3), std::sin(M_PI * 2 / 3)}, 0xff00ff00u},
         {{std::cos(M_PI * 4 / 3), std::sin(M_PI * 4 / 3)}, 0xff0000ffu},
     };

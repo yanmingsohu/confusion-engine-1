@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
+#include <utils/Entity.h>
 
-// namespace utils {};
 class SDL_Window;
 union SDL_Event;
 
@@ -12,10 +12,6 @@ namespace filament {
   class Camera;
   class View;
   class Scene;
-}
-
-namespace utils {
-  class Entity;
 }
 
 
@@ -33,6 +29,7 @@ namespace cfeg {
     filament::Renderer* renderer;
     filament::SwapChain* swapChain;
     filament::Camera* camera;
+    utils::Entity cameraEnt;
     filament::View* view;
     filament::Scene* scene;
 
@@ -48,7 +45,7 @@ namespace cfeg {
 
     bool init();
     void oneFrame();
-    void addEntity(utils::Entity* e);
+    void addEntity(utils::Entity e);
     void setCamera();
     void updateCamera();
     void triangle();
