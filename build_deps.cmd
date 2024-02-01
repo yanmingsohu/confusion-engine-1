@@ -72,7 +72,7 @@ mv %build%/SDL/Release/* %LIB%
 :filament
 echo # ------------------------------------------------------------------------
 echo # Filament
-cmake filament/. -B %build%/filament %CMOPT% -DFILAMENT_SKIP_SAMPLES=ON -DFILAMENT_SUPPORTS_VULKAN=ON
+cmake filament/. -B %build%/filament %CMOPT% -DFILAMENT_SKIP_SAMPLES=OFF -DFILAMENT_SUPPORTS_VULKAN=ON
 msbuild %build%/filament/TNT.sln %MSBOPT%
 mkdir %LIB%\filament
 mv %build%/filament/filament/Release/* %LIB%/filament

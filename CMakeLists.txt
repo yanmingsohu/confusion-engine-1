@@ -10,6 +10,7 @@ link_directories(${bdp}/libs)
 include_directories(.)
 add_compile_options("/std:c++20")
 
+
 # Angel Script
 set(asAddon angelscript/sdk/add_on)
 include_directories(
@@ -22,11 +23,17 @@ add_library(asAddonLib OBJECT ${asAddonSrc})
 
 
 # Physfs
+# set(PHYSFS_BUILD_STATIC ON)
+# set(PHYSFS_BUILD_SHARED OFF)
+# add_subdirectory(physfs)
 include_directories(physfs/src)
 link_libraries(physfs-static.lib)
 
 
+
 # Spdlog
+# set(SPDLOG_BUILD_SHARED OFF)
+# add_subdirectory(spdlog)
 include_directories(spdlog/include)
 link_libraries(spdlog.lib)
 
@@ -58,6 +65,9 @@ include_directories(filament/filament/include
     filament/filament/backend/include
     filament/libs/utils/include
     filament/libs/math/include
+    filament/libs/camutils/include
+    filament/libs/filamentapp/include
+    filament/libs/iblprefilter/include
     filament/libs/filabridge/include)
 link_libraries(filament/filament 
     filament/backend 
@@ -69,7 +79,12 @@ link_libraries(filament/filament
     filament/filabridge
     filament/filaflat
     filament/bluevk
-    filament/smol-v)
+    filament/smol-v
+    filament/filamentapp)
+# add_library(filamentRs OBJECT
+#     ${bdp}/filament/samples/generated/resources/resources.c
+#     ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c
+#     ${bdp}/filament/generated/resources/materials.c)
 
 
 # imgui
@@ -100,5 +115,7 @@ add_executable(confusion-engine core/main.cc ${allLib})
 # Tests
 # add_executable(testAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
 add_executable(testDa test/da.cc ${allLib})
-# add_executable(filament test/filamentdemo.cc ${allLib})
+add_executable(filament test/filamentdemo.cc ${allLib}
+    ${bdp}/filament/samples/generated/resources/resources.c
+    ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c)
 add_executable(testScreen test/screen.cc ${allLib})

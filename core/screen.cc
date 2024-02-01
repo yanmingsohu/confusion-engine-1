@@ -1,25 +1,209 @@
 #include "core/screen.h"
+
+#include "filament/FilamentAPI.h"
+#include "filament/Engine.h"
+#include "filament/SwapChain.h"
+#include "filament/Renderer.h"
+#include "filament/RenderableManager.h"
+#include "filament/View.h"
+#include "filament/Viewport.h"
+#include "filament/Scene.h"
+#include "filament/VertexBuffer.h"
+#include "filament/IndexBuffer.h"
+#include "filament/Material.h"
+#include "filament/Camera.h"
+#include "filament/Skybox.h"
+#include "utils/EntityManager.h"
+
 #include "spdlog/spdlog.h"
+#include "SDL3/SDL.h"
+#include "core/fs.h"
+#include <assert.h>
+
+using namespace filament;
 
 
 namespace cfeg {
 
-
-  Screen::Screen() {
+  static void sdl_version() {
+    SDL_version ver;
+    SDL_GetVersion(&ver);
+    const char* videod = SDL_GetCurrentVideoDriver();
+    if (!videod) {
+      videod = "Unknow Video Driver";
+    }
+    spdlog::info("SDL v{}.{}.{}, {}", 
+      ver.major, ver.minor, ver.patch, videod);
   }
 
 
-  Screen::~Screen() {
+  Screen::Screen(FileSystem* _fs) : run(false), fs(_fs) {
+    event = new SDL_Event;
   }
 
 
   bool Screen::init() {
-    return false;
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
+      spdlog::error("Error SDL2 Initialization: {}", SDL_GetError());
+      return false;
+    }
+
+    sdl_win = SDL_CreateWindow(
+      APP_NAME, 800, 600, SDL_WINDOW_VULKAN);
+
+    if (sdl_win == NULL) {
+      spdlog::error("Error window creation");
+      return false;
+    }
+
+    sdl_version();
+
+    auto native_win = SDL_GetProperty(
+      SDL_GetWindowProperties(sdl_win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+    if (!native_win) {
+      spdlog::error("Error window HWND");
+      return false;
+    }
+
+    engine = Engine::create(Engine::Backend::VULKAN);
+    renderer = engine->createRenderer();
+    swapChain = engine->createSwapChain(native_win, SwapChain::CONFIG_HAS_STENCIL_BUFFER);
+
+    camera = engine->createCamera(utils::EntityManager::get().create());
+    view = engine->createView();
+    scene = engine->createScene();
+
+    view->setCamera(camera);
+    view->setScene(scene);
+    view->setViewport({ 0, 0, 800, 600 });
+    
+    run = true;
+    return true;
   }
 
 
-  bool Screen::oneFrame() {
-    return false;
+  void Screen::setCamera() {
+    camera->setProjection(60, 800 / 600, 0.1, 50);
   }
-  
-} // namespace cfeg
+
+
+  void Screen::updateCamera() {
+    math::float3 kCameraCenter = {0.0f, 0.0f, 0.0f};
+    math::float3 kCameraUp = {0.0f, 1.0f, 0.0f};
+    float kCameraDist = 3.0f;
+    camera->lookAt({0.0f, 0.0f, kCameraDist}, kCameraCenter, kCameraUp);
+  }
+
+
+  Screen::~Screen() {
+    Engine::destroy(&engine);
+
+    delete event;
+    if (sdl_win) {
+      SDL_DestroyWindow(sdl_win);
+    }
+    SDL_Quit();
+  }
+
+
+  void Screen::oneFrame() {
+    assert(engine && "engine init fail");
+
+    if (SDL_PollEvent(event)) {
+      if (event->type == SDL_EVENT_QUIT) {
+        spdlog::info("Quit event");
+        run = false;
+      }
+    }
+
+    if (renderer->beginFrame(swapChain)) {
+      renderer->render(view);
+      renderer->endFrame();
+    }
+  }
+
+
+  void Screen::addEntity(utils::Entity *e) {
+    scene->addEntity(*e);
+  }
+
+
+  void Screen::triangle() {
+    const double M_PI = 3.14159265358979323846;
+    struct Vertex {
+        math::float2 position;
+        uint32_t color;
+    };
+
+    auto vb = VertexBuffer::Builder()
+            .vertexCount(3)
+            .bufferCount(1)
+            .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT2, 0, 12)
+            .attribute(VertexAttribute::COLOR, 0, VertexBuffer::AttributeType::UBYTE4, 8, 12)
+            .normalized(VertexAttribute::COLOR)
+            .build(*engine);      
+    static const Vertex TRIANGLE_VERTICES[3] = {
+        {{1, 0}, 0xffff0000u},
+        {{std::cos(M_PI * 2 / 3), std::sin(M_PI * 2 / 3)}, 0xff00ff00u},
+        {{std::cos(M_PI * 4 / 3), std::sin(M_PI * 4 / 3)}, 0xff0000ffu},
+    };
+    vb->setBufferAt(*engine, 0,
+        VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
+
+    auto ib = IndexBuffer::Builder()
+            .indexCount(3)
+            .bufferType(IndexBuffer::IndexType::USHORT)
+            .build(*engine);
+    static constexpr uint16_t TRIANGLE_INDICES[3] = { 0, 1, 2 };
+    ib->setBuffer(*engine,
+            IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
+
+    std::string buf;
+    fs->readFile("material/bakedColor.filamat", buf);
+    auto mat = Material::Builder()
+            .package(buf.c_str(), buf.size())
+            .build(*engine);
+
+    auto renderable = utils::EntityManager::get().create();
+    RenderableManager::Builder(1)
+            .boundingBox({{ -1, -1, -1 }, { 1, 1, 1 }})
+            .material(0, mat->getDefaultInstance())
+            .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, vb, ib, 0, 3)
+            .culling(false)
+            .receiveShadows(false)
+            .castShadows(false)
+            .build(*engine, renderable);
+    scene->addEntity(renderable);
+
+    auto skybox = Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(*engine);
+    scene->setSkybox(skybox);
+    // view->setPostProcessingEnabled(false);
+
+    // camera->setExposure(16.0f, 1 / 125.0f, 100.0f);
+  }
+
+
+  void Frame::begin() {
+    b = SDL_GetPerformanceCounter();
+  }
+
+
+  void Frame::end() {
+    e = SDL_GetPerformanceCounter();
+  }
+
+
+  void Frame::wait() {
+    SDL_Delay(1000 / fps - ((e - b) / pff / 1000));
+  }
+
+
+  Frame::Frame(uint64_t _f) : fps(_f) {
+    pff = SDL_GetPerformanceFrequency();
+  }
+
+
+  void Frame::print() {
+    printf("\r[ %5d %5d ] ", fc++, e-b);
+  }
+}

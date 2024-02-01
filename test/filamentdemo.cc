@@ -4,12 +4,18 @@
 #include "filament/Renderer.h"
 #include "filament/RenderableManager.h"
 #include "filament/View.h"
+#include "filament/Viewport.h"
 #include "filament/Scene.h"
 #include "filament/VertexBuffer.h"
 #include "filament/IndexBuffer.h"
 #include "filament/Material.h"
+#include "filamentapp/Cube.h"
+#include <filament/Skybox.h>
 #include <filament/Camera.h>
 #include "utils/EntityManager.h"
+#include "filament/LightManager.h"
+#include "filament/IndirectLight.h"
+#include <filament-iblprefilter/IBLPrefilterContext.h>
 
 #include "spdlog/spdlog.h"
 #include "SDL3/SDL.h"
@@ -18,6 +24,9 @@
 #include <assert.h>
 #include <csignal>
 #include <memory.h>
+
+#include "_build/filament/samples/generated/resources/resources.h"
+#include "_build/filament/libs/filamentapp/generated/resources/filamentapp.h"
 
 using namespace filament;
 using namespace utils;
@@ -37,6 +46,17 @@ static const Vertex TRIANGLE_VERTICES[3] = {
 
 static constexpr uint16_t TRIANGLE_INDICES[3] = { 0, 1, 2 };
 
+struct App {
+    // Config config;
+    VertexBuffer* vb;
+    IndexBuffer* ib;
+    Material* mat;
+    Camera* cam;
+    Entity camera;
+    Skybox* skybox;
+    Entity renderable;
+};
+
 
 static void sdl_version() {
   SDL_version ver;
@@ -50,7 +70,135 @@ static void sdl_version() {
 }
 
 
-static int filamentDemo() {
+static int filamentDemo(void *native_win) {
+  App app;
+  // app.config.title = "hellotriangle";
+  // app.config.featureLevel = backend::FeatureLevel::FEATURE_LEVEL_0;
+
+  Engine* engine = Engine::create(Engine::Backend::VULKAN, 0, 0);
+  SwapChain* swapChain = engine->createSwapChain(native_win,
+      filament::SwapChain::CONFIG_HAS_STENCIL_BUFFER);
+  Renderer* renderer = engine->createRenderer();
+
+  // Camera* camera = engine->createCamera(EntityManager::get().create());
+  View* view = engine->createView();
+  Scene* scene = engine->createScene();
+  // app.cam = camera;
+
+  // view->setCamera(camera);
+  view->setScene(scene);
+  view->setViewport({ 0, 0, uint32_t(800), uint32_t(600) });
+
+  {
+    app.skybox = Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(*engine);
+    scene->setSkybox(app.skybox);
+    // view->setPostProcessingEnabled(false);
+    static_assert(sizeof(Vertex) == 12, "Strange vertex size.");
+    app.vb = VertexBuffer::Builder()
+            .vertexCount(3)
+            .bufferCount(1)
+            .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT2, 0, 12)
+            .attribute(VertexAttribute::COLOR, 0, VertexBuffer::AttributeType::UBYTE4, 8, 12)
+            .normalized(VertexAttribute::COLOR)
+            .build(*engine);
+    app.vb->setBufferAt(*engine, 0,
+            VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
+    app.ib = IndexBuffer::Builder()
+            .indexCount(3)
+            .bufferType(IndexBuffer::IndexType::USHORT)
+            .build(*engine);
+    app.ib->setBuffer(*engine,
+            IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
+    app.mat = Material::Builder()
+            .package(RESOURCES_BAKEDCOLOR_DATA, RESOURCES_BAKEDCOLOR_SIZE)
+            .build(*engine);
+    app.renderable = EntityManager::get().create();
+    RenderableManager::Builder(1)
+            .boundingBox({{ -1, -1, -1 }, { 1, 1, 1 }})
+            .material(0, app.mat->getDefaultInstance())
+            .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, app.vb, app.ib, 0, 3)
+            .culling(false)
+            .receiveShadows(false)
+            .castShadows(false)
+            .build(*engine, app.renderable);
+    scene->addEntity(app.renderable);
+    app.camera = utils::EntityManager::get().create();
+    app.cam = engine->createCamera(app.camera);
+    view->setCamera(app.cam);
+  }
+  
+  app.cam->setExposure(16.0f, 1 / 125.0f, 100.0f);
+
+  // {
+  //   auto mTransparentMaterial = Material::Builder()
+  //             .package(FILAMENTAPP_TRANSPARENTCOLOR_DATA, FILAMENTAPP_TRANSPARENTCOLOR_SIZE)
+  //             .build(*engine);
+  //   std::unique_ptr<Cube> cameraCube(new Cube(*engine, mTransparentMaterial, {1,0,0}));
+  //   // we can't cull the light-frustum because it's not applied a rigid transform
+  //   // and currently, filament assumes that for culling
+  //   std::unique_ptr<Cube> lightmapCube(new Cube(*engine, mTransparentMaterial, {0,1,0}, false));
+  //   view->setVisibleLayers(0x4, 0x4);
+  //   cameraCube->mapFrustum(*engine, app.cam);
+  //   const Camera* lightmapCamera = view->getDirectionalLightCamera();
+  //   lightmapCube->mapFrustum(*engine, lightmapCamera);
+
+  //   utils::Entity lightEntity = utils::EntityManager::get().create();
+  //   auto lightResult = LightManager::Builder(LightManager::Type::SUN)
+  //       .color(Color::toLinear<ColorConversion::ACCURATE>(sRGBColor(0.98f, 0.92f, 0.89f)))
+  //       .intensity(110000)
+  //       .direction({ 0.7, -1, -0.8 })
+  //       .sunAngularRadius(1.9f)
+  //       .castShadows(true)
+  //       .build(*engine, lightEntity);
+  //   if (lightResult == filament::LightManager::Builder::Result::Error) {
+  //       spdlog::error("sun light build fail");
+  //   }
+  //   scene->addEntity(lightEntity);
+
+  //   auto defl = scene->getIndirectLight();
+  //   if (!defl) {
+  //     spdlog::info("NULL IndirectLight");
+  //   }
+
+  //   auto mIndirectLight = IndirectLight::Builder()
+  //           .intensity(30000.0f)
+  //           .build(*engine);
+  //   scene->setIndirectLight(mIndirectLight);
+  // }
+
+  SDL_Event e;
+  unsigned int frame = 0;
+  const Uint64 pff = SDL_GetPerformanceFrequency();
+  const double FPS = 60;
+  bool rd;
+
+  for (;;) {
+    Uint64 now1 = (double) SDL_GetPerformanceCounter();
+
+    if (SDL_PollEvent(&e)) {
+      if (e.type == SDL_EVENT_QUIT) {
+        spdlog::info("Quit event");
+        break;
+      }
+    }
+
+    if (rd = renderer->beginFrame(swapChain)) {
+        // for each View
+        renderer->render(view);
+        renderer->endFrame();
+    } else {
+      // spdlog::warn("begin frame fail");
+    }
+
+    Uint64 now2 = (double) SDL_GetPerformanceCounter();
+    SDL_Delay(1000 / FPS - ((now2 - now1) / pff / 1000));
+    printf("\r[ %d %d %d ] ", frame++, now2-now1, rd);
+  }
+  return 0;
+}
+
+
+static int sdl() {
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
     spdlog::error("Error SDL2 Initialization: {}", SDL_GetError());
     return 1;
@@ -67,98 +215,17 @@ static int filamentDemo() {
   sdl_version();
 
   auto native_win = SDL_GetProperty(
-    SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+      SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
   if (!native_win) {
     spdlog::error("Error window HWND");
     return 4;
   }
 
-  Engine* engine = Engine::create(Engine::Backend::VULKAN, 0, 0);
-  Renderer* renderer = engine->createRenderer();
-  SwapChain* swapChain = engine->createSwapChain(native_win);
-
-  Camera* camera = engine->createCamera(EntityManager::get().create());
-  View* view = engine->createView();
-  Scene* scene = engine->createScene();
-
-  view->setCamera(camera);
-  view->setScene(scene);
-
-  math::float3 kCameraCenter = {0.0f, 0.0f, 0.0f};
-  math::float3 kCameraUp = {0.0f, 1.0f, 0.0f};
-  float kCameraDist = 3.0f;
-  camera->setProjection(60, 800 / 600, 0.1, 50);
-  camera->lookAt({0.0f, 0.0f, kCameraDist}, kCameraCenter, kCameraUp);
-
-  cfeg::FileSystem fs;
-  fs.mount("filament/filament/generated/material");
-  void *mdata = 0;
-  PHYSFS_sint64 msize = 0;
-  if (!fs.readFile("bloomDownsample.filamat", (char**)&mdata, msize)) {
-    return 5;
-  }
-
-  Material* material = Material::Builder()
-          .package(mdata, msize)
-          .build(*engine);
-  VertexBuffer *vertexBuffer = VertexBuffer::Builder()
-                .vertexCount(3)
-                .bufferCount(1)
-                .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT2, 0, 12)
-                .attribute(VertexAttribute::COLOR, 0, VertexBuffer::AttributeType::UBYTE4, 8, 12)
-                .normalized(VertexAttribute::COLOR)
-                .build(*engine);
-  IndexBuffer *indexBuffer =  IndexBuffer::Builder()
-                .indexCount(3)
-                .bufferType(IndexBuffer::IndexType::USHORT)
-                .build(*engine);
-
-  assert(material != 0);
-  assert(vertexBuffer != 0);
-  assert(indexBuffer != 0);
-
-  vertexBuffer->setBufferAt(*engine, 0,
-      VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
-  indexBuffer->setBuffer(*engine,
-      IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
-
-  Entity renderable = EntityManager::get().create();
-  if (renderable.isNull()) {
-    spdlog::error("Null Entity");
-    return 6;
-  }
-
-  // build a quad
-  auto pt = RenderableManager::PrimitiveType::TRIANGLES;
-  RenderableManager::Builder(1)
-          .boundingBox({{ -1, -1, -1 }, { 1, 1, 1 }})
-          .material(0, material->getDefaultInstance())
-          .geometry(0, pt, vertexBuffer, indexBuffer, 0, 3)
-          .culling(false)
-          .build(*engine, renderable);
-  scene->addEntity(renderable);
-
-  SDL_Event e;
-  for (;;) {
-    if (SDL_WaitEvent(&e)) {
-      if (e.type == SDL_EVENT_QUIT) {
-        spdlog::info("Quit event");
-        break;
-      }
-    }
-
-    if (renderer->beginFrame(swapChain)) {
-        // for each View
-        renderer->render(view);
-        renderer->endFrame();
-    } else {
-      spdlog::warn("begin frame fail");
-    }
-  }
+  int r = filamentDemo(native_win);
 
   SDL_DestroyWindow(window);
   SDL_Quit();
-  return 0;
+  return r;
 }
 
 
@@ -178,7 +245,7 @@ int main() {
   int r = 0;
   // auto previous_handler = std::signal(SIGABRT, signal_handler);
   try {
-    r = filamentDemo();
+    r = sdl();
   } catch(std::exception &e) {
     spdlog::error("Exception {}", e.what());
   }
