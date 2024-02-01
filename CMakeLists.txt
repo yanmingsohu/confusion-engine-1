@@ -81,10 +81,9 @@ link_libraries(filament/filament
     filament/bluevk
     filament/smol-v
     filament/filamentapp)
-# add_library(filamentRs OBJECT
-#     ${bdp}/filament/samples/generated/resources/resources.c
-#     ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c
-#     ${bdp}/filament/generated/resources/materials.c)
+add_library(filamentRs OBJECT
+    ${bdp}/filament/samples/generated/resources/resources.c
+    ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c)
 
 
 # imgui
@@ -95,6 +94,22 @@ set(imguiSrc
     imgui/imgui_tables.cpp
     imgui/imgui_widgets.cpp)
 add_library(imguiLib OBJECT ${imguiSrc})
+
+
+# bullet3
+include_directories(bullet3/src)
+link_libraries(bullet3/BulletRobotics
+    bullet3/Bullet3Collision
+    bullet3/Bullet3Common
+    bullet3/Bullet3Collision
+    bullet3/Bullet3Dynamics
+    bullet3/Bullet3Geometry
+    bullet3/Bullet3OpenCL_clew)
+
+
+# Yaml cpp
+include_directories(yaml-cpp/include)
+link_libraries(yaml-cpp)
 
 
 # Core
@@ -115,7 +130,5 @@ add_executable(confusion-engine core/main.cc ${allLib})
 # Tests
 # add_executable(testAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
 add_executable(testDa test/da.cc ${allLib})
-add_executable(filament test/filamentdemo.cc ${allLib}
-    ${bdp}/filament/samples/generated/resources/resources.c
-    ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c)
+add_executable(filament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
 add_executable(testScreen test/screen.cc ${allLib})

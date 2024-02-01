@@ -43,3 +43,6 @@
 [submodule "filament"]
 	path = filament
 	url = https://github.com/google/filament.git
+[submodule "yaml-cpp"]
+	path = yaml-cpp
+	url = https://github.com/jbeder/yaml-cpp.git

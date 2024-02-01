@@ -17,8 +17,8 @@ set LIB=%build%\libs
 
 mkdir %LIB%
 
-rem Skip and Test!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-goto filament
+rem Skip Some Build !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+goto yaml
 
 
 :angelscript
@@ -102,6 +102,23 @@ mv %build%/filament/libs/viewer/Release/* %LIB%/filament
 mv %build%/filament/third_party/smol-v/tnt/Release/* %LIB%/filament
 
 
+:bullet3
+echo # ------------------------------------------------------------------------
+echo # bullet3
+cmake bullet3/. -B %build%/bullet3 %CMOPT% 
+msbuild %build%/bullet3/BULLET_PHYSICS.sln %MSBOPT%
+mkdir %LIB%\bullet3
+mv %build%/bullet3/lib/Release/* %LIB%/bullet3
+
+
+:yaml
+echo # ------------------------------------------------------------------------
+echo # Yaml
+cmake yaml-cpp/. -B %build%/yaml-cpp %CMOPT% -DYAML_BUILD_SHARED_LIBS=OFF
+msbuild %build%/yaml-cpp/YAML_CPP.sln %MSBOPT%
+mv %build%/yaml-cpp/Release/* %LIB%
+
+
 :allclean
 goto exit
 msbuild %AngelBuildFile% -t:Clean
@@ -112,6 +129,8 @@ msbuild %build%/zlib/zlib.sln -t:Clean
 msbuild %build%/SDL/SDL3.sln -t:Clean
 msbuild %build%/ogre-next/OGRE-Next.sln -t:Clean
 msbuild %build%/filament/TNT.sln -t:Clean
+msbuild %build%/bullet3/BULLET_PHYSICS.sln -t:Clean
+msbuild %build%/yaml-cpp/YAML_CPP.sln -t:Clean
 
 
 :exit

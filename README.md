@@ -21,6 +21,7 @@ add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 * [File system] https://icculus.org/physfs/
 * [Event dispatcher] https://github.com/wqking/eventpp
 * [Image] https://github.com/bkaradzic/bimg
+* [Yaml parse] https://github.com/jbeder/yaml-cpp
 
 > https://github.com/jslee02/awesome-graphics-libraries
 
