@@ -145,11 +145,13 @@ namespace cfeg {
   bool FileSystem::mount(string dir, bool optional) const {
     if (!PHYSFS_mount(dir.c_str(), "/", 1)) {
       if (optional) {
-        spdlog::info("Skip mount {}", dir);
+        spdlog::warn("Skip mount {}", dir);
       } else {
         spdlog::error("Cannot mount {} {}", dir, PHYSFS_getLastError());
       }
       return false;
+    } else {
+      spdlog::info("fs mount {}", dir);
     }
     return true;
   }

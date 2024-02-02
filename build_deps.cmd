@@ -18,7 +18,7 @@ set LIB=%build%\libs
 mkdir %LIB%
 
 rem Skip Some Build !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-goto assimp
+goto eventpp
 
 
 :angelscript
@@ -125,6 +125,13 @@ echo # Assimp
 cmake assimp/. -B %build%/assimp %CMOPT% -DBUILD_SHARED_LIBS=OFF -DASSIMP_INSTALL=OFF -DASSIMP_WARNINGS_AS_ERRORS=OFF -DUSE_STATIC_CRT=ON
 msbuild %build%/assimp/Assimp.sln %MSBOPT%
 mv %build%/assimp/lib/Release/* %LIB%
+
+
+:eventpp
+echo # ------------------------------------------------------------------------
+echo # eventpp
+cmake eventpp/. -B %build%/eventpp %CMOPT% -DEVENTPP_INSTALL=OFF
+msbuild %build%/eventpp/eventpp.sln %MSBOPT%
 
 
 :allclean

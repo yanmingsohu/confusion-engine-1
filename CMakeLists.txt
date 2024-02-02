@@ -11,7 +11,7 @@ include_directories(.)
 add_compile_options("/std:c++20")
 
 
-# Angel Script
+# Angel Script (Not use)
 set(asAddon angelscript/sdk/add_on)
 include_directories(
     angelscript/sdk/angelscript/include
@@ -60,7 +60,7 @@ link_libraries(SDL3-static.lib
     cfgmgr32.lib)
 
 
-# filament
+# filament - a real-time physically based rendering engine for ...
 include_directories(filament/filament/include
     filament/filament/backend/include
     filament/libs/utils/include
@@ -107,15 +107,19 @@ link_libraries(bullet3/BulletRobotics
     bullet3/Bullet3OpenCL_clew)
 
 
-# Yaml cpp
+# Yaml-cpp - A YAML parser and emitter in C++
 include_directories(yaml-cpp/include)
 link_libraries(yaml-cpp)
 
 
-# assimp
+# assimp - Loads 40+ 3D-file-formats into one unified and clean data structure.
 include_directories(assimp/include)
 include_directories(${bdp}/assimp/include)
 link_libraries(assimp-vc143-mt)
+
+
+# eventtpp - C++ library for event dispatcher and callback list
+include_directories(eventpp/include)
 
 
 # Core
@@ -132,7 +136,7 @@ set(allLib
     $<TARGET_OBJECTS:imguiLib>)
 
 
-# Core Executable
+# Main Executable
 add_executable(confusion-engine core/main.cc ${allLib})
 
 # Tests

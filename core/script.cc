@@ -68,7 +68,6 @@ namespace cfeg {
     if (!fs->readFile(filename, &buf, fsize)) {
       return false;
     }
-    std::unique_ptr<char[]> _safe_del(buf);
 
     auto fAccess = make_smart<FsFileAccess>();
     auto fileInfo = make_unique<TextFileInfo>(buf, uint32_t(fsize), false);
