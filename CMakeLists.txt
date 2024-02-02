@@ -123,7 +123,8 @@ set(coreSrc
     core/fs.cc
     core/screen.cc
     core/guio.cc
-    core/game.cc)
+    core/game.cc
+    core/script.cc)
 add_library(coreLib OBJECT ${coreSrc} 
     $<TARGET_OBJECTS:imguiLib>)
 set(allLib
@@ -136,7 +137,7 @@ add_executable(confusion-engine core/main.cc ${allLib})
 
 # Tests
 # add_executable(testAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
-# add_executable(testDa test/da.cc ${allLib})
+add_executable(testDa test/da.cc ${allLib})
 # add_executable(filament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
 # add_executable(testScreen test/screen.cc ${allLib})
 add_executable(testfs test/fs.cc ${allLib})

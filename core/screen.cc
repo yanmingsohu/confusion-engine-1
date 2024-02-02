@@ -217,6 +217,6 @@ namespace cfeg {
 
 
   void Frame::print() {
-    printf("\r[ %5ld %5ld ] ", fc++, e-b);
+    printf(" [ %5lld %5lld ]\r", fc++, e-b);
   }
 }

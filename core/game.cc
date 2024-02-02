@@ -5,6 +5,8 @@
 #include "core/fs.h"
 #include "core/screen.h"
 #include "core/guio.h"
+#include "core/script.h"
+#include "SDL3/SDL.h"
 
 namespace cfeg {
 
@@ -12,6 +14,7 @@ namespace cfeg {
   #define ZIP_PREFIX    "./game."
   #define ZIP_COUNT     3
   #define CONFIG_FILE   "confusion-engine.yaml"
+  #define INIT_FUNC     "init"
 
   namespace log = spdlog;
   using string = std::string;
@@ -47,21 +50,33 @@ namespace cfeg {
     mount_game_data_dir(fs);
     loadConfig(fs);
 
-    cfeg::Screen s(&fs);
-    s.setTitle(name);
-    s.init();
-    s.triangle(); //demo
-    s.setCamera();
-    s.updateCamera();
+    cfeg::Screen screen(&fs);
+    screen.setTitle(name);
+    screen.init();
+    screen.triangle(); //demo
+    screen.setCamera();
+    screen.updateCamera();
 
-    cfeg::Frame f;
+    cfeg::Frame frame;
 
-    while (s.run) {
-      f.begin();
-      s.oneFrame();
-      f.end();
-      f.print(); //demo
-      f.wait();
+    cfeg::Functions functions;
+    cfeg::Script script(&fs);
+    if (!script.run(initScript, functions)) {
+      log::error("cannot start engine use init script.");
+      return;
+    }
+    if (!functions.call(INIT_FUNC)) {
+      return;
+    }
+
+    log::info("CPU={}", SDL_GetCPUCount());
+
+    while (screen.run) {
+      frame.begin();
+      screen.oneFrame();
+      frame.end();
+      frame.print(); //demo
+      frame.wait();
     }
   }
 
@@ -73,6 +88,6 @@ namespace cfeg {
 
     name = node["name"].as<string>();
     initScript = node["initScript"].as<string>();
-    log::info("... {} {}", name, initScript);
+    // log::info("... {} {}", name, initScript);
   }
 }

@@ -1,7 +1,7 @@
 #pragma once
 #include "core/config.h"
-#include <string>
 #include "physfs.h"
+#include <string>
 
 struct aiScene;
 
@@ -15,6 +15,9 @@ namespace cfeg {
   typedef void (*ModuleRecvFN)(const aiScene*);
 
 
+  /**
+   * not thread safe
+   */
   class FileSystem : public NoCopy {
   private:
     static int count;

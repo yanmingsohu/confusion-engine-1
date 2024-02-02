@@ -15,7 +15,7 @@ IF Not DEFINED sk (
 
 rem cd _build/
 rem nmake
-msbuild /p:OutDir=. _build/confusion-engine.sln -maxCpuCount -p:Configuration=Release 
+msbuild /p:OutDir=./ _build/confusion-engine.sln -maxCpuCount -p:Configuration=Release 
 rem mv _build/Release/*.exe _build/
 
 cd %~dp0

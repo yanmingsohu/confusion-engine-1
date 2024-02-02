@@ -175,23 +175,22 @@ namespace cfeg {
     char *buf = 0;
     bool r = readFile(filename, &buf, size);
     sbuf = string(buf, size);
-    delete buf;
+    delete [] buf;
     return r;
   }
 
 
   bool FileSystem::load3dres(string file, ModuleRecvFN cb) {
-    Assimp::Importer importer;
-    importer.SetIOHandler(new FSIOSystem(this));
+    resImp->SetIOHandler(new FSIOSystem(this));
 
-    const aiScene* scene = importer.ReadFile(file,
+    const aiScene* scene = resImp->ReadFile(file,
         aiProcess_CalcTangentSpace       |
         aiProcess_Triangulate            |
         aiProcess_JoinIdenticalVertices  |
         aiProcess_SortByPType);
 
     if (scene == 0) {
-      spdlog::error("Read 3d res fail {}: {}", file, importer.GetErrorString());
+      spdlog::error("Load 3D RES {}: {}", file, resImp->GetErrorString());
       return false;
     }
 
