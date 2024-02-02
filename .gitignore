@@ -43,3 +43,4 @@ _build/**
 build/**
 
 Game1/**
+!*.bat
