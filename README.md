@@ -1,5 +1,8 @@
 # Confusion Game Engine
 
+引擎启动后加载 `confusion-engine-data` 目录, 然后尝试读取 `game.[1-n]` 压缩包,
+虚拟文件 `confusion-engine.yaml` 是第一个配置文件.
+
 ## Build
 
 add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.

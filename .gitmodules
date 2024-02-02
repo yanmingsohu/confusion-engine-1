@@ -19,15 +19,18 @@
 [submodule "zlib"]
 	path = zlib
 	url = https://github.com/madler/zlib.git
+  ignore = dirty
 [submodule "eventpp"]
 	path = eventpp
 	url = https://github.com/wqking/eventpp.git
 [submodule "angelscript"]
 	path = angelscript
 	url = https://github.com/codecat/angelscript-mirror.git
+  ignore = dirty
 [submodule "physfs"]
 	path = physfs
 	url = https://github.com/icculus/physfs.git
+  ignore = dirty
 [submodule "spdlog"]
 	path = spdlog
 	url = https://github.com/gabime/spdlog.git
@@ -43,6 +46,11 @@
 [submodule "filament"]
 	path = filament
 	url = https://github.com/google/filament.git
+  ignore = dirty
 [submodule "yaml-cpp"]
 	path = yaml-cpp
 	url = https://github.com/jbeder/yaml-cpp.git
+[submodule "assimp"]
+	path = assimp
+	url = https://github.com/assimp/assimp.git
+  ignore = dirty

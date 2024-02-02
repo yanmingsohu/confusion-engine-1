@@ -109,7 +109,13 @@ link_libraries(bullet3/BulletRobotics
 
 # Yaml cpp
 include_directories(yaml-cpp/include)
-link_libraries(yaml-cpp.lib)
+link_libraries(yaml-cpp)
+
+
+# assimp
+include_directories(assimp/include)
+include_directories(${bdp}/assimp/include)
+link_libraries(assimp-vc143-mt)
 
 
 # Core
@@ -133,3 +139,4 @@ add_executable(confusion-engine core/main.cc ${allLib})
 # add_executable(testDa test/da.cc ${allLib})
 # add_executable(filament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
 # add_executable(testScreen test/screen.cc ${allLib})
+add_executable(testfs test/fs.cc ${allLib})
