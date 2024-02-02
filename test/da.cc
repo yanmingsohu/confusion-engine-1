@@ -41,7 +41,7 @@ int main() {
   }
 
   const char scriptfn[] = "t1.das";
-  PHYSFS_sint64 fsize = 0;
+  fileLength fsize = 0;
   char *buf = 0;
   if (!fs.readFile(scriptfn, &buf, fsize)) {
     return 2;

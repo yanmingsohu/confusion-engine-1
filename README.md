@@ -12,7 +12,7 @@ add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 # Reference
 
 * [GUI] https://github.com/ocornut/imgui
-* [Render 2] https://github.com/google/filament
+* [Render] https://github.com/google/filament
   @doc https://google.github.io/filament/Filament.html
 * [Physics] https://github.com/bulletphysics/bullet3
 * [Script] https://dascript.org/ 
@@ -36,8 +36,8 @@ add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
 
 * [复杂] https://dascript.org/ 
 * [性能低] https://chaiscript.com/ 
-* [落后] https://www.angelcode.com/angelscript/ @ https://www.angelcode.com/angelscript/sdk/docs/manual/index.html
+* [落后] https://www.angelcode.com/angelscript/
 * [三年没更新] https://wren.io/ https://github.com/matusnovak/wrenbind17
 * [C api] https://github.com/albertodemichelis/squirrel
 * [没特点] https://github.com/luau-lang/luau
-* [复杂] https://github.com/OGRECave/ogre-next @doc https://ogrecave.github.io/ogre-next/api/2.3/index.html
+* [复杂] https://github.com/OGRECave/ogre-next

@@ -10,11 +10,11 @@ namespace cfeg {
   class ScriptOut : public TextWriter {
   private:
     std::mutex pmut;
-    std::string fn;
+    const char* fn;
     int pos = 0;
 
   public:
-    ScriptOut(std::string &filename) : fn(filename) {
+    ScriptOut(const char* &filename) : fn(filename) {
     }
 
     virtual void output() override {
@@ -62,8 +62,8 @@ namespace cfeg {
   }
 
 
-  bool Script::run(std::string filename, Functions &f) {
-    PHYSFS_sint64 fsize = 0;
+  bool Script::compile(const char* filename, Functions &f) {
+    fileLength fsize = 0;
     char *buf = 0;
     if (!fs->readFile(filename, &buf, fsize)) {
       return false;
@@ -71,10 +71,10 @@ namespace cfeg {
 
     auto fAccess = make_smart<FsFileAccess>();
     auto fileInfo = make_unique<TextFileInfo>(buf, uint32_t(fsize), false);
-    fAccess->setFileInfo(filename.c_str(), das::move(fileInfo));
+    fAccess->setFileInfo(filename, das::move(fileInfo));
 
     ScriptOut tout(filename);
-    auto program = compileDaScript(filename.c_str(), fAccess, tout, si->mg);
+    auto program = compileDaScript(filename, fAccess, tout, si->mg);
     if ( program->failed() ) {
       spdlog::error("compile program failed");
       for ( auto & err : program->errors ) {
@@ -84,7 +84,6 @@ namespace cfeg {
     }
 
     std::unique_ptr<FunctionsInternal> fi(new FunctionsInternal(program));
-    // FunctionsInternal *fi = new FunctionsInternal(program);
     if ( !program->simulate(fi->ctx, tout) ) {
       spdlog::error("create context failed");
       return false;
@@ -100,7 +99,7 @@ namespace cfeg {
 
     auto function = fi->ctx.findFunction(funcName);
     if ( !function ) {
-      spdlog::error("Not found {} function", funcName);
+      spdlog::error("Not found `{}` function", funcName);
       return false;
     }
     

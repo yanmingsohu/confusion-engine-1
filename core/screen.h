@@ -56,11 +56,11 @@ namespace cfeg {
 
   class Frame {
   private:
-    uint64_t b;
-    uint64_t e;
-    uint64_t fc;
+    uint64_t b = 0;
+    uint64_t e = 0;
+    uint64_t fc = 0;
     uint64_t fps;
-    uint64_t pff;
+    uint64_t pff = 0;
   public:
     Frame(uint64_t fps=60);
     void begin();

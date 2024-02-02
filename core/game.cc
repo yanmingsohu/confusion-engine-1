@@ -8,6 +8,10 @@
 #include "core/script.h"
 #include "SDL3/SDL.h"
 
+#ifdef _WIN32
+#include "windows.h"
+#endif
+
 namespace cfeg {
 
   #define DATA_DIR      "./confusion-engine-data"
@@ -30,6 +34,14 @@ namespace cfeg {
   }
 
 
+  static void _hideConsole() {
+  #ifdef _WIN32
+    HWND hwnd = GetConsoleWindow();
+    ShowWindow(hwnd, 0);
+  #endif
+  }
+
+
   static void mount_game_data_dir(cfeg::FileSystem &fs) {
     bool mc = fs.mount(DATA_DIR);
 
@@ -49,6 +61,7 @@ namespace cfeg {
     cfeg::FileSystem fs;
     mount_game_data_dir(fs);
     loadConfig(fs);
+    preProcessing();
 
     cfeg::Screen screen(&fs);
     screen.setTitle(name);
@@ -59,9 +72,9 @@ namespace cfeg {
 
     cfeg::Frame frame;
 
-    cfeg::Functions functions;
+    cfeg::Functions functions; //demo
     cfeg::Script script(&fs);
-    if (!script.run(initScript, functions)) {
+    if (!script.compile(initScript.c_str(), functions)) {
       log::error("cannot start engine use init script.");
       return;
     }
@@ -88,6 +101,14 @@ namespace cfeg {
 
     name = node["name"].as<string>();
     initScript = node["initScript"].as<string>();
-    // log::info("... {} {}", name, initScript);
+    hideConsole = node["hideConsole"].as<bool>();
+  }
+
+
+  void Game::preProcessing() {
+    log::info("Game: {}, Boot: {}, Hide: {}", name, initScript, hideConsole);
+    if (hideConsole) {
+      _hideConsole();
+    }
   }
 }

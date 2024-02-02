@@ -158,7 +158,7 @@ namespace cfeg {
 
 
   // user delete <*buf> memory
-  bool FileSystem::readFile(string filename, char **buf, PHYSFS_sint64 &size) {
+  bool FileSystem::readFile(string filename, char **buf, fileLength &size) {
     auto file = PHYSFS_openRead(filename.c_str());
     if (!file) {
       spdlog::error("cannot open file {} {}", filename, PHYSFS_getLastError());
@@ -166,14 +166,14 @@ namespace cfeg {
     }
     size = PHYSFS_fileLength(file);
     *buf = new char[size];
-    PHYSFS_readBytes(file, *buf, size);
+    PHYSFS_readBytes(file, *buf, PHYSFS_sint64(size));
     PHYSFS_close(file);
     return true;
   }
 
 
   bool FileSystem::readFile(string filename, string &sbuf) {
-    PHYSFS_sint64 size = 0;
+    fileLength size = 0;
     char *buf = 0;
     bool r = readFile(filename, &buf, size);
     sbuf = string(buf, size);

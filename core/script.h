@@ -1,7 +1,6 @@
 #pragma once
 #include "core/config.h"
 #include "core/fs.h"
-#include <string>
 #include <memory>
 
 
@@ -21,7 +20,7 @@ namespace cfeg {
     Script(FileSystem *f);
     virtual ~Script();
 
-    bool run(std::string filename, Functions &f);
+    bool compile(const char* filename, Functions &f);
     void release(Functions f);
   };
 

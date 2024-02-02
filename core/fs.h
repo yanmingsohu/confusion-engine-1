@@ -1,6 +1,5 @@
 #pragma once
 #include "core/config.h"
-#include "physfs.h"
 #include <string>
 
 struct aiScene;
@@ -13,7 +12,7 @@ namespace Assimp {
 namespace cfeg {
 
   typedef void (*ModuleRecvFN)(const aiScene*);
-
+  typedef long fileLength;
 
   /**
    * not thread safe
@@ -28,7 +27,7 @@ namespace cfeg {
     virtual ~FileSystem();
 
     bool mount(std::string dir, bool optional=true) const;
-    bool readFile(std::string filename, char **buf, PHYSFS_sint64 &size);
+    bool readFile(std::string filename, char **buf, fileLength &size);
     bool readFile(std::string filename, std::string &sbuf);
     bool load3dres(std::string file, ModuleRecvFN);
   };

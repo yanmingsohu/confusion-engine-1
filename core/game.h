@@ -14,8 +14,10 @@ namespace cfeg {
   private:
     std::string name;
     std::string initScript;
+    bool hideConsole;
 
     void loadConfig(cfeg::FileSystem &fs);
+    void preProcessing();
   };
 
 }
