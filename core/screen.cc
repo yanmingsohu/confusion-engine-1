@@ -37,8 +37,13 @@ namespace cfeg {
   }
 
 
-  Screen::Screen(FileSystem* _fs) : run(false), fs(_fs) {
+  Screen::Screen(FileSystem* _fs) : run(false), fs(_fs), title(APP_NAME) {
     event = new SDL_Event;
+  }
+
+
+  void Screen::setTitle(std::string t) {
+    title = t +" - "+ APP_NAME;
   }
 
 
@@ -49,7 +54,7 @@ namespace cfeg {
     }
 
     sdl_win = SDL_CreateWindow(
-      APP_NAME, 800, 600, SDL_WINDOW_VULKAN);
+      title.c_str(), 800, 600, SDL_WINDOW_VULKAN);
 
     if (sdl_win == NULL) {
       spdlog::error("Error window creation");

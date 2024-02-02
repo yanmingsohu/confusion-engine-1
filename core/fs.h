@@ -12,7 +12,7 @@ namespace cfeg {
     FileSystem();
     virtual ~FileSystem();
 
-    bool mount(std::string dir) const;
+    bool mount(std::string dir, bool optional=true) const;
     bool readFile(std::string filename, char **buf, PHYSFS_sint64 &size);
     bool readFile(std::string filename, std::string &sbuf);
   };

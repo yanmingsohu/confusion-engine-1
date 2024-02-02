@@ -30,6 +30,7 @@ SDL/**
 ogre-next/**
 rapidjson/**
 filament/**
+yaml-cpp/**
 
 **/.vs/**
 vs/x64/**
@@ -40,3 +41,5 @@ vs/x86/**
 _L/**
 _build/**
 build/**
+
+Game1/**

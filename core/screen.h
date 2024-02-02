@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <utils/Entity.h>
+#include <string>
 
 class SDL_Window;
 union SDL_Event;
@@ -35,7 +36,7 @@ namespace cfeg {
 
     int width, height;
     FileSystem *fs;
-
+    std::string title;
 
   public:
     bool run;
@@ -49,6 +50,7 @@ namespace cfeg {
     void setCamera();
     void updateCamera();
     void triangle();
+    void setTitle(std::string t);
   };
 
 

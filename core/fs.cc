@@ -25,9 +25,13 @@ namespace cfeg {
     }
   }
 
-  bool FileSystem::mount(std::string dir) const {
+  bool FileSystem::mount(std::string dir, bool optional) const {
     if (!PHYSFS_mount(dir.c_str(), "/", 1)) {
-      spdlog::error("cannot mount {} {}", dir, PHYSFS_getLastError());
+      if (optional) {
+        spdlog::info("Skip mount {}", dir);
+      } else {
+        spdlog::error("Cannot mount {} {}", dir, PHYSFS_getLastError());
+      }
       return false;
     }
     return true;

@@ -1,6 +1,7 @@
-#include <stdio.h>
+#include "core/game.h"
 
 int main() {
-  printf("OK");
+  cfeg::Game game;
+  game.run();
   return 0;
 }
