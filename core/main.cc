@@ -56,8 +56,10 @@ static void printWelcome() {
 
 int main() {
   printWelcome();
-
-  cfeg::Game game;
-  game.run();
+  {
+    cfeg::Game game;
+    game.run();
+  }
+  printf("\n\tbye.\n");
   return 0;
 }

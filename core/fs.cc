@@ -8,6 +8,7 @@
 #include "assimp/IOSystem.hpp"
 #include <string>
 #include <mutex>
+#include <memory>
 
 namespace cfeg {
 
@@ -139,6 +140,7 @@ namespace cfeg {
       PHYSFS_deinit();
     }
     delete resImp;
+    spdlog::info("Filesystem exit");
   }
 
 
@@ -157,7 +159,6 @@ namespace cfeg {
   }
 
 
-  // user delete <*buf> memory
   bool FileSystem::readFile(string filename, char **buf, fileLength &size) {
     auto file = PHYSFS_openRead(filename.c_str());
     if (!file) {
@@ -172,12 +173,11 @@ namespace cfeg {
   }
 
 
-  bool FileSystem::readFile(string filename, string &sbuf) {
+  bool FileSystem::readFile(string filename, FixBuffer &sbuf) {
     fileLength size = 0;
     char *buf = 0;
     bool r = readFile(filename, &buf, size);
-    sbuf = string(buf, size);
-    delete [] buf;
+    sbuf.set(buf, size);
     return r;
   }
 
@@ -198,5 +198,53 @@ namespace cfeg {
 
     cb(scene);
     return true;
+  }
+
+
+  FixBuffer::FixBuffer(fileLength l, char* b) : pbuf(b), _size(l) {
+  }
+
+
+  FixBuffer::FixBuffer() : pbuf(0), _size(0) {
+  }
+
+
+  FixBuffer::~FixBuffer() {
+    _size = 0;
+  }
+
+
+  char* FixBuffer::operator*() {
+    return pbuf.get();
+  }
+  char* FixBuffer::operator->() {
+    return pbuf.get();
+  }
+  char* FixBuffer::c_str() {
+    return pbuf.get();
+  }
+  char* FixBuffer::get() {
+    return pbuf.get();
+  }
+
+
+  char FixBuffer::operator[](int i) {
+    return pbuf[i];
+  }
+
+
+  fileLength FixBuffer::size() {
+    return _size;
+  }
+
+
+  void FixBuffer::set(char* buf, fileLength s) {
+    pbuf.reset(buf);
+    _size = s;
+  }
+
+
+  char* FixBuffer::release() {
+    return pbuf.release();
   }
 }

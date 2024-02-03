@@ -36,7 +36,7 @@ public:
 int main() {
   FileSystem fs;
 
-  if (!fs.mount("./test")) {
+  if (!fs.mount("../test")) {
     return 1;
   }
 
@@ -52,7 +52,7 @@ int main() {
   NEED_MODULE(Module_Strings);
   NEED_MODULE(Module_DASBIND);
 
-  // Module::Initialize();
+  Module::Initialize();
 
   auto fAccess = make_smart<FsFileAccess>();
   auto fileInfo = make_unique<TextFileInfo>(buf, uint32_t(fsize), false);
@@ -87,8 +87,7 @@ int main() {
   // call context function
   ctx.evalWithCatch(function, nullptr);
   
-  // Module::Shutdown();
-
+  Module::Shutdown();
   spdlog::info("\n\n .bye\n");
   return 0;
 }

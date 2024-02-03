@@ -128,7 +128,8 @@ set(coreSrc
     core/screen.cc
     core/guio.cc
     core/game.cc
-    core/script.cc)
+    core/script.cc
+    core/script-libcommon.cc)
 add_library(coreLib OBJECT ${coreSrc} 
     $<TARGET_OBJECTS:imguiLib>)
 set(allLib

@@ -171,7 +171,7 @@ namespace cfeg {
     ib->setBuffer(*engine,
             IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
 
-    std::string buf;
+    FixBuffer buf;
     fs->readFile("material/bakedColor.filamat", buf);
     auto mat = Material::Builder()
             .package(buf.c_str(), buf.size())

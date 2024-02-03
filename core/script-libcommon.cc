@@ -1,0 +1,78 @@
+#include "script.h"
+#include "spdlog/spdlog.h"
+#include "daScript/daScript.h"
+#include "daScript/misc/performance_time.h"
+
+using namespace das;
+
+
+// Dont put this in namespace.
+static void da_default_libs() {
+  // NEED_ALL_DEFAULT_MODULES;
+  NEED_MODULE(Module_BuiltIn);
+  NEED_MODULE(Module_Strings);
+  NEED_MODULE(Module_DASBIND);
+}
+
+#ifndef NDEBUG
+namespace das {
+  das::atomic<uint64_t> das::g_smart_ptr_total {0}; 
+}
+#endif
+
+namespace cfeg {
+
+  #define MMHeader  long magic = 0
+  // Module auto release <*this>
+  #define MM(_module_class)  magic += long(intptr_t(new _module_class()))
+  #define FN(fnn, t) addExtern<DAS_BIND_FUN(fnn)>( \
+          *this, lib, #fnn, SideEffects::t, (full +"." #fnn).c_str());
+
+
+  class Mod : public das::Module {
+  public:
+    const std::string full;
+    const std::string name;
+    ModuleLibrary lib;
+
+    Mod(std::string _name) 
+    : name(_name), Module(_name), full("CPP::"+ name), lib(this)
+    {
+    }
+
+    virtual ~Mod() {
+      spdlog::info("Das Module `{}` exit", name);
+    }
+
+    virtual ModuleAotType aotRequire(TextWriter & tw) const override {
+      tw << "#include \"core/script.h\"\n";
+      return ModuleAotType::cpp;
+    }
+  };
+
+  
+  class Module_Basic : public Mod {
+  public:
+    Module_Basic() : Mod("basic") {
+      DAS_PROFILE_SECTION("Module_Basic");
+      
+      FN(log, invoke);
+
+      verifyBuiltinNames(VerifyBuiltinFlags::verifyAll);
+      verifyAotReady();
+    }
+
+    static void log(const char *text, Context *ctx, LineInfoArg *at) {
+      spdlog::info(text);
+    }
+  };
+
+
+  // Called on every thread
+  void load_all_script_libs() {
+    MMHeader;
+    da_default_libs();
+    MM(Module_Basic);
+  }
+
+}

@@ -33,10 +33,12 @@ namespace cfeg {
     ModuleGroup mg;
 
     ScriptInternal() {
-      // NEED_ALL_DEFAULT_MODULES;
-      NEED_MODULE(Module_BuiltIn);
-      NEED_MODULE(Module_Strings);
-      NEED_MODULE(Module_DASBIND);
+      load_all_script_libs();
+      Module::Initialize();
+    }
+
+    ~ScriptInternal() {
+      Module::Shutdown();
     }
   };
 

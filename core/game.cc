@@ -55,6 +55,18 @@ namespace cfeg {
       std::abort();
     }
   }
+  
+
+  static void runInitScript(Script &script, const char* filename) {
+    Functions functions; //demo
+    if (!script.compile(filename, functions)) {
+      log::error("cannot start engine use init script.");
+      return;
+    }
+    if (!functions.call(INIT_FUNC)) {
+      return; 
+    }
+  }
 
 
   void Game::run() {
@@ -72,16 +84,9 @@ namespace cfeg {
 
     cfeg::Frame frame;
 
-    cfeg::Functions functions; //demo
     cfeg::Script script(&fs);
-    if (!script.compile(initScript.c_str(), functions)) {
-      log::error("cannot start engine use init script.");
-      return;
-    }
-    if (!functions.call(INIT_FUNC)) {
-      return;
-    }
-
+    runInitScript(script, initScript.c_str());
+    
     log::info("CPU={}", SDL_GetCPUCount());
 
     while (screen.run) {
@@ -95,9 +100,9 @@ namespace cfeg {
 
 
   void Game::loadConfig(cfeg::FileSystem &fs) {
-    string conf;
+    FixBuffer conf;
     fs.readFile(CONFIG_FILE, conf);
-    auto node = YAML::Load(conf);
+    auto node = YAML::Load(conf.c_str());
 
     name = node["name"].as<string>();
     initScript = node["initScript"].as<string>();

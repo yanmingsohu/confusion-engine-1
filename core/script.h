@@ -11,6 +11,9 @@ namespace cfeg {
   class Functions;
 
 
+  void load_all_script_libs();
+
+
   class Script : public NoCopy {
   private:
     ScriptInternal *si;
@@ -21,7 +24,6 @@ namespace cfeg {
     virtual ~Script();
 
     bool compile(const char* filename, Functions &f);
-    void release(Functions f);
   };
 
 

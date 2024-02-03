@@ -16,7 +16,7 @@ namespace cfeg {
     std::string initScript;
     bool hideConsole;
 
-    void loadConfig(cfeg::FileSystem &fs);
+    void loadConfig(FileSystem &fs);
     void preProcessing();
   };
 

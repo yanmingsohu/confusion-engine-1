@@ -1,6 +1,7 @@
 #pragma once
 #include "core/config.h"
 #include <string>
+#include <memory>
 
 struct aiScene;
 
@@ -13,6 +14,30 @@ namespace cfeg {
 
   typedef void (*ModuleRecvFN)(const aiScene*);
   typedef long fileLength;
+
+  
+  class FixBuffer {
+  public:
+
+    FixBuffer();
+    FixBuffer(fileLength s, char* buf);
+    virtual ~FixBuffer();
+    char* operator*();
+    char* operator->();
+    char* c_str();
+    char* get();
+    char operator[](int);
+    fileLength size();
+    void set(char* buf, fileLength);
+    char* release();
+    
+  private:
+    typedef std::unique_ptr<char[]> Buffer;
+
+    Buffer pbuf;
+    fileLength _size;
+  };
+
 
   /**
    * not thread safe
@@ -27,8 +52,9 @@ namespace cfeg {
     virtual ~FileSystem();
 
     bool mount(std::string dir, bool optional=true) const;
+    // Unsafe: User must delete <buf[]> memory.
     bool readFile(std::string filename, char **buf, fileLength &size);
-    bool readFile(std::string filename, std::string &sbuf);
+    bool readFile(std::string filename, FixBuffer &sbuf);
     bool load3dres(std::string file, ModuleRecvFN);
   };
 
