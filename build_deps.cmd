@@ -18,7 +18,7 @@ set LIB=%build%\libs
 mkdir %LIB%
 
 rem Skip Some Build !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-goto eventpp
+goto dascript
 
 
 :angelscript
@@ -48,10 +48,10 @@ mv %build%/spdlog/Release/* %LIB%
 :dascript
 echo # ------------------------------------------------------------------------
 echo # daScript / Daslang
-cmake daScript/. -B %build%/daScript %CMOPT%
+cmake daScript/. -B %build%/daScript %CMOPT% -DDAS_GLFW_DISABLED=ON -DDAS_STDDLG_DISABLED=ON -DDAS_STBIMAGE_DISABLED=ON -DDAS_STBTRUETYPE_DISABLED=ON -DDAS_FLEX_BISON_DISABLED=ON -DDAS_TUTORIAL_DISABLED=ON
 msbuild %build%/daScript/DAS.sln %MSBOPT%
 mv %build%/daScript/Release/* %LIB%
-
+goto exit
 
 :zlib
 echo # ------------------------------------------------------------------------

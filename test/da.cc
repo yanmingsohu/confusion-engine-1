@@ -33,7 +33,7 @@ public:
 };
 
 
-int main() {
+static int all() {
   FileSystem fs;
 
   if (!fs.mount("../test")) {
@@ -84,10 +84,27 @@ int main() {
     spdlog::error("find function failed");
     return -3;
   }
-  // call context function
-  ctx.evalWithCatch(function, nullptr);
+
+  // for (int i=0; i<10000; ++i) {
+    // call context function
+    ctx.evalWithCatch(function, nullptr);
+  // }
   
   Module::Shutdown();
   spdlog::info("\n\n .bye\n");
+}
+
+
+static void __error() {
+  NEED_MODULE(Module_BuiltIn);
+  NEED_MODULE(Module_Strings);
+  NEED_MODULE(Module_DASBIND);
+
+  Module::Initialize();
+}
+
+
+int main() {
+  __error();
   return 0;
 }
