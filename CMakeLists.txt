@@ -4,22 +4,24 @@ project (confusion-engine)
 
 # add_compile_options("/MT")
 # add_compile_options("/LTCG")
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded") 
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") 
 set(bdp _build)
-link_directories(${bdp}/$<$<CONFIG:Debug>:libs_dbg;libs_rel>)
+link_directories(${bdp}/$<IF:$<CONFIG:Debug>,libs_dbg,libs_rel>)
 include_directories(.)
 add_compile_options("/std:c++20")
+add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
+message(STATUS "build dir: ${bdp}")
 
 
 # Angel Script (Not use)
-set(asAddon angelscript/sdk/add_on)
-include_directories(
-    angelscript/sdk/angelscript/include
-    ${asAddon})
-link_libraries(angelscript64.lib)
-set(asAddonSrc
-    ${asAddon}/scriptstdstring/scriptstdstring.cpp)
-add_library(asAddonLib OBJECT ${asAddonSrc})
+# set(asAddon angelscript/sdk/add_on)
+# include_directories(
+#     angelscript/sdk/angelscript/include
+#     ${asAddon})
+# link_libraries(angelscript64)
+# set(asAddonSrc
+#     ${asAddon}/scriptstdstring/scriptstdstring.cpp)
+# add_library(asAddonLib OBJECT ${asAddonSrc})
 
 
 # Physfs
@@ -27,7 +29,7 @@ add_library(asAddonLib OBJECT ${asAddonSrc})
 # set(PHYSFS_BUILD_SHARED OFF)
 # add_subdirectory(physfs)
 include_directories(physfs/src)
-link_libraries(physfs-static.lib)
+link_libraries(physfs-static)
 
 
 
@@ -35,29 +37,29 @@ link_libraries(physfs-static.lib)
 # set(SPDLOG_BUILD_SHARED OFF)
 # add_subdirectory(spdlog)
 include_directories(spdlog/include)
-link_libraries(spdlog.lib)
+link_libraries(spdlog$<$<CONFIG:Debug>:d>)
 
 
 # daScript
 include_directories(daScript/include)
-link_libraries(libDaScript.lib)
+link_libraries(libDaScript)
 
 
 # zlib
 include_directories(zlib)
-link_libraries(zlibstatic.lib) 
+link_libraries(zlibstatic$<$<CONFIG:Debug>:d>) 
 
 
 # SDL
 include_directories(SDL/include)
-link_libraries(SDL3-static.lib
-    opengl32.lib
-    dxgi.lib
-    dxguid.lib
-    d3d11.lib
-    winmm.lib
-    version.lib
-    cfgmgr32.lib)
+link_libraries(SDL3-static
+    opengl32
+    dxgi
+    dxguid
+    d3d11
+    winmm
+    version
+    cfgmgr32)
 
 
 # filament - a real-time physically based rendering engine for ...
@@ -79,11 +81,20 @@ link_libraries(filament/filament
     filament/filabridge
     filament/filaflat
     filament/bluevk
-    filament/smol-v
-    filament/filamentapp)
-add_library(filamentRs OBJECT
-    ${bdp}/filament/samples/generated/resources/resources.c
-    ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c)
+    filament/smol-v)
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    link_libraries(filament/matdbg 
+        filament/matdbg_resources
+        filament/glslangd
+        filament/spirv-cross-core
+        filament/spirv-cross-glsl
+        filament/spirv-cross-msl
+        filament/SPIRV-Tools)
+endif()
+# Just enabled filament samples.
+# add_library(filamentRs OBJECT
+#     ${bdp}/filament/samples/generated/resources/resources.c
+#     ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c)
 
 
 # imgui
@@ -98,24 +109,24 @@ add_library(imguiLib OBJECT ${imguiSrc})
 
 # bullet3
 include_directories(bullet3/src)
-link_libraries(bullet3/BulletRobotics
-    bullet3/Bullet3Collision
-    bullet3/Bullet3Common
-    bullet3/Bullet3Collision
-    bullet3/Bullet3Dynamics
-    bullet3/Bullet3Geometry
-    bullet3/Bullet3OpenCL_clew)
+link_libraries(bullet3/BulletRobotics$<$<CONFIG:Debug>:_Debug>
+    bullet3/Bullet3Collision$<$<CONFIG:Debug>:_Debug>
+    bullet3/Bullet3Common$<$<CONFIG:Debug>:_Debug>
+    bullet3/Bullet3Collision$<$<CONFIG:Debug>:_Debug>
+    bullet3/Bullet3Dynamics$<$<CONFIG:Debug>:_Debug>
+    bullet3/Bullet3Geometry$<$<CONFIG:Debug>:_Debug>
+    bullet3/Bullet3OpenCL_clew$<$<CONFIG:Debug>:_Debug>)
 
 
 # Yaml-cpp - A YAML parser and emitter in C++
 include_directories(yaml-cpp/include)
-link_libraries(yaml-cpp)
+link_libraries(yaml-cpp$<$<CONFIG:Debug>:d>)
 
 
 # assimp - Loads 40+ 3D-file-formats into one unified and clean data structure.
 include_directories(assimp/include)
 include_directories(${bdp}/assimp/include)
-link_libraries(assimp-vc143-mt)
+link_libraries(assimp-vc143-mt$<$<CONFIG:Debug>:d>)
 
 
 # eventtpp - C++ library for event dispatcher and callback list
@@ -141,8 +152,8 @@ set(allLib
 add_executable(confusion-engine core/main.cc ${allLib})
 
 # Tests
-# add_executable(testAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
-add_executable(testDa test/da.cc ${allLib})
-# add_executable(filament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
-# add_executable(testScreen test/screen.cc ${allLib})
-add_executable(testfs test/fs.cc ${allLib})
+# add_executable(tAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
+add_executable(tDa test/da.cc ${allLib})
+# add_executable(tfilament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
+# add_executable(tScreen test/screen.cc ${allLib})
+add_executable(tfs test/fs.cc ${allLib})

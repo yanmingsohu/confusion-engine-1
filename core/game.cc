@@ -51,7 +51,7 @@ namespace cfeg {
     }
 
     if (!mc) {
-      log::error("No game data files are available to run the engine");
+      log::error("Abort: No game data files are available to run the engine");
       std::abort();
     }
   }

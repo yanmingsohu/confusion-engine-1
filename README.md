@@ -6,7 +6,7 @@
 
 ## Build
 
-add `add_compile_options("/MT")` to `ogre-next` and `physfs` projects.
+add `add_compile_options("/MT$<$<CONFIG:Debug>:d>")` to `physfs` projects.
 
 
 # Reference

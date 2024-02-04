@@ -105,6 +105,7 @@ static void __error() {
 
 
 int main() {
-  __error();
+  // __error();
+  all();
   return 0;
 }
