@@ -15,9 +15,9 @@ static void da_default_libs() {
 }
 
 #ifndef NDEBUG
-namespace das {
-  das::atomic<uint64_t> das::g_smart_ptr_total {0}; 
-}
+// namespace das {
+//   das::atomic<uint64_t> das::g_smart_ptr_total {0}; 
+// }
 #endif
 
 namespace cfeg {
@@ -33,10 +33,12 @@ namespace cfeg {
   public:
     const std::string full;
     const std::string name;
+    const std::string space;
     ModuleLibrary lib;
 
-    Mod(std::string _name) 
-    : name(_name), Module(_name), full("CPP::"+ name), lib(this)
+    Mod(std::string _name, std::string nameSpace = "cpp") 
+    : name(_name), Module(_name), lib(this), space(nameSpace),
+      full(makeFull(_name, nameSpace))
     {
     }
 
@@ -47,6 +49,14 @@ namespace cfeg {
     virtual ModuleAotType aotRequire(TextWriter & tw) const override {
       tw << "#include \"core/script.h\"\n";
       return ModuleAotType::cpp;
+    }
+
+  private:
+    static std::string makeFull(std::string &_name, std::string nameSpace) {
+      std::string full = nameSpace;
+      full += "::";
+      full += _name;
+      return full;
     }
   };
 

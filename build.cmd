@@ -9,18 +9,19 @@ IF NOT DEFINED VSCMD_VER (
   call "%VS_BUILD%\VC\Auxiliary\Build\vcvars64.bat"
 )
 
-cmake -B _build/ -G "Visual Studio 17 2022"
+rem Defualt configuration is DEBUG
+if /I "%1"=="release" (
+  set TC=Release
+) Else (
+  set TC=Debug
+)
+
+cmake -B _build/ -G "Visual Studio 17 2022" -DCMAKE_BUILD_TYPE=%TC%
 
 rem cd _build/
 rem nmake
 
-if /I "%1"=="debug" (
-  set conf=Debug
-) Else (
-  set conf=Release
-)
-
-msbuild /p:OutDir=./ _build/confusion-engine.sln -maxCpuCount -p:Configuration=%conf%
+msbuild /p:OutDir=./ _build/confusion-engine.sln -maxCpuCount -p:Configuration=%TC%
 
 
 cd %~dp0

@@ -6,7 +6,7 @@ project (confusion-engine)
 # add_compile_options("/LTCG")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded") 
 set(bdp _build)
-link_directories(${bdp}/libs)
+link_directories(${bdp}/$<$<CONFIG:Debug>:libs_dbg;libs_rel>)
 include_directories(.)
 add_compile_options("/std:c++20")
 
