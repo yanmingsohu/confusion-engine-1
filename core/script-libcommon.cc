@@ -25,8 +25,10 @@ namespace cfeg {
   #define MMHeader  long magic = 0
   // Module auto release <*this>
   #define MM(_module_class)  magic += long(intptr_t(new _module_class()))
-  #define FN(fnn, t) addExtern<DAS_BIND_FUN(fnn)>( \
-          *this, lib, #fnn, SideEffects::t, (full +"." #fnn).c_str());
+  #define FN(fnn, t) \
+        std::string fnn##_fn_name = full +"." #fnn; \
+        addExtern<DAS_BIND_FUN(fnn)>( \
+          *this, lib, #fnn, SideEffects::t, fnn##_fn_name.c_str())
 
 
   class Mod : public das::Module {
@@ -34,10 +36,9 @@ namespace cfeg {
     const std::string full;
     const std::string name;
     const std::string space;
-    ModuleLibrary lib;
 
     Mod(std::string _name, std::string nameSpace = "cpp") 
-    : name(_name), Module(_name), lib(this), space(nameSpace),
+    : Module(_name), name(_name), space(nameSpace),
       full(makeFull(_name, nameSpace))
     {
     }
@@ -49,6 +50,16 @@ namespace cfeg {
     virtual ModuleAotType aotRequire(TextWriter & tw) const override {
       tw << "#include \"core/script.h\"\n";
       return ModuleAotType::cpp;
+    }
+
+    virtual void init(ModuleLibrary &) = 0;
+
+    void init() {
+      DAS_PROFILE_SECTION(full);
+      ModuleLibrary lib(this);
+      this->init(lib);
+      verifyBuiltinNames(VerifyBuiltinFlags::verifyAll);
+      verifyAotReady();
     }
 
   private:
@@ -64,12 +75,11 @@ namespace cfeg {
   class Module_Basic : public Mod {
   public:
     Module_Basic() : Mod("basic") {
-      DAS_PROFILE_SECTION("Module_Basic");
-      
-      FN(log, invoke);
+      Mod::init();
+    }
 
-      verifyBuiltinNames(VerifyBuiltinFlags::verifyAll);
-      verifyAotReady();
+    virtual void init(ModuleLibrary &lib) override {
+      FN(log, invoke);
     }
 
     static void log(const char *text, Context *ctx, LineInfoArg *at) {

@@ -30,14 +30,16 @@ namespace cfeg {
 
 
   struct ScriptInternal {
-    ModuleGroup mg;
+    std::unique_ptr<ModuleGroup> pmg;
 
     ScriptInternal() {
       load_all_script_libs();
       Module::Initialize();
+      pmg.reset(new ModuleGroup());
     }
 
     ~ScriptInternal() {
+      pmg.reset();
       Module::Shutdown();
     }
   };
@@ -76,7 +78,7 @@ namespace cfeg {
     fAccess->setFileInfo(filename, das::move(fileInfo));
 
     ScriptOut tout(filename);
-    auto program = compileDaScript(filename, fAccess, tout, si->mg);
+    auto program = compileDaScript(filename, fAccess, tout, *(si->pmg));
     if ( program->failed() ) {
       spdlog::error("compile program failed");
       for ( auto & err : program->errors ) {
