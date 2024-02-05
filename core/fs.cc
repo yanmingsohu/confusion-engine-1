@@ -182,7 +182,7 @@ namespace cfeg {
   }
 
 
-  bool FileSystem::load3dres(string file, ModuleRecvFN cb) {
+  bool FileSystem::load3dres(string file, ModuleRecvCB* cb) {
     resImp->SetIOHandler(new FSIOSystem(this));
 
     const aiScene* scene = resImp->ReadFile(file,
@@ -196,7 +196,9 @@ namespace cfeg {
       return false;
     }
 
-    cb(scene);
+    std::unique_ptr<aiScene> p(resImp->GetOrphanedScene());
+
+    cb(p);
     return true;
   }
 

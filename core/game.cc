@@ -1,12 +1,13 @@
 #include "core/config.h"
 #include "spdlog/spdlog.h"
 #include "yaml-cpp/yaml.h"
+#include "SDL3/SDL.h"
 #include "core/game.h"
 #include "core/fs.h"
 #include "core/screen.h"
 #include "core/guio.h"
 #include "core/script.h"
-#include "SDL3/SDL.h"
+#include "core/task.h"
 
 #ifdef _WIN32
 #include "windows.h"
@@ -81,6 +82,7 @@ namespace cfeg {
     screen.triangle(); //demo
     screen.setCamera();
     screen.updateCamera();
+    cfeg::task::set(&screen);
 
     cfeg::Frame frame;
 
@@ -90,6 +92,8 @@ namespace cfeg {
     log::info("CPU={}", SDL_GetCPUCount());
 
     while (screen.run) {
+      task::doing_graph_processor(frame.idleTimeMs());
+
       frame.begin();
       screen.oneFrame();
       frame.end();

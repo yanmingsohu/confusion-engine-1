@@ -9,7 +9,7 @@ set(bdp _build)
 link_directories(${bdp}/$<IF:$<CONFIG:Debug>,libs_dbg,libs_rel>)
 include_directories(.)
 add_compile_options("/std:c++20")
-add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
+# add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
 message(STATUS "build dir: ${bdp}")
 
 
@@ -140,7 +140,8 @@ set(coreSrc
     core/guio.cc
     core/game.cc
     core/script.cc
-    core/script-libcommon.cc)
+    core/script-libcommon.cc
+    core/task.cc)
 add_library(coreLib OBJECT ${coreSrc} 
     $<TARGET_OBJECTS:imguiLib>)
 set(allLib

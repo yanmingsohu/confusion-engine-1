@@ -206,6 +206,11 @@ namespace cfeg {
   }
 
 
+  int Frame::idleTimeMs() {
+    return ((e - b) / float(pff) / 1000.0);
+  }
+
+
   void Frame::wait() {
     SDL_Delay(1000 / fps - ((e - b) / pff / 1000));
   }

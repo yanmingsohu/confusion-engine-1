@@ -49,7 +49,7 @@ namespace cfeg {
     void addEntity(utils::Entity e);
     void setCamera();
     void updateCamera();
-    void triangle();
+    void triangle(); //DEMO only
     void setTitle(std::string t);
   };
 
@@ -67,5 +67,6 @@ namespace cfeg {
     void end();
     void wait();
     void print();
+    int idleTimeMs();
   };
 }
