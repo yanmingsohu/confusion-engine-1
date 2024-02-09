@@ -141,6 +141,16 @@ namespace cfeg {
   }
 
 
+  filament::Engine* Screen::getEngine() {
+    return engine;
+  }
+
+
+  filament::Scene* Screen::getScene() {
+    return scene;
+  }
+
+
   void Screen::triangle() {
     const double M_PI = 3.14159265358979323846;
     struct Vertex {

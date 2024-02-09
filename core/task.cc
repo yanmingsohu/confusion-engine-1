@@ -6,7 +6,7 @@
 #include <assert.h>
 
 namespace cfeg {
-namespace task{
+namespace task {
 
 
 static eventpp::EventQueue<int, create_game_entity> entity_queue;

@@ -9,8 +9,7 @@ int main() {
 
   // cfeg::FileSystem bad = fs;
 
-  fs.load3dres("models/torus/torus.obj", [](std::unique_ptr<aiScene> &s){
-    spdlog::info("load {} meshes, {} materials", s->mNumMeshes, s->mNumMaterials);
-  });
+  auto s = fs.load3dres("models/torus/torus.obj");
+  spdlog::info("load {} meshes, {} materials", s->mNumMeshes, s->mNumMaterials);
   return 0;
 }

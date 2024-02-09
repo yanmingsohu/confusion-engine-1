@@ -12,7 +12,7 @@ namespace Assimp {
 
 namespace cfeg {
 
-  typedef void ModuleRecvCB(std::unique_ptr<aiScene>&);
+  typedef std::unique_ptr<aiScene> ModelData;
   typedef long fileLength;
 
   
@@ -55,7 +55,7 @@ namespace cfeg {
     // Unsafe: User must delete <buf[]> memory.
     bool readFile(std::string filename, char **buf, fileLength &size);
     bool readFile(std::string filename, FixBuffer &sbuf);
-    bool load3dres(std::string file, ModuleRecvCB*);
+    ModelData load3dres(std::string file);
   };
 
 }

@@ -2,6 +2,7 @@
 #include "spdlog/spdlog.h"
 #include "yaml-cpp/yaml.h"
 #include "SDL3/SDL.h"
+#include "assimp/scene.h"
 #include "core/game.h"
 #include "core/fs.h"
 #include "core/screen.h"
@@ -69,6 +70,9 @@ namespace cfeg {
     }
   }
 
+  namespace task {
+  void build_3d_module(cfeg::Screen *t, std::unique_ptr<aiScene> &s);
+  }
 
   void Game::run() {
     cfeg::FileSystem fs;
@@ -90,6 +94,14 @@ namespace cfeg {
     runInitScript(script, initScript.c_str());
     
     log::info("CPU={}", SDL_GetCPUCount());
+
+    //DEMO
+    auto as = fs.load3dres("object/torus.obj");
+    if (!as) {
+      log::error("load 3d res fail");
+    } else {
+      task::build_3d_module(&screen, as);
+    }
 
     while (screen.run) {
       task::doing_graph_processor(frame.idleTimeMs());

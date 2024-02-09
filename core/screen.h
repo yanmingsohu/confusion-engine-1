@@ -51,6 +51,8 @@ namespace cfeg {
     void updateCamera();
     void triangle(); //DEMO only
     void setTitle(std::string t);
+    filament::Engine* getEngine();
+    filament::Scene* getScene();
   };
 
 
