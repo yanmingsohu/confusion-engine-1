@@ -21,9 +21,12 @@ namespace cfeg {
 
     FixBuffer();
     FixBuffer(fileLength s, char* buf);
+    FixBuffer(FixBuffer&);
     virtual ~FixBuffer();
+
     char* operator*();
     char* operator->();
+    void operator=(FixBuffer&);
     char* c_str();
     char* get();
     char operator[](int);

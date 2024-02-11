@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <utils/Entity.h>
 #include <string>
+#include <map>
+#include <memory>
 
 class SDL_Window;
 union SDL_Event;
@@ -13,6 +15,7 @@ namespace filament {
   class Camera;
   class View;
   class Scene;
+  class MaterialInstance;
 }
 
 
@@ -21,6 +24,8 @@ namespace cfeg {
   static const char APP_NAME[] = "Confusion Game Engine";
 
   class FileSystem;
+  class Mat;
+
 
   class Screen {
   private:
@@ -37,6 +42,8 @@ namespace cfeg {
     int width, height;
     FileSystem *fs;
     std::string title;
+    std::map<std::string, Mat*> materials;
+    Mat* defaultMat;
 
   public:
     bool run;
@@ -51,8 +58,16 @@ namespace cfeg {
     void updateCamera();
     void triangle(); //DEMO only
     void setTitle(std::string t);
+    void loadMaterial(std::string filename, std::string resourceName, bool setDefault=false);
     filament::Engine* getEngine();
     filament::Scene* getScene();
+    // return NULL cannot found.
+    filament::MaterialInstance* getMat(
+      std::string resourceName, bool independent=false, bool defaultIns=true);
+
+  private:  
+    void releaseMaterial();
+    void releaseSDL();
   };
 
 

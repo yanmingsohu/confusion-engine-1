@@ -209,6 +209,19 @@ namespace cfeg {
   }
 
 
+  FixBuffer::FixBuffer(FixBuffer &other) 
+  : pbuf(std::move(other.pbuf)), _size(other._size) {
+    other._size = 0;
+  }
+
+
+  void FixBuffer::operator=(FixBuffer &ot) {
+    this->pbuf = std::move(ot.pbuf);
+    this->_size = ot._size;
+    ot._size = 0;
+  }
+
+
   FixBuffer::~FixBuffer() {
     _size = 0;
   }

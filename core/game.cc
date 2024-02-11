@@ -96,7 +96,8 @@ namespace cfeg {
     log::info("CPU={}", SDL_GetCPUCount());
 
     //DEMO
-    auto as = fs.load3dres("object/torus.obj");
+    screen.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
+    auto as = fs.load3dres("object/Anime_character.fbx");
     if (!as) {
       log::error("load 3d res fail");
     } else {

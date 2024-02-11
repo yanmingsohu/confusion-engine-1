@@ -11,6 +11,7 @@
 #include "filament/VertexBuffer.h"
 #include "filament/IndexBuffer.h"
 #include "filament/Material.h"
+#include "filament/MaterialInstance.h"
 #include "filament/Camera.h"
 #include "filament/Skybox.h"
 #include "utils/EntityManager.h"
@@ -25,6 +26,9 @@ using namespace filament;
 
 namespace cfeg {
 
+  using string = std::string;
+
+
   static void sdl_version() {
     SDL_version ver;
     SDL_GetVersion(&ver);
@@ -33,7 +37,7 @@ namespace cfeg {
       videod = "Unknow Video Driver";
     }
     spdlog::info("SDL v{}.{}.{}, {}", 
-      ver.major, ver.minor, ver.patch, videod);
+        ver.major, ver.minor, ver.patch, videod);
   }
 
 
@@ -42,7 +46,7 @@ namespace cfeg {
   }
 
 
-  void Screen::setTitle(std::string t) {
+  void Screen::setTitle(string t) {
     title = t +" - "+ APP_NAME;
   }
 
@@ -102,6 +106,8 @@ namespace cfeg {
 
 
   Screen::~Screen() {
+    releaseMaterial();
+
     engine->destroy(swapChain);
     engine->destroy(renderer);
     engine->destroy(view);
@@ -111,6 +117,11 @@ namespace cfeg {
 
     Engine::destroy(&engine);
 
+    releaseSDL();
+  }
+
+
+  void Screen::releaseSDL() {
     delete event;
     if (sdl_win) {
       SDL_DestroyWindow(sdl_win);
@@ -148,6 +159,85 @@ namespace cfeg {
 
   filament::Scene* Screen::getScene() {
     return scene;
+  }
+
+
+  class Mat {
+  private:
+    FixBuffer buf;
+    filament::Material *mat;
+    std::vector<filament::MaterialInstance*> instances;
+
+  public:
+    Mat(FixBuffer &b, filament::Material *m) : buf(b), mat(m) {}
+
+    void destroy(filament::Engine *engine) {
+      for (auto v : instances) {
+        engine->destroy(v);
+      }
+      engine->destroy(mat);
+    }
+
+    // 无需删除返回的对象
+    filament::MaterialInstance* create(bool independent=false) {
+      auto p = mat->createInstance();
+      if (!independent) {
+        instances.push_back(p);
+      }
+      return p;
+    }
+
+    filament::MaterialInstance* defaultIns() {
+      return mat->getDefaultInstance();
+    }
+  };
+
+
+  void Screen::loadMaterial(string filename, string resourceName, bool setDefault) {
+    FixBuffer buf;
+    fs->readFile(filename, buf);
+    auto mat = Material::Builder()
+              .package(buf.c_str(), buf.size())
+              .build(*engine);
+
+    Mat* handle = new Mat(buf, mat);
+    materials.insert( std::pair(resourceName, handle) );
+
+    if (setDefault) {
+      defaultMat = handle;
+    }
+  }
+
+
+  void Screen::releaseMaterial() {
+    for (auto& [k, v] : materials) {
+      v->destroy(engine);
+      delete v;
+    }
+    materials.clear();
+    defaultMat = 0;
+  }
+
+
+  filament::MaterialInstance* Screen::getMat(
+      string name, bool independent, bool def) {
+    auto i = materials.find(name);
+    Mat* handle = NULL;
+
+    if (i == materials.end()) {
+      if (defaultMat == NULL) {
+        return NULL;
+      }
+      handle = defaultMat;
+    } else {
+      handle = i->second;
+    }
+
+    if (def) {
+      return handle->defaultIns();
+    } else {
+      return handle->create(independent);
+    }
   }
 
 
