@@ -306,22 +306,32 @@ namespace cfeg {
   }
 
 
-  int Frame::idleTimeMs() {
-    return ((e - b) / float(pff) / 1000.0);
+  float Frame::usedTime() {
+    return ((e - b) * pffms);
   }
 
 
   void Frame::wait() {
-    SDL_Delay(1000 / fps - ((e - b) / pff / 1000));
+    auto w = waitTime();
+    if (w >= 0) {
+      SDL_Delay(w);
+    }
   }
 
 
-  Frame::Frame(uint64_t _f) : fps(_f) {
+  float Frame::waitTime() {
+    return fpsms - usedTime();
+  }
+
+
+  Frame::Frame(uint64_t _f) : fps(_f), fpsms(1000.0 / _f) {
     pff = SDL_GetPerformanceFrequency();
+    pffms = 1/ (pff / 1000.0);
+    spdlog::info("Performance Frequency {}", pff);
   }
 
 
   void Frame::print() {
-    printf(" [ %5lld %5lld ]\r", fc++, e-b);
+    printf(" [ %5lld %5fms %5fms]\r", fc++, usedTime(), waitTime());
   }
 }

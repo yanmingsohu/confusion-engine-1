@@ -76,14 +76,17 @@ namespace cfeg {
     uint64_t b = 0;
     uint64_t e = 0;
     uint64_t fc = 0;
-    uint64_t fps;
+    const uint64_t fps;
+    const float fpsms;
     uint64_t pff = 0;
+    float pffms;
   public:
     Frame(uint64_t fps=60);
     void begin();
     void end();
     void wait();
     void print();
-    int idleTimeMs();
+    float usedTime();
+    float waitTime();
   };
 }

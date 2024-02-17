@@ -59,6 +59,7 @@ namespace cfeg {
     void merge(aiAABB*);
     // 调用之后 ModelData 为 NULL
     void set(ModelData&);
+    uint16_t numMeshes();
     filament::Box& getAabb();
     /**
      * 在每一个顶点缓冲区上调用 TargetBuilder, 

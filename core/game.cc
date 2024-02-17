@@ -105,7 +105,7 @@ namespace cfeg {
     auto model1 = build_3d_model(&screen, as);
 
     while (screen.run) {
-      bus::doing_graph_processor(frame.idleTimeMs());
+      bus::doing_graph_processor(frame.usedTime());
 
       frame.begin();
       screen.oneFrame();
