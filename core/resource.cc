@@ -86,6 +86,11 @@ namespace cfeg {
   }
 
 
+  uint16_t Primitive::numMeshes() {
+    return bc;
+  }
+
+
   void Primitive::to(std::function<TargetBuilder> cb) {
     for (uint16_t i=0; i<bc; ++i) {
       if (vb[i] && ib[i]) {

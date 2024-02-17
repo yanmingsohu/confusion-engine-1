@@ -328,15 +328,15 @@ namespace cfeg {
     print_textures(t, s);
     print_materials(t, s);
     build_primitive(t, s, pri);
+    pri->set(s);
 
-    RenderableManager::Builder rb(s->mNumMeshes);
+    RenderableManager::Builder rb(pri->numMeshes());
     pri->to([&](uint16_t index, Primitive::VB* vb, Primitive::IB* ib, Primitive::MI* mi){
       rb.geometry(index, backend::PrimitiveType::TRIANGLES, vb, ib);
       if (mi) {
         rb.material(index, mi);
       }
     });
-    pri->set(s);
 
     utils::Entity renderable = utils::EntityManager::get().create();
     rb.boundingBox(pri->getAabb())
