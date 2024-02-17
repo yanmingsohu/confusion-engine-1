@@ -31,7 +31,4 @@ void set(cfeg::Screen*);
 void releaseAll();
 
 
-void build_3d_module(cfeg::Screen *t, std::unique_ptr<aiScene> &s);
-
-
 }}

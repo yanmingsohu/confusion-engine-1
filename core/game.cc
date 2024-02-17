@@ -100,9 +100,9 @@ namespace cfeg {
     auto as = fs.load3dres("object/camera.obj");
     if (!as) {
       log::error("load 3d res fail");
-    } else {
-      bus::build_3d_module(&screen, as);
+      return;
     }
+    auto model1 = build_3d_model(&screen, as);
 
     while (screen.run) {
       bus::doing_graph_processor(frame.idleTimeMs());

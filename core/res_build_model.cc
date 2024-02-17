@@ -24,11 +24,10 @@
 using namespace filament;
 
 namespace cfeg {
-namespace bus {
 
   #define LOG  spdlog::info
 
-  typedef cfeg::Screen Tar;
+  typedef cfeg::Screen Scr;
   typedef filament::RenderableManager::Builder Rmb;
 
 
@@ -146,16 +145,6 @@ namespace bus {
   }
 
 
-  static filament::math::float3 from(aiVector3D &v) {
-    return filament::math::float3(v.x, v.y, v.z);
-  }
-
-
-  static filament::Box from(aiAABB &ab) {
-    return Box(from(ab.mMin), from(ab.mMax));
-  }
-
-
   template<class T>
   static std::string flag(T *p, const int len) {
     std::string f;
@@ -173,7 +162,7 @@ namespace bus {
   }
 
 
-  static void build_mesh(Tar *t, aiMesh* m, Rmb& rb, const int mindex, Box& aabb) {
+  static void build_mesh(Scr *t, aiMesh* m, const int mindex, Primitive::Ref &pri) {
     auto *engine = t->getEngine();
     auto vbb = VertexBuffer::Builder().vertexCount(m->mNumVertices);
     int _bufIndex = 0;
@@ -259,12 +248,14 @@ namespace bus {
           indexBuf, sizeof(VertexIndex) * m->mNumFaces, deleteArray));
     }
 
-    rb.geometry(mindex, backend::PrimitiveType::TRIANGLES, vb, ib);
-    aabb.unionSelf(from(m->mAABB));
+    pri->set(mindex, vb, ib);
+    pri->merge(&m->mAABB);
+    // rb.geometry(mindex, backend::PrimitiveType::TRIANGLES, vb, ib);
+    // aabb.unionSelf(from(m->mAABB));
   }
 
 
-  static void print_textures(Tar *t, ModelData &s, Rmb& rb) {
+  static void print_textures(Scr *t, ModelData &s) {
     LOG("  Textures");
     // if (s->GetEmbeddedTexture()) {
     //   LOG("    (Embedded)");
@@ -278,7 +269,7 @@ namespace bus {
   }
 
 
-  static void print_materials(Tar *t, ModelData &s, Rmb& rb) {
+  static void print_materials(Scr *t, ModelData &s) {
     LOG("  Materials");
     for (int i=0; i< s->mNumMaterials; ++i) {
       aiMaterial *m = s->mMaterials[i];
@@ -293,18 +284,25 @@ namespace bus {
   }
 
 
-  static void build_meshs(Tar *t, ModelData &s, Rmb& rb, Box& aabb) {
+  static void build_material(Scr *t, ModelData &s, int index, Primitive::Ref &pri) {
+    auto m = s->mMeshes[index];
+    aiMaterial *aimat = s->mMaterials[ m->mMaterialIndex ];
+    const char* name = aimat->GetName().C_Str();
+    auto mat = t->getMat(name, true, false);
+    if (mat) {
+      // rb.material(index, mat);
+      pri->set(index, mat);
+    } else {
+      LOG("    Cannot bind material '{}'", name);
+    }
+  }
+
+
+  static void build_primitive(Scr *t, ModelData &s, Primitive::Ref &pri) {
     for (int i=0; i< s->mNumMeshes; ++i) {
       auto m = s->mMeshes[i];
-      build_mesh(t, m, rb, i, aabb);
-      
-      aiMaterial *aimat = s->mMaterials[ m->mMaterialIndex ];
-      auto mat = t->getMat(aimat->GetName().C_Str());
-      if (mat) {
-        rb.material(i, mat);
-      } else {
-        LOG("    Cannot bind material '{}'", aimat->GetName().C_Str());
-      }
+      build_mesh(t, m, i, pri);
+      build_material(t, s, i, pri);
     }
   }
 
@@ -317,84 +315,38 @@ namespace bus {
   }
 
 
-  //TODO: release object.
-  void build_3d_module(Tar *t, ModelData &s) {
+  //TODO: 创建游戏实体
+  Primitive::Ref build_3d_model(Scr *t, ModelData &s) {
     LOG("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
       s->mNumSkeletons);
 
-    Primitive::Ref pri(new Primitive(s->mNumMeshes));
-    Box aabb;
     auto *engine = t->getEngine();
-    RenderableManager::Builder rb(s->mNumMeshes);
+    Primitive::Ref pri(new Primitive(s->mNumMeshes));
 
     print_meta_data(s->mMetaData);
-    print_textures(t, s, rb);
-    print_materials(t, s, rb);
-    build_meshs(t, s, rb, aabb);
+    print_textures(t, s);
+    print_materials(t, s);
+    build_primitive(t, s, pri);
+
+    RenderableManager::Builder rb(s->mNumMeshes);
+    pri->to([&](uint16_t index, Primitive::VB* vb, Primitive::IB* ib, Primitive::MI* mi){
+      rb.geometry(index, backend::PrimitiveType::TRIANGLES, vb, ib);
+      if (mi) {
+        rb.material(index, mi);
+      }
+    });
+    pri->set(s);
 
     utils::Entity renderable = utils::EntityManager::get().create();
-    rb.boundingBox(aabb)
+    rb.boundingBox(pri->getAabb())
       .culling(false)
       .receiveShadows(false)
       .castShadows(false)
       .build(*engine, renderable);
     t->getScene()->addEntity(renderable);
-  }
 
-} // bus END
-
-  filament::Engine* Res::engine = 0;
-
-
-  Primitive::~Primitive() {
-    delete aabb;
-    aabb = 0;
-
-    for (uint16_t i=0; i<bc; ++i) {
-      if (vb[i]) engine->destroy(vb[i]);
-      if (ib[i]) engine->destroy(ib[i]);
-    }
-    delete[] vb;
-    delete[] ib;
-    vb = 0;
-    ib = 0;
-  }
-
-
-  Primitive::Primitive(uint16_t count) : bc(count) {
-    aabb = new filament::Box;
-    vb = new VertexBuffer*[bc];
-    ib = new IndexBuffer*[bc];
-    memset(vb, 0, sizeof(VertexBuffer*) * bc);
-    memset(ib, 0, sizeof(IndexBuffer*) * bc);
-  }
-
-
-  void Primitive::set(uint16_t i, VertexBuffer* svb, IndexBuffer* sib) {
-    assert(vb[i] == 0 && "is used");
-    assert(ib[i] == 0 && "is used");
-    vb[i] = svb;
-    ib[i] = sib;
-  }
-
-
-  void Primitive::merge(aiAABB* other) {
-    aabb->unionSelf(bus::from(*other));
-  }
-
-
-  filament::Box& Primitive::getAabb() {
-    return *aabb;
-  }
-
-
-  void Primitive::to(TargetBuilder cb) {
-    for (uint16_t i=0; i<bc; ++i) {
-      if (vb[i] && ib[i]) {
-        cb(i, vb[i], ib[i]);
-      }
-    }
+    return pri;
   }
 
 } // cfeg END
