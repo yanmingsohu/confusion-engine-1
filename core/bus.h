@@ -10,7 +10,7 @@ namespace filament  {
 namespace cfeg {
   class Screen;
 
-namespace task {
+namespace bus {
 
 enum TaskType {
   CREATE_NEW_ENTITY,
@@ -29,6 +29,9 @@ void doing_graph_processor(int maxMS);
 void set(create_game_entity*);
 void set(cfeg::Screen*);
 void releaseAll();
+
+
+void build_3d_module(cfeg::Screen *t, std::unique_ptr<aiScene> &s);
 
 
 }}

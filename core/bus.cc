@@ -1,4 +1,4 @@
-#include "core/task.h"
+#include "core/bus.h"
 #include "eventpp/eventdispatcher.h"
 #include "eventpp/eventqueue.h"
 #include "assimp/scene.h"
@@ -6,7 +6,7 @@
 #include <assert.h>
 
 namespace cfeg {
-namespace task {
+namespace bus {
 
 
 static eventpp::EventQueue<int, create_game_entity> entity_queue;

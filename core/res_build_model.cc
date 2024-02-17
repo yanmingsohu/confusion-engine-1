@@ -1,6 +1,7 @@
 #include "core/screen.h"
 #include "assimp/scene.h"
 #include "spdlog/spdlog.h"
+#include "core/resource.h"
 
 #include "filament/FilamentAPI.h"
 #include "filament/Engine.h"
@@ -20,16 +21,14 @@
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 
+using namespace filament;
 
 namespace cfeg {
-namespace task {
+namespace bus {
 
   #define LOG  spdlog::info
 
-  using namespace filament;
-
   typedef cfeg::Screen Tar;
-  typedef std::unique_ptr<aiScene> Src;
   typedef filament::RenderableManager::Builder Rmb;
 
 
@@ -70,6 +69,47 @@ namespace task {
         sprintf(msg, "[ %d %d %d %d %d ...]", p->mData[0], 
           p->mData[1], p->mData[2], p->mData[3], p->mData[4]);
         break;
+    }
+    return msg;
+  }
+
+
+  static const char* stringify(aiMetadataEntry &e) {
+    static char msg[255] = "";
+    switch (e.mType) {
+      case AI_BOOL:
+        return e.mType ? "True" : "False";
+      case AI_INT32:
+        sprintf(msg, "%d", *static_cast<int32_t*>(e.mData));
+        break;
+      case AI_UINT64:
+        sprintf(msg, "%lld", *static_cast<uint64_t*>(e.mData));
+        break;
+      case AI_FLOAT:
+        sprintf(msg, "%f", *static_cast<float*>(e.mData));
+        break;
+      case AI_DOUBLE:
+        sprintf(msg, "%lf", *static_cast<double*>(e.mData));
+        break;
+      case AI_INT64:
+        sprintf(msg, "%lld", *static_cast<int64_t*>(e.mData));
+        break;
+      case AI_UINT32:
+        sprintf(msg, "%ld", *static_cast<uint32_t*>(e.mData));
+        break;
+
+      case AI_AISTRING:
+        return static_cast<aiString*>(e.mData)->C_Str();
+        break;
+      case AI_AIVECTOR3D: {
+        auto v = static_cast<aiVector3D*>(e.mData);
+        sprintf(msg, "v(%f %f %f)", v->x, v->y, v->z);
+        break;
+      }
+      case AI_AIMETADATA:
+        return "MetaData";
+      case AI_META_MAX:
+        return "MAX";
     }
     return msg;
   }
@@ -142,6 +182,8 @@ namespace task {
     int tcBufIndex = -1;
     int faceBufIndex = -1;
     int verticesBufIndex = -1;
+
+    int16_t i=0;
 
     LOG("  Build Mesh({}) `{}`, Vertices:{}, Faces:{}, Bones:{}, Anim:{}", 
       mindex, m->mName.C_Str(), m->mNumVertices, m->mNumFaces, 
@@ -222,7 +264,7 @@ namespace task {
   }
 
 
-  static void print_textures(Tar *t, Src &s, Rmb& rb) {
+  static void print_textures(Tar *t, ModelData &s, Rmb& rb) {
     LOG("  Textures");
     // if (s->GetEmbeddedTexture()) {
     //   LOG("    (Embedded)");
@@ -236,7 +278,7 @@ namespace task {
   }
 
 
-  static void print_materials(Tar *t, Src &s, Rmb& rb) {
+  static void print_materials(Tar *t, ModelData &s, Rmb& rb) {
     LOG("  Materials");
     for (int i=0; i< s->mNumMaterials; ++i) {
       aiMaterial *m = s->mMaterials[i];
@@ -251,7 +293,7 @@ namespace task {
   }
 
 
-  static void build_meshs(Tar *t, Src &s, Rmb& rb, Box& aabb) {
+  static void build_meshs(Tar *t, ModelData &s, Rmb& rb, Box& aabb) {
     for (int i=0; i< s->mNumMeshes; ++i) {
       auto m = s->mMeshes[i];
       build_mesh(t, m, rb, i, aabb);
@@ -267,47 +309,6 @@ namespace task {
   }
 
 
-  static const char* stringify(aiMetadataEntry &e) {
-    static char msg[255] = "";
-    switch (e.mType) {
-      case AI_BOOL:
-        return e.mType ? "True" : "False";
-      case AI_INT32:
-        sprintf(msg, "%d", *static_cast<int32_t*>(e.mData));
-        break;
-      case AI_UINT64:
-        sprintf(msg, "%lld", *static_cast<uint64_t*>(e.mData));
-        break;
-      case AI_FLOAT:
-        sprintf(msg, "%f", *static_cast<float*>(e.mData));
-        break;
-      case AI_DOUBLE:
-        sprintf(msg, "%lf", *static_cast<double*>(e.mData));
-        break;
-      case AI_INT64:
-        sprintf(msg, "%lld", *static_cast<int64_t*>(e.mData));
-        break;
-      case AI_UINT32:
-        sprintf(msg, "%ld", *static_cast<uint32_t*>(e.mData));
-        break;
-
-      case AI_AISTRING:
-        return static_cast<aiString*>(e.mData)->C_Str();
-        break;
-      case AI_AIVECTOR3D: {
-        auto v = static_cast<aiVector3D*>(e.mData);
-        sprintf(msg, "v(%f %f %f)", v->x, v->y, v->z);
-        break;
-      }
-      case AI_AIMETADATA:
-        return "MetaData";
-      case AI_META_MAX:
-        return "MAX";
-    }
-    return msg;
-  }
-
-
   static void print_meta_data(aiMetadata *md) {
     LOG("  Meta Data");
     for (int i=0; i< md->mNumProperties; ++i) {
@@ -317,11 +318,12 @@ namespace task {
 
 
   //TODO: release object.
-  void build_3d_module(Tar *t, Src &s) {
+  void build_3d_module(Tar *t, ModelData &s) {
     LOG("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
       s->mNumSkeletons);
 
+    Primitive::Ref pri(new Primitive(s->mNumMeshes));
     Box aabb;
     auto *engine = t->getEngine();
     RenderableManager::Builder rb(s->mNumMeshes);
@@ -340,4 +342,59 @@ namespace task {
     t->getScene()->addEntity(renderable);
   }
 
-}}
+} // bus END
+
+  filament::Engine* Res::engine = 0;
+
+
+  Primitive::~Primitive() {
+    delete aabb;
+    aabb = 0;
+
+    for (uint16_t i=0; i<bc; ++i) {
+      if (vb[i]) engine->destroy(vb[i]);
+      if (ib[i]) engine->destroy(ib[i]);
+    }
+    delete[] vb;
+    delete[] ib;
+    vb = 0;
+    ib = 0;
+  }
+
+
+  Primitive::Primitive(uint16_t count) : bc(count) {
+    aabb = new filament::Box;
+    vb = new VertexBuffer*[bc];
+    ib = new IndexBuffer*[bc];
+    memset(vb, 0, sizeof(VertexBuffer*) * bc);
+    memset(ib, 0, sizeof(IndexBuffer*) * bc);
+  }
+
+
+  void Primitive::set(uint16_t i, VertexBuffer* svb, IndexBuffer* sib) {
+    assert(vb[i] == 0 && "is used");
+    assert(ib[i] == 0 && "is used");
+    vb[i] = svb;
+    ib[i] = sib;
+  }
+
+
+  void Primitive::merge(aiAABB* other) {
+    aabb->unionSelf(bus::from(*other));
+  }
+
+
+  filament::Box& Primitive::getAabb() {
+    return *aabb;
+  }
+
+
+  void Primitive::to(TargetBuilder cb) {
+    for (uint16_t i=0; i<bc; ++i) {
+      if (vb[i] && ib[i]) {
+        cb(i, vb[i], ib[i]);
+      }
+    }
+  }
+
+} // cfeg END

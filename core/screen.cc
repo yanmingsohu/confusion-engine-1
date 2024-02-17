@@ -219,8 +219,8 @@ namespace cfeg {
   }
 
 
-  filament::MaterialInstance* Screen::getMat(
-      string name, bool independent, bool def) {
+  filament::MaterialInstance* Screen::getMat(string name, 
+      bool independent, bool def) {
     auto i = materials.find(name);
     Mat* handle = NULL;
 

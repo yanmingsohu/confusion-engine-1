@@ -141,8 +141,9 @@ set(coreSrc
     core/game.cc
     core/script.cc
     core/script-libcommon.cc
-    core/task.cc
-    core/build_model.cc)
+    core/bus.cc
+    core/resource.cc
+    core/res_build_model.cc)
 add_library(coreLib OBJECT ${coreSrc} 
     $<TARGET_OBJECTS:imguiLib>)
 set(allLib

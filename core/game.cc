@@ -8,7 +8,8 @@
 #include "core/screen.h"
 #include "core/guio.h"
 #include "core/script.h"
-#include "core/task.h"
+#include "core/bus.h"
+#include "core/resource.h"
 
 #ifdef _WIN32
 #include "windows.h"
@@ -69,10 +70,7 @@ namespace cfeg {
       return; 
     }
   }
-
-  namespace task {
-  void build_3d_module(cfeg::Screen *t, std::unique_ptr<aiScene> &s);
-  }
+  
 
   void Game::run() {
     cfeg::FileSystem fs;
@@ -86,7 +84,9 @@ namespace cfeg {
     screen.triangle(); //demo
     screen.setCamera();
     screen.updateCamera();
-    cfeg::task::set(&screen);
+
+    cfeg::bus::set(&screen);
+    cfeg::Res::init(screen.getEngine());
 
     cfeg::Frame frame;
 
@@ -97,15 +97,15 @@ namespace cfeg {
 
     //DEMO
     screen.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
-    auto as = fs.load3dres("object/Anime_character.fbx");
+    auto as = fs.load3dres("object/camera.obj");
     if (!as) {
       log::error("load 3d res fail");
     } else {
-      task::build_3d_module(&screen, as);
+      bus::build_3d_module(&screen, as);
     }
 
     while (screen.run) {
-      task::doing_graph_processor(frame.idleTimeMs());
+      bus::doing_graph_processor(frame.idleTimeMs());
 
       frame.begin();
       screen.oneFrame();
