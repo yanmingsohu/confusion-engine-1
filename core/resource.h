@@ -105,15 +105,20 @@ namespace cfeg {
     private:
       std::shared_ptr<Clearer> ref;
       Handle* operator&() = delete;
+      PValue instance;
 
-      Handle(Clearer* c) : ref(c) {}
+      Handle(Clearer* c, PValue v) : ref(c), instance(v) {}
+      Handle() : ref(0), instance(0) {}
 
     public:
       Handle(Handle&) = default;
       Handle(const Handle&) = default;
-      virtual ~Handle() {}
+      virtual ~Handle() { instance = 0; }
       Handle& operator=(const Handle&) & = default;
       Handle& operator=(Handle&&) & = default;
+      bool isEmpty() const { return instance == 0; }
+      explicit operator bool() const { return instance != 0; }
+      PValue operator->() { return instance; }
     };
 
   private:
@@ -127,14 +132,25 @@ namespace cfeg {
      * v 指针的内存管理转交给 ResCache.
      */
     Handle& save(PValue v) {
+      if (cache.count(v->indexKey()) > 0) {
+        throw std::exception("Is exists index of Value in Cache");
+      }
       typename Cache::value_type pair(v->indexKey(), v);
       auto pos = cache.insert(pair);
-      Handle h(new Clearer(*this, pos));
+      Handle h(new Clearer(*this, pos), v);
       return h;
     }
 
     bool has(const Key k) {
       return cache.count(k) == 1;
+    }
+
+    Handle& get(const Key k) {
+      typename Cache::iterator pos = cache.find(k);
+      if (pos == cache.end()) {
+        return Handle();
+      }
+      return pos->second;
     }
   };
 
