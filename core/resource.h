@@ -2,6 +2,8 @@
 #include <memory>
 #include <stdint.h>
 #include <functional>
+#include <map>
+#include <string>
 #include "core/fs.h"
 
 struct aiScene;
@@ -27,10 +29,12 @@ namespace cfeg {
   protected:
     static filament::Engine* engine;
   public:
-    virtual ~Res() {};
     static void init(filament::Engine *e) {
       engine = e;
     }
+
+    virtual ~Res() {};
+    // virtual const std::string indexKey() = 0;
   };
 
 
@@ -67,6 +71,71 @@ namespace cfeg {
      * VB & IB 一定不是NULL, MI 可能是 NULL
      */
     void to(std::function<TargetBuilder>);
+  };
+
+
+  template<class T>
+  class ResCache {
+  public:
+    typedef std::string Key;
+    typedef T* PValue;
+    typedef std::map<Key, PValue> Cache;
+
+  private:
+    class Clearer {
+      Cache::iterator& pos;
+      ResCache& rc;
+
+      Clearer(ResCache& _rc, Cache::iterator& i) : rc(_rc), pos(i) {
+      }
+
+      ~Clearer() {
+        PValue v = pos->second;
+        delete v;
+        rc.cache.erase(pos);
+      }
+    };
+
+  public:
+    /**
+     * 用户用这个类的实例保存对被引用对象的内存保持, 当所有句柄
+     * 都被释放, 被引用对象也会被释放.
+     */
+    class Handle {
+    private:
+      std::shared_ptr<Clearer> ref;
+      Handle* operator&() = delete;
+
+      Handle(Clearer* c) : ref(c) {}
+
+    public:
+      Handle(Handle&) = default;
+      Handle(const Handle&) = default;
+      virtual ~Handle() {}
+      Handle& operator=(const Handle&) & = default;
+      Handle& operator=(Handle&&) & = default;
+    };
+
+  private:
+    Cache cache;
+
+  public:
+    ResCache() {}
+    virtual ~ResCache() {}
+
+    /**
+     * v 指针的内存管理转交给 ResCache.
+     */
+    Handle& save(PValue v) {
+      typename Cache::value_type pair(v->indexKey(), v);
+      auto pos = cache.insert(pair);
+      Handle h(new Clearer(*this, pos));
+      return h;
+    }
+
+    bool has(const Key k) {
+      return cache.count(k) == 1;
+    }
   };
 
 

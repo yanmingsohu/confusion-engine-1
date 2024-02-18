@@ -197,7 +197,7 @@ namespace cfeg {
     FixBuffer buf;
     fs->readFile(filename, buf);
     auto mat = Material::Builder()
-              .package(buf.c_str(), buf.size())
+              .package(buf.get(), buf.size())
               .build(*engine);
 
     Mat* handle = new Mat(buf, mat);
@@ -274,7 +274,7 @@ namespace cfeg {
     FixBuffer buf;
     fs->readFile("material/bakedColor.filamat", buf);
     auto mat = Material::Builder()
-            .package(buf.c_str(), buf.size())
+            .package(buf.get(), buf.size())
             .build(*engine);
 
     auto renderable = utils::EntityManager::get().create();
@@ -332,6 +332,6 @@ namespace cfeg {
 
 
   void Frame::print() {
-    printf(" [ %5lld %5fms %5fms]\r", fc++, usedTime(), waitTime());
+    printf(" [ %5lld %5.2fms %5.2fms ] \r", fc++, usedTime(), waitTime());
   }
 }

@@ -119,7 +119,8 @@ namespace cfeg {
   void Game::loadConfig(cfeg::FileSystem &fs) {
     FixBuffer conf;
     fs.readFile(CONFIG_FILE, conf);
-    auto node = YAML::Load(conf.c_str());
+    log::info("{}", conf.string());
+    auto node = YAML::Load(conf.string());
 
     name = node["name"].as<string>();
     initScript = node["initScript"].as<string>();
