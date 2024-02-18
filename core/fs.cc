@@ -233,8 +233,8 @@ namespace cfeg {
   char* FixBuffer::operator->() {
     return pbuf.get();
   }
-  char* FixBuffer::c_str() {
-    return pbuf.get();
+  std::string FixBuffer::string() {
+    return std::string(pbuf.get(), _size);
   }
   char* FixBuffer::get() {
     return pbuf.get();

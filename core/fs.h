@@ -27,7 +27,7 @@ namespace cfeg {
     char* operator*();
     char* operator->();
     void operator=(FixBuffer&);
-    char* c_str();
+    std::string string();
     char* get();
     char operator[](int);
     fileLength size();
