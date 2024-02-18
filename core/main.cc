@@ -3,6 +3,7 @@
 #include "core/welcome.h"
 #include "stdio.h"
 #include "string.h"
+#include <exception> 
 
 #ifdef _WIN32
 #include "windows.h"
@@ -56,9 +57,11 @@ static void printWelcome() {
 
 int main() {
   printWelcome();
-  {
+  try {
     cfeg::Game game;
     game.run();
+  } catch(std::exception &e) {
+    printf("Error: %s \n", e.what());
   }
   printf("\n\tbye.\n");
   return 0;
