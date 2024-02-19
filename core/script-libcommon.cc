@@ -14,10 +14,10 @@ static void da_default_libs() {
   NEED_MODULE(Module_DASBIND);
 }
 
-#ifndef NDEBUG
-// namespace das {
-//   das::atomic<uint64_t> das::g_smart_ptr_total {0}; 
-// }
+#ifndef NDEBUG // 当 Das 不是用 DEBUG 模式编译, 而项目用了 Debug.
+namespace das {
+  das::atomic<uint64_t> das::g_smart_ptr_total {0}; 
+}
 #endif
 
 namespace cfeg {

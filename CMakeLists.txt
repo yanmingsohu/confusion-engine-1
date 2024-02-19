@@ -12,6 +12,14 @@ add_compile_options("/std:c++20")
 # add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
 message(STATUS "build dir: ${bdp}")
 
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    string( REPLACE "-DNDEBUG" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO 
+        "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+else()
+    string( REPLACE "/DNDEBUG" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO 
+        "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+endif()
+
 
 # Angel Script (Not use)
 # set(asAddon angelscript/sdk/add_on)
@@ -159,4 +167,5 @@ add_executable(confusion-engine core/main.cc ${allLib})
 add_executable(tDa test/da.cc ${allLib})
 # add_executable(tfilament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
 # add_executable(tScreen test/screen.cc ${allLib})
-add_executable(tfs test/fs.cc ${allLib})
+# add_executable(tfs test/fs.cc ${allLib})
+add_executable(tres test/res.cc ${allLib})

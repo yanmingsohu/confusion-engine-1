@@ -4,6 +4,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <cassert>
 #include "core/fs.h"
 
 struct aiScene;
@@ -74,7 +75,10 @@ namespace cfeg {
   };
 
 
-  //TODO: thread safe https://en.cppreference.com/w/cpp/container#Iterator_invalidation
+  /**
+   * 对对象 T 的指针进行缓存, 当所有实例句柄都被释放的时候释放内存.
+   * TODO: thread safe https://en.cppreference.com/w/cpp/container#Iterator_invalidation
+   */
   template<class T> class ResCache {
   public:
     struct Wrap;
@@ -83,17 +87,16 @@ namespace cfeg {
     typedef std::map<Key, Wrap> Cache;
 
   private:
-    class Clearer {
-      Cache::iterator& pos;
+    struct Clearer {
+      Cache::iterator pos;
       ResCache& rc;
+      PValue v;
 
-      Clearer(ResCache& _rc, Cache::iterator& i) : rc(_rc), pos(i) {
-      }
+      Clearer(ResCache& _rc, PValue _v) : rc(_rc), v(_v) {}
 
       ~Clearer() {
-        Wrap w = pos->second;
-        delete w->v;
-        w.c.reset();
+        delete v;
+        v = 0;
         rc.cache.erase(pos);
       }
     };
@@ -101,6 +104,8 @@ namespace cfeg {
     struct Wrap {
       std::weak_ptr<Clearer> c;
       PValue v;
+
+      Wrap(std::shared_ptr<Clearer> spc, PValue pv) : c(spc), v(pv) {}
     };
 
   public:
@@ -114,10 +119,10 @@ namespace cfeg {
       Handle* operator&() = delete;
       PValue instance;
 
-      Handle(Wrap& w) : ref(w.c), instance(w.v) {}
-      Handle() : ref(0), instance(0) {}
+      Handle(Wrap& w) : ref(w.c.lock()), instance(w.v) {}
 
     public:
+      Handle() : ref(0), instance(0) {}
       Handle(Handle&) = default;
       Handle(const Handle&) = default;
       virtual ~Handle() { instance = 0; }
@@ -129,6 +134,8 @@ namespace cfeg {
       PValue operator->() { return instance; }
       bool isEmpty() const { return instance == 0; }
       void reset() { ref.reset(); instance = 0; }
+
+      friend class ResCache<T>;
     };
 
   private:
@@ -139,15 +146,22 @@ namespace cfeg {
     virtual ~ResCache() {}
 
     /**
-     * v 指针的内存管理转交给 ResCache.
+     * 无论如何 v 指针的内存管理都会转交给 ResCache.
      */
-    Handle& save(PValue v) {
+    Handle save(PValue v) {
+      assert(v != 0 && "null pointer");
+      std::shared_ptr<Clearer> pc(new Clearer(*this, v));
       if (cache.count(v->indexKey()) > 0) {
         throw std::exception("Is exists index of Value in Cache");
       }
-      Wrap w = { new Clearer(*this), v };
+
+      Wrap w(pc, v);
       typename Cache::value_type pair(v->indexKey(), w);
-      w.c->pos = cache.insert(pair);
+      auto res = cache.insert(pair);
+      if (!res.second) {
+        throw std::exception("Is exists index of Value in Cache");
+      }
+      pc->pos = res.first;
       return Handle(w);
     }
 
@@ -155,7 +169,7 @@ namespace cfeg {
       return cache.count(k) == 1;
     }
 
-    Handle& get(const Key k) {
+    Handle get(const Key k) {
       typename Cache::iterator pos = cache.find(k);
       if (pos == cache.end()) {
         return Handle();

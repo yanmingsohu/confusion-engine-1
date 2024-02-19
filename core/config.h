@@ -1,6 +1,9 @@
 #pragma once
 
 #define YAML_CPP_STATIC_DEFINE 
+// 关闭 DAS 智能指针的查错代码
+//TODO: 启用查错
+#define DAS_SMART_PTR_MAGIC 0
 #define CONFUSION_ENGINE_VER_MAJ 0
 #define CONFUSION_ENGINE_VER_MIN 1
 
