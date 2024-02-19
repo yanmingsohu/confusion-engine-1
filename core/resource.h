@@ -74,12 +74,13 @@ namespace cfeg {
   };
 
 
-  template<class T>
-  class ResCache {
+  //TODO: thread safe https://en.cppreference.com/w/cpp/container#Iterator_invalidation
+  template<class T> class ResCache {
   public:
+    struct Wrap;
     typedef std::string Key;
     typedef T* PValue;
-    typedef std::map<Key, PValue> Cache;
+    typedef std::map<Key, Wrap> Cache;
 
   private:
     class Clearer {
@@ -90,10 +91,16 @@ namespace cfeg {
       }
 
       ~Clearer() {
-        PValue v = pos->second;
-        delete v;
+        Wrap w = pos->second;
+        delete w->v;
+        w.c.reset();
         rc.cache.erase(pos);
       }
+    };
+
+    struct Wrap {
+      std::weak_ptr<Clearer> c;
+      PValue v;
     };
 
   public:
@@ -107,18 +114,21 @@ namespace cfeg {
       Handle* operator&() = delete;
       PValue instance;
 
-      Handle(Clearer* c, PValue v) : ref(c), instance(v) {}
+      Handle(Wrap& w) : ref(w.c), instance(w.v) {}
       Handle() : ref(0), instance(0) {}
 
     public:
       Handle(Handle&) = default;
       Handle(const Handle&) = default;
       virtual ~Handle() { instance = 0; }
+
       Handle& operator=(const Handle&) & = default;
       Handle& operator=(Handle&&) & = default;
-      bool isEmpty() const { return instance == 0; }
+
       explicit operator bool() const { return instance != 0; }
       PValue operator->() { return instance; }
+      bool isEmpty() const { return instance == 0; }
+      void reset() { ref.reset(); instance = 0; }
     };
 
   private:
@@ -135,10 +145,10 @@ namespace cfeg {
       if (cache.count(v->indexKey()) > 0) {
         throw std::exception("Is exists index of Value in Cache");
       }
-      typename Cache::value_type pair(v->indexKey(), v);
-      auto pos = cache.insert(pair);
-      Handle h(new Clearer(*this, pos), v);
-      return h;
+      Wrap w = { new Clearer(*this), v };
+      typename Cache::value_type pair(v->indexKey(), w);
+      w.c->pos = cache.insert(pair);
+      return Handle(w);
     }
 
     bool has(const Key k) {
@@ -150,7 +160,7 @@ namespace cfeg {
       if (pos == cache.end()) {
         return Handle();
       }
-      return pos->second;
+      return Handle(pos->second);
     }
   };
 
