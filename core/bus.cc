@@ -20,16 +20,6 @@
 namespace cfeg {
 namespace bus {
 
-class SharedBuffer {
-public:
-  SharedBuffer() = default;
-  SharedBuffer(FixBuffer& fb) : _size(fb.size()), buf(fb.release()) {}
-  char* get() { return buf.get(); }
-  fileLength size() { return _size; }
-private:
-  fileLength _size;
-  std::shared_ptr<char[]> buf;
-};
 
 struct Filereq {
   typedef void Callback(std::string&, FixBuffer);
@@ -37,35 +27,33 @@ struct Filereq {
   Callback *callback;
 };
 
+
 class Scriptreq : public cfeg::SourceCode {
-public:
+private:
   std::string file;
-  uint32_t _size;
-  char* buf;
+  FixBuffer buf;
+public:
+  Scriptreq() {};
+  Scriptreq(std::string& fn, FixBuffer& b) : file(fn), buf(b) {}
 
-  Scriptreq() : buf(0), _size(0) {};
-  Scriptreq(std::string& fn, FixBuffer& b) 
-  : file(fn), buf(b.release()), _size(b.size()) {}
+  Scriptreq(Scriptreq&& o) : file(o.file), buf(o.buf) {}
 
-  uint32_t size() { return _size; }
+  void operator=(Scriptreq&& o) {
+    file = o.file;
+    buf = o.buf;
+  }
+
+  uint32_t size() { return buf.size(); }
+  char* buffer() { return buf.release(); }
   std::string filename() { return file; }
-  char* buffer() {
-    __debug("swep buffer {}", (void*) buf);
-    char* r = buf;
-    buf = 0;
-    return r;
-  }
-  ~Scriptreq() {
-    if (buf) {
-      __debug("need free buffer {}", (void*) buf);
-    }
-  }
 };
+
 
 struct Graphreq {
   typedef void Callback();
   Callback *callback;
 };
+
 
 static const uint64_t script_fps = 5;
 static bool running = false;
@@ -99,10 +87,15 @@ static void script_work_thread() {
     frame.begin();
 
     Scriptreq sr;
-    if (script_queue.try_dequeue(sr)) {
+    while (script_queue.try_dequeue(sr)) {
       cfeg::Functions functions;
       if (script.compile(&sr, functions)) {
         functions.call("init");
+      }
+
+      frame.end();
+      if (frame.usedTime() >= frame.frameTime()) {
+        break;
       }
     }
 
@@ -150,13 +143,11 @@ void destruction() {
 
 void load_script(std::string& filename) {
   auto fcb = [](std::string& fn, FixBuffer buf) {
-    Scriptreq sr(fn, buf);
-    auto r = script_queue.enqueue(sr);
+    auto r = script_queue.enqueue(Scriptreq(fn, buf));
     assert(r && "cannot enqueue");
   };
-  Filereq freq = { filename, fcb };
 
-  auto r = file_queue.enqueue(freq);
+  auto r = file_queue.enqueue(Filereq({ filename, fcb }));
   assert(r && "cannot enqueue");
 }
 

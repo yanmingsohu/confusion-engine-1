@@ -6,9 +6,28 @@
 #include "spdlog/spdlog.h"
 #include "SDL3/SDL.h"
 
-void t1() {
+class Foo {
+public:
+  int a = 0;
+  Foo() {}
+  // 因为缺少这两个实现所以 std::forward 编译错误
+  Foo(Foo& f) : a(f.a) {} 
+  Foo(Foo&& f) : a(f.a) {}
+};
+
+void fail() {
+  Foo a;
+  Foo d(a);
+  Foo x = std::forward<Foo>(a);
+  Foo c(std::move(a));
+  Foo y(std::forward<Foo>(a));
+}
+
+void t1(int count) {
   std::string f = "script/game.da";
-  cfeg::bus::load_script(f);
+  for (int i=0; i<count; ++i) {
+    cfeg::bus::load_script(f);
+  }
 }
 
 int main() {
@@ -21,8 +40,9 @@ int main() {
   {
     // cfeg::Screen screen;
     cfeg::bus::initialization(0);
-    t1();
-    SDL_Delay(3000);
+    t1(100000);
+    SPDLOG_DEBUG("wait...");
+    SDL_Delay(30000);
     cfeg::bus::destruction();
   }
   cfeg::singleton::destruction();

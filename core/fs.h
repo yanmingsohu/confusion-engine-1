@@ -25,11 +25,13 @@ namespace cfeg {
     FixBuffer();
     FixBuffer(fileLength s, char* buf);
     FixBuffer(FixBuffer&);
+    FixBuffer(FixBuffer&&);
     virtual ~FixBuffer();
 
     char* operator*();
     char* operator->();
     void operator=(FixBuffer&);
+    void operator=(FixBuffer&&);
     std::string string();
     char* get();
     char operator[](int);
@@ -37,6 +39,7 @@ namespace cfeg {
     void set(char* buf, fileLength);
     // 转交内存所有权, 返回的指针必须释放.
     char* release();
+    explicit operator bool();
     
   private:
     typedef std::unique_ptr<char[]> Buffer;
