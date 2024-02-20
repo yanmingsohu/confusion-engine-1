@@ -83,7 +83,7 @@ namespace cfeg {
     }
 
     static void log(const char *text, Context *ctx, LineInfoArg *at) {
-      spdlog::info(text);
+      spdlog::info("{}", text);
     }
   };
 

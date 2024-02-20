@@ -11,6 +11,7 @@ include_directories(.)
 add_compile_options("/std:c++20")
 # add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
 message(STATUS "build dir: ${bdp}")
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} /utf-8")
 
 if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     string( REPLACE "-DNDEBUG" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO 

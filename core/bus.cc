@@ -36,12 +36,6 @@ private:
 public:
   Scriptreq() {};
   Scriptreq(std::string& fn, FixBuffer& b) : file(fn), buf(b) {}
-  Scriptreq(Scriptreq&& o) : file(o.file), buf(o.buf) {}
-
-  void operator=(Scriptreq&& o) {
-    file = o.file;
-    buf = o.buf;
-  }
 
   uint32_t size() { return buf.size(); }
   char* buffer() { return buf.release(); }
@@ -57,9 +51,9 @@ struct Graphreq {
 
 static const uint64_t script_fps = 5;
 static bool running = false;
-static moodycamel::BlockingConcurrentQueue<Filereq> file_queue(22);
-static moodycamel::BlockingConcurrentQueue<Scriptreq> script_queue(22);
-static moodycamel::BlockingConcurrentQueue<Graphreq> graph_queue(22);
+static moodycamel::BlockingConcurrentQueue<Filereq> file_queue;
+static moodycamel::BlockingConcurrentQueue<Scriptreq> script_queue;
+static moodycamel::BlockingConcurrentQueue<Graphreq> graph_queue;
 static std::thread fileLoader;
 static std::thread** scriptWorks;
 
@@ -130,7 +124,7 @@ static void script_work_thread() {
 static int script_work_count() {
   int cpu = SDL_GetCPUCount();
   int work = cpu - cpu / 10 - (cpu % 10 > 0 ? 1: 0);
-  return work;
+  return work; 
 }
 
 

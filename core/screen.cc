@@ -93,11 +93,13 @@ namespace cfeg {
   }
 
 
+  //TODO: add arguments
   void Screen::setCamera() {
     camera->setProjection(60, 800 / 600, 0.1, 50);
   }
 
 
+  //TODO: add arguments
   void Screen::updateCamera() {
     math::float3 kCameraCenter = {0.0f, 0.0f, 0.0f};
     math::float3 kCameraUp = {0.0f, 1.0f, 0.0f};
@@ -240,6 +242,7 @@ namespace cfeg {
   }
 
 
+  //TODO: remove
   void Screen::triangle() {
     const double M_PI = 3.14159265358979323846;
     struct Vertex {

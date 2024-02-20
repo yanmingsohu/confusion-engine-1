@@ -60,6 +60,9 @@ static void printWelcome() {
 int main() {
   printWelcome();
 
+#ifdef _WIN32
+  SetConsoleOutputCP(CP_UTF8);
+#endif
 #ifndef NDEBUG
   spdlog::set_level(spdlog::level::debug);
 #endif
