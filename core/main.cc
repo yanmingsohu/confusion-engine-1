@@ -1,6 +1,7 @@
 #include "core/game.h"
 #include "core/config.h"
 #include "core/welcome.h"
+#include "core/singleton.h"
 #include "stdio.h"
 #include "string.h"
 #include <exception> 
@@ -58,11 +59,14 @@ static void printWelcome() {
 int main() {
   printWelcome();
   try {
+    cfeg::singleton::initialization();
     cfeg::Game game;
     game.run();
   } catch(std::exception &e) {
     printf("Error: %s \n", e.what());
   }
+
+  cfeg::singleton::destruction();
   printf("\n\tbye.\n");
   return 0;
 }

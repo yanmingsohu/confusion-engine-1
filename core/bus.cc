@@ -4,35 +4,47 @@
 #include "assimp/scene.h"
 #include "SDL3/SDL.h"
 #include <assert.h>
+#include <functional>
 
 namespace cfeg {
 namespace bus {
 
+  
+enum TaskType {
+  FILE_LOAD_ENTITY,
+  FILE_LOAD_SCRIPT,
+};
 
-static eventpp::EventQueue<int, create_game_entity> entity_queue;
-static cfeg::Screen* screen = 0;
+typedef void GraphCallback(cfeg::Screen*);
+typedef void FileCallback(std::string);
 
 
-void set(create_game_entity* p) {
-  assert(p && "create_entity_callback is null");
-  entity_queue.appendListener(CREATE_NEW_ENTITY, p);
+static eventpp::EventQueue<int, GraphCallback> graph_queue;
+static eventpp::EventQueue<int, FileCallback> file_queue;
+
+
+static void create_entity(cfeg::Screen* s) {
 }
 
 
-void set(cfeg::Screen* s) {
-  assert(s && "Screen is null");
-  screen = s;
+void initialization(cfeg::Screen* s) {
+  // file_queue.appendListener(FILE_LOAD_SCRIPT, p);
 }
 
 
-void releaseAll() {
-  screen = 0;
+void destruction() {
+  graph_queue.clearEvents();
+  file_queue.clearEvents();
 }
 
 
-void add_new_entity(std::unique_ptr<aiScene> &as) {
-  assert(screen && "Screen is null");
-  entity_queue.enqueue(CREATE_NEW_ENTITY, screen, std::move(as));
+void load_script(std::string filename) {
+  file_queue.enqueue(FILE_LOAD_SCRIPT, filename);
+}
+
+
+void load_entity(std::string filename) {
+  // file_queue.enqueue(FILE_LOAD_ENTITY, filename);
 }
 
 
@@ -42,7 +54,7 @@ void doing_graph_processor(int maxMS) {
   const Uint64 end = now + max;
 
   for (;;) {
-    if (!entity_queue.processOne())
+    if (!graph_queue.processOne())
       break;
 
     if (SDL_GetPerformanceCounter() >= end)

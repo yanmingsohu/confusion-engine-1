@@ -2,6 +2,7 @@
 #include "assimp/scene.h"
 #include "spdlog/spdlog.h"
 #include "core/resource.h"
+#include "core/singleton.h"
 
 #include "filament/FilamentAPI.h"
 #include "filament/Engine.h"
@@ -162,8 +163,8 @@ namespace cfeg {
   }
 
 
-  static void build_mesh(Scr *t, aiMesh* m, const int mindex, Primitive::Ref &pri) {
-    auto *engine = t->getEngine();
+  static void build_mesh(aiMesh* m, const int mindex, Primitive::Ref &pri) {
+    auto& engine = singleton::getEngine();
     auto vbb = VertexBuffer::Builder().vertexCount(m->mNumVertices);
     int _bufIndex = 0;
     int normalBufIndex = -1;
@@ -206,28 +207,28 @@ namespace cfeg {
           VertexBuffer::AttributeType::FLOAT3, 0, 0);
     }
 
-    auto vb = vbb.bufferCount(_bufIndex).build(*engine);
+    auto vb = vbb.bufferCount(_bufIndex).build(engine);
 
     if (m->mNormals) {
-      vb->setBufferAt(*engine, normalBufIndex,
+      vb->setBufferAt(engine, normalBufIndex,
         VertexBuffer::BufferDescriptor(
           m->mNormals, sizeof(aiVector3D) * m->mNumVertices, nullptr));
     }
 
     if (m->mColors[0]) {
-      vb->setBufferAt(*engine, colorBufIndex,
+      vb->setBufferAt(engine, colorBufIndex,
         VertexBuffer::BufferDescriptor(
           m->mColors[0], sizeof(aiColor4D) * m->mNumVertices, nullptr));
     }
 
     if (m->mTextureCoords[0]) {
-      vb->setBufferAt(*engine, tcBufIndex,
+      vb->setBufferAt(engine, tcBufIndex,
         VertexBuffer::BufferDescriptor(
           m->mTextureCoords[0], sizeof(aiVector3D) * m->mNumVertices, nullptr));
     }
 
     if (m->mVertices) {
-      vb->setBufferAt(*engine, verticesBufIndex,
+      vb->setBufferAt(engine, verticesBufIndex,
         VertexBuffer::BufferDescriptor(
           m->mVertices, sizeof(aiVector3D) * m->mNumVertices, nullptr));
     }
@@ -235,7 +236,7 @@ namespace cfeg {
     auto ib = IndexBuffer::Builder()
             .indexCount(m->mNumFaces * 3)
             .bufferType(IndexBuffer::IndexType::USHORT)
-            .build(*engine);
+            .build(engine);
 
     if (m->mFaces) {
       VertexIndex *indexBuf = new VertexIndex[m->mNumFaces];
@@ -243,19 +244,17 @@ namespace cfeg {
         indexBuf[i].set(m->mFaces[i]);
       }
       
-      ib->setBuffer(*engine,
+      ib->setBuffer(engine,
         IndexBuffer::BufferDescriptor(
           indexBuf, sizeof(VertexIndex) * m->mNumFaces, deleteArray));
     }
 
     pri->set(mindex, vb, ib);
     pri->merge(&m->mAABB);
-    // rb.geometry(mindex, backend::PrimitiveType::TRIANGLES, vb, ib);
-    // aabb.unionSelf(from(m->mAABB));
   }
 
 
-  static void print_textures(Scr *t, ModelData &s) {
+  static void print_textures(ModelData &s) {
     LOG("  Textures");
     // if (s->GetEmbeddedTexture()) {
     //   LOG("    (Embedded)");
@@ -269,7 +268,7 @@ namespace cfeg {
   }
 
 
-  static void print_materials(Scr *t, ModelData &s) {
+  static void print_materials(ModelData &s) {
     LOG("  Materials");
     for (int i=0; i< s->mNumMaterials; ++i) {
       aiMaterial *m = s->mMaterials[i];
@@ -284,11 +283,11 @@ namespace cfeg {
   }
 
 
-  static void build_material(Scr *t, ModelData &s, int index, Primitive::Ref &pri) {
+  static void build_material(MaterialFactory& mf, ModelData &s, int index, Primitive::Ref &pri) {
     auto m = s->mMeshes[index];
     aiMaterial *aimat = s->mMaterials[ m->mMaterialIndex ];
     const char* name = aimat->GetName().C_Str();
-    auto mat = t->getMat(name, true, false);
+    auto mat = mf.getMat(name, true, false);
     if (mat) {
       // rb.material(index, mat);
       pri->set(index, mat);
@@ -298,11 +297,11 @@ namespace cfeg {
   }
 
 
-  static void build_primitive(Scr *t, ModelData &s, Primitive::Ref &pri) {
+  static void build_primitive(MaterialFactory& mf, ModelData &s, Primitive::Ref &pri) {
     for (int i=0; i< s->mNumMeshes; ++i) {
       auto m = s->mMeshes[i];
-      build_mesh(t, m, i, pri);
-      build_material(t, s, i, pri);
+      build_mesh(m, i, pri);
+      build_material(mf, s, i, pri);
     }
   }
 
@@ -316,18 +315,18 @@ namespace cfeg {
 
 
   //TODO: 创建游戏实体
-  Primitive::Ref build_3d_model(Scr *t, ModelData &s) {
+  Primitive::Ref build_3d_model(MaterialFactory &mf, Scr *t, ModelData &s) {
     LOG("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
       s->mNumSkeletons);
 
-    auto *engine = t->getEngine();
+    auto& engine = singleton::getEngine();
     Primitive::Ref pri(new Primitive(s->mNumMeshes));
 
     print_meta_data(s->mMetaData);
-    print_textures(t, s);
-    print_materials(t, s);
-    build_primitive(t, s, pri);
+    print_textures(s);
+    print_materials(s);
+    build_primitive(mf, s, pri);
     pri->set(s);
 
     RenderableManager::Builder rb(pri->numMeshes());
@@ -343,7 +342,7 @@ namespace cfeg {
       .culling(false)
       .receiveShadows(false)
       .castShadows(false)
-      .build(*engine, renderable);
+      .build(engine, renderable);
     t->getScene()->addEntity(renderable);
 
     return pri;

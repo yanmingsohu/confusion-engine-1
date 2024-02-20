@@ -1,4 +1,5 @@
 #include "core/screen.h"
+#include "core/singleton.h"
 
 #include "filament/FilamentAPI.h"
 #include "filament/Engine.h"
@@ -41,7 +42,7 @@ namespace cfeg {
   }
 
 
-  Screen::Screen(FileSystem* _fs) : run(false), fs(_fs), title(APP_NAME) {
+  Screen::Screen() : run(false), title(APP_NAME) {
     event = new SDL_Event;
   }
 
@@ -74,14 +75,14 @@ namespace cfeg {
       return false;
     }
 
-    engine = Engine::create(Engine::Backend::VULKAN);
-    renderer = engine->createRenderer();
-    swapChain = engine->createSwapChain(native_win, SwapChain::CONFIG_HAS_STENCIL_BUFFER);
+    auto& engine = singleton::getEngine();
+    renderer = engine.createRenderer();
+    swapChain = engine.createSwapChain(native_win, SwapChain::CONFIG_HAS_STENCIL_BUFFER);
 
     cameraEnt = utils::EntityManager::get().create();
-    camera = engine->createCamera(cameraEnt);
-    view = engine->createView();
-    scene = engine->createScene();
+    camera = engine.createCamera(cameraEnt);
+    view = engine.createView();
+    scene = engine.createScene();
 
     view->setCamera(camera);
     view->setScene(scene);
@@ -106,16 +107,13 @@ namespace cfeg {
 
 
   Screen::~Screen() {
-    releaseMaterial();
-
-    engine->destroy(swapChain);
-    engine->destroy(renderer);
-    engine->destroy(view);
-    engine->destroy(scene);
-    engine->destroyCameraComponent(cameraEnt);
+    auto& engine = singleton::getEngine();
+    engine.destroy(swapChain);
+    engine.destroy(renderer);
+    engine.destroy(view);
+    engine.destroy(scene);
+    engine.destroyCameraComponent(cameraEnt);
     utils::EntityManager::get().destroy(cameraEnt);
-
-    Engine::destroy(&engine);
 
     releaseSDL();
   }
@@ -131,8 +129,6 @@ namespace cfeg {
 
 
   void Screen::oneFrame() {
-    assert(engine && "engine init fail");
-
     if (SDL_PollEvent(event)) {
       if (event->type == SDL_EVENT_QUIT) {
         spdlog::info("Quit event");
@@ -149,11 +145,6 @@ namespace cfeg {
 
   void Screen::addEntity(utils::Entity e) {
     scene->addEntity(e);
-  }
-
-
-  filament::Engine* Screen::getEngine() {
-    return engine;
   }
 
 
@@ -193,12 +184,19 @@ namespace cfeg {
   };
 
 
-  void Screen::loadMaterial(string filename, string resourceName, bool setDefault) {
+  MaterialFactory::~MaterialFactory() {
+    releaseMaterial();
+  }
+
+
+  void MaterialFactory::loadMaterial(string filename, string resourceName, bool setDefault) {
+    auto& engine = singleton::getEngine();
+    auto& fs = singleton::getFilesystem();
     FixBuffer buf;
-    fs->readFile(filename, buf);
+    fs.readFile(filename, buf);
     auto mat = Material::Builder()
               .package(buf.get(), buf.size())
-              .build(*engine);
+              .build(engine);
 
     Mat* handle = new Mat(buf, mat);
     materials.insert( std::pair(resourceName, handle) );
@@ -209,9 +207,10 @@ namespace cfeg {
   }
 
 
-  void Screen::releaseMaterial() {
+  void MaterialFactory::releaseMaterial() {
+    auto& engine = singleton::getEngine();
     for (auto& [k, v] : materials) {
-      v->destroy(engine);
+      v->destroy(&engine);
       delete v;
     }
     materials.clear();
@@ -219,7 +218,7 @@ namespace cfeg {
   }
 
 
-  filament::MaterialInstance* Screen::getMat(string name, 
+  filament::MaterialInstance* MaterialFactory::getMat(string name, 
       bool independent, bool def) {
     auto i = materials.find(name);
     Mat* handle = NULL;
@@ -247,6 +246,7 @@ namespace cfeg {
         math::float2 position;
         uint32_t color;
     };
+    auto& engine = singleton::getEngine();
 
     auto vb = VertexBuffer::Builder()
             .vertexCount(3)
@@ -254,28 +254,29 @@ namespace cfeg {
             .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT2, 0, 12)
             .attribute(VertexAttribute::COLOR, 0, VertexBuffer::AttributeType::UBYTE4, 8, 12)
             .normalized(VertexAttribute::COLOR)
-            .build(*engine);      
+            .build(engine);      
     static const Vertex TRIANGLE_VERTICES[3] = {
         {{1, 0.5}, 0xffff0000u},
         {{std::cos(M_PI * 2 / 3), std::sin(M_PI * 2 / 3)}, 0xff00ff00u},
         {{std::cos(M_PI * 4 / 3), std::sin(M_PI * 4 / 3)}, 0xff0000ffu},
     };
-    vb->setBufferAt(*engine, 0,
+    vb->setBufferAt(engine, 0,
         VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
 
     auto ib = IndexBuffer::Builder()
             .indexCount(3)
             .bufferType(IndexBuffer::IndexType::USHORT)
-            .build(*engine);
+            .build(engine);
     static constexpr uint16_t TRIANGLE_INDICES[3] = { 0, 1, 2 };
-    ib->setBuffer(*engine,
+    ib->setBuffer(engine,
             IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
 
+    auto& fs = singleton::getFilesystem();
     FixBuffer buf;
-    fs->readFile("material/bakedColor.filamat", buf);
+    fs.readFile("material/bakedColor.filamat", buf);
     auto mat = Material::Builder()
             .package(buf.get(), buf.size())
-            .build(*engine);
+            .build(engine);
 
     auto renderable = utils::EntityManager::get().create();
     RenderableManager::Builder(1)
@@ -285,10 +286,10 @@ namespace cfeg {
             .culling(false)
             .receiveShadows(false)
             .castShadows(false)
-            .build(*engine, renderable);
+            .build(engine, renderable);
     scene->addEntity(renderable);
 
-    auto skybox = Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(*engine);
+    auto skybox = Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(engine);
     scene->setSkybox(skybox);
     // view->setPostProcessingEnabled(false);
 
@@ -321,6 +322,11 @@ namespace cfeg {
 
   float Frame::waitTime() {
     return fpsms - usedTime();
+  }
+
+
+  float Frame::frameTime() {
+    return fpsms;
   }
 
 

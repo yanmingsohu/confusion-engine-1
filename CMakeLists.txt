@@ -142,16 +142,7 @@ include_directories(eventpp/include)
 
 
 # Core
-set(coreSrc 
-    core/fs.cc
-    core/screen.cc
-    core/guio.cc
-    core/game.cc
-    core/script.cc
-    core/script-libcommon.cc
-    core/bus.cc
-    core/resource.cc
-    core/res_build_model.cc)
+include(core/cmake_list.txt)
 add_library(coreLib OBJECT ${coreSrc} 
     $<TARGET_OBJECTS:imguiLib>)
 set(allLib

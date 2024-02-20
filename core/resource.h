@@ -24,16 +24,11 @@ namespace filament {
 namespace cfeg {
 
   class Screen;
+  class MaterialFactory;
 
 
   class Res {
-  protected:
-    static filament::Engine* engine;
   public:
-    static void init(filament::Engine *e) {
-      engine = e;
-    }
-
     virtual ~Res() {};
     // virtual const std::string indexKey() = 0;
   };
@@ -77,6 +72,7 @@ namespace cfeg {
 
   /**
    * 对对象 T 的指针进行缓存, 当所有实例句柄都被释放的时候释放内存.
+   * T 必须有 `std::string indexKey()` 实例方法, 用于唯一的区分一个实例.
    * TODO: thread safe https://en.cppreference.com/w/cpp/container#Iterator_invalidation
    */
   template<class T> class ResCache {
@@ -179,6 +175,6 @@ namespace cfeg {
   };
 
 
-  Primitive::Ref build_3d_model(cfeg::Screen*, ModelData&);
+  Primitive::Ref build_3d_model(MaterialFactory &mf, cfeg::Screen*, ModelData&);
   
 }

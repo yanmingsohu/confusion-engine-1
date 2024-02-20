@@ -10,6 +10,7 @@
 #include "core/script.h"
 #include "core/bus.h"
 #include "core/resource.h"
+#include "core/singleton.h"
 
 #ifdef _WIN32
 #include "windows.h"
@@ -78,16 +79,14 @@ namespace cfeg {
     loadConfig(fs);
     preProcessing();
 
-    cfeg::Screen screen(&fs);
+    cfeg::Screen screen;
     screen.setTitle(name);
     screen.init();
     screen.triangle(); //demo
     screen.setCamera();
     screen.updateCamera();
 
-    cfeg::bus::set(&screen);
-    cfeg::Res::init(screen.getEngine());
-
+    cfeg::MaterialFactory mf;
     cfeg::Frame frame;
 
     cfeg::Script script(&fs);
@@ -96,21 +95,22 @@ namespace cfeg {
     log::info("CPU={}", SDL_GetCPUCount());
 
     //DEMO
-    screen.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
+    mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
     auto as = fs.load3dres("object/camera.obj");
     if (!as) {
       log::error("load 3d res fail");
       return;
     }
-    auto model1 = build_3d_model(&screen, as);
+    auto model1 = build_3d_model(mf, &screen, as);
 
     while (screen.run) {
-      bus::doing_graph_processor(frame.usedTime());
-
       frame.begin();
       screen.oneFrame();
       frame.end();
       frame.print(); //demo
+      
+      bus::doing_graph_processor(frame.frameTime() - frame.usedTime());
+      frame.end();
       frame.wait();
     }
   }

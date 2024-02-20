@@ -1,5 +1,6 @@
 #include "core/resource.h"
 #include "core/screen.h"
+#include "core/singleton.h"
 #include "assimp/scene.h"
 #include "spdlog/spdlog.h"
 
@@ -25,17 +26,15 @@ namespace cfeg {
   }
 
 
-  filament::Engine* Res::engine = 0;
-
-
   Primitive::~Primitive() {
     delete aabb;
     aabb = 0;
 
+    auto& engine = singleton::getEngine();
     for (uint16_t i=0; i<bc; ++i) {
-      if (vb[i]) engine->destroy(vb[i]);
-      if (ib[i]) engine->destroy(ib[i]);
-      if (mi[i]) engine->destroy(mi[i]);
+      if (vb[i]) engine.destroy(vb[i]);
+      if (ib[i]) engine.destroy(ib[i]);
+      if (mi[i]) engine.destroy(mi[i]);
     }
     delete[] vb;
     delete[] ib;

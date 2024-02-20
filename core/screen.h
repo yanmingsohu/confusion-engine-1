@@ -31,7 +31,6 @@ namespace cfeg {
   private:
     SDL_Window *sdl_win;
     SDL_Event *event;
-    filament::Engine* engine;
     filament::Renderer* renderer;
     filament::SwapChain* swapChain;
     filament::Camera* camera;
@@ -40,15 +39,12 @@ namespace cfeg {
     filament::Scene* scene;
 
     int width, height;
-    FileSystem *fs;
     std::string title;
-    std::map<std::string, Mat*> materials;
-    Mat* defaultMat;
 
   public:
     bool run;
 
-    Screen(FileSystem *f);
+    Screen();
     virtual ~Screen();
 
     bool init();
@@ -58,16 +54,32 @@ namespace cfeg {
     void updateCamera();
     void triangle(); //DEMO only
     void setTitle(std::string t);
-    void loadMaterial(std::string filename, std::string resourceName, bool setDefault=false);
-    filament::Engine* getEngine();
     filament::Scene* getScene();
-    // return NULL cannot found.
-    filament::MaterialInstance* getMat(
-      std::string resourceName, bool independent=false, bool defaultIns=true);
+    
 
   private:  
     void releaseMaterial();
     void releaseSDL();
+  };
+
+
+  class MaterialFactory {
+  private:
+    std::map<std::string, Mat*> materials;
+    Mat* defaultMat;
+
+    void releaseMaterial();
+
+  public:
+    MaterialFactory() = default;
+    virtual ~MaterialFactory();
+
+    // return NULL cannot found.
+    filament::MaterialInstance* getMat(std::string resourceName, 
+      bool independent=false, bool defaultIns=true);
+    
+    void loadMaterial(std::string filename, 
+      std::string resourceName, bool setDefault=false);
   };
 
 
@@ -88,5 +100,6 @@ namespace cfeg {
     void print();
     float usedTime();
     float waitTime();
+    float frameTime();
   };
 }
