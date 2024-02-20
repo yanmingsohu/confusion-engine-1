@@ -1,8 +1,7 @@
 #pragma once
 #include "core/config.h"
-#include "core/fs.h"
 #include <memory>
-
+#include <string>
 
 namespace cfeg {
 
@@ -14,16 +13,28 @@ namespace cfeg {
   void load_all_script_libs();
 
 
+  /**
+   * 在进入 Script::compile() 后内存由脚本管理, 否则不安全.
+   */
+  class SourceCode {
+  public:
+    virtual ~SourceCode() {}
+    virtual uint32_t size() = 0;
+    // 转交 char* 的所有权.
+    virtual char* buffer() = 0;
+    virtual std::string filename() = 0;
+  };
+
+
   class Script : public NoCopy {
   private:
     ScriptInternal *si;
-    FileSystem *fs;
 
   public:
-    Script(FileSystem *f);
+    Script();
     virtual ~Script();
 
-    bool compile(const char* filename, Functions &f);
+    bool compile(SourceCode* code, Functions &f);
   };
 
 
@@ -38,6 +49,7 @@ namespace cfeg {
     Functions();
     virtual ~Functions();
     bool call(const char* funcName);
+    bool has(const char* funcName);
     bool isOk();
 
   friend class Script;

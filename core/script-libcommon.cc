@@ -44,7 +44,7 @@ namespace cfeg {
     }
 
     virtual ~Mod() {
-      spdlog::info("Das Module `{}` exit", name);
+      // SPDLOG_DEBUG("Das Module `{}` exit", name);
     }
 
     virtual ModuleAotType aotRequire(TextWriter & tw) const override {

@@ -13,7 +13,7 @@ namespace cfeg {
 
 namespace bus {
   
-void initialization();
+void initialization(cfeg::Screen* s);
 void destruction();
 
 
@@ -21,8 +21,8 @@ void destruction();
 // 并在下一次执行时继续未完成的任务.
 void doing_graph_processor(int maxMS);
 
-void load_script(std::string filename);
-void load_entity(std::string filename);
+void load_script(std::string& filename);
+void load_entity(std::string& filename);
 
 
 }}

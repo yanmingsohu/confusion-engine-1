@@ -292,7 +292,6 @@ namespace cfeg {
     auto skybox = Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(engine);
     scene->setSkybox(skybox);
     // view->setPostProcessingEnabled(false);
-
     // camera->setExposure(16.0f, 1 / 125.0f, 100.0f);
   }
 

@@ -16,6 +16,9 @@ namespace cfeg {
   typedef long fileLength;
 
   
+  /**
+   * 内存缓冲区句柄, 使用 '=' 运算会转交所有权.
+   */
   class FixBuffer {
   public:
 
@@ -32,6 +35,7 @@ namespace cfeg {
     char operator[](int);
     fileLength size();
     void set(char* buf, fileLength);
+    // 转交内存所有权, 返回的指针必须释放.
     char* release();
     
   private:

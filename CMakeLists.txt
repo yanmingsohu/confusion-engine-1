@@ -154,9 +154,4 @@ set(allLib
 add_executable(confusion-engine core/main.cc ${allLib})
 
 # Tests
-# add_executable(tAngel test/angel.cc ${allLib} $<TARGET_OBJECTS:asAddonLib>)
-add_executable(tDa test/da.cc ${allLib})
-# add_executable(tfilament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
-# add_executable(tScreen test/screen.cc ${allLib})
-# add_executable(tfs test/fs.cc ${allLib})
-add_executable(tres test/res.cc ${allLib})
+include(test/cmake_list.txt)

@@ -61,20 +61,8 @@ namespace cfeg {
   }
   
 
-  static void runInitScript(Script &script, const char* filename) {
-    Functions functions; //demo
-    if (!script.compile(filename, functions)) {
-      log::error("cannot start engine use init script.");
-      return;
-    }
-    if (!functions.call(INIT_FUNC)) {
-      return; 
-    }
-  }
-  
-
   void Game::run() {
-    cfeg::FileSystem fs;
+    cfeg::FileSystem& fs = cfeg::singleton::getFilesystem();
     mount_game_data_dir(fs);
     loadConfig(fs);
     preProcessing();
@@ -89,10 +77,8 @@ namespace cfeg {
     cfeg::MaterialFactory mf;
     cfeg::Frame frame;
 
-    cfeg::Script script(&fs);
-    runInitScript(script, initScript.c_str());
-    
-    log::info("CPU={}", SDL_GetCPUCount());
+    cfeg::bus::initialization(&screen);
+    cfeg::bus::load_script(initScript);
 
     //DEMO
     mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
@@ -113,6 +99,8 @@ namespace cfeg {
       frame.end();
       frame.wait();
     }
+
+    cfeg::bus::destruction();
   }
 
 

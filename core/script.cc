@@ -54,27 +54,23 @@ namespace cfeg {
   };
 
 
-  Script::Script(FileSystem *f) : fs(f) {
+  Script::Script() {
     si = new ScriptInternal();
   }
 
 
   Script::~Script() {
     delete si;
-    fs = 0;
     si = 0;
   }
 
 
-  bool Script::compile(const char* filename, Functions &f) {
-    fileLength fsize = 0;
-    char *buf = 0;
-    if (!fs->readFile(filename, &buf, fsize)) {
-      return false;
-    }
+  bool Script::compile(SourceCode* code, Functions &f) {
+    const char* filename = code->filename().c_str();
+    uint32_t fsize = code->size();
 
     auto fAccess = make_smart<FsFileAccess>();
-    auto fileInfo = make_unique<TextFileInfo>(buf, uint32_t(fsize), false);
+    auto fileInfo = make_unique<TextFileInfo>(code->buffer(), fsize, false);
     fAccess->setFileInfo(filename, das::move(fileInfo));
 
     ScriptOut tout(filename);
@@ -109,6 +105,12 @@ namespace cfeg {
     
     fi->ctx.evalWithCatch(function);
     return true;
+  }
+
+
+  bool Functions::has(const char* funcName) {
+    if (!fi) return false;
+    return fi->ctx.findFunction(funcName) != 0;
   }
 
 
