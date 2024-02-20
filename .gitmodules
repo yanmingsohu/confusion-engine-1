@@ -54,3 +54,6 @@
 	path = assimp
 	url = https://github.com/assimp/assimp.git
   ignore = dirty
+[submodule "concurrentqueue"]
+	path = concurrentqueue
+	url = https://github.com/cameron314/concurrentqueue.git
