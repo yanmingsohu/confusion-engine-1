@@ -1,8 +1,4 @@
 #include "core/config.h"
-#include "spdlog/spdlog.h"
-#include "yaml-cpp/yaml.h"
-#include "SDL3/SDL.h"
-#include "assimp/scene.h"
 #include "core/game.h"
 #include "core/fs.h"
 #include "core/screen.h"
@@ -11,6 +7,12 @@
 #include "core/bus.h"
 #include "core/resource.h"
 #include "core/singleton.h"
+#include "core/helper.h"
+
+#include "spdlog/spdlog.h"
+#include "yaml-cpp/yaml.h"
+#include "SDL3/SDL.h"
+#include "assimp/scene.h"
 
 #ifdef _WIN32
 #include "windows.h"
@@ -113,6 +115,7 @@ namespace cfeg {
     name = node["name"].as<string>();
     initScript = node["initScript"].as<string>();
     hideConsole = node["hideConsole"].as<bool>();
+    log::set_level(node["logLevel"].as<log::level::level_enum>());
   }
 
 

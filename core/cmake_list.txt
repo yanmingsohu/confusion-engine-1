@@ -10,4 +10,5 @@ set(coreSrc
   core/resource.cc
   core/res_build_model.cc
   core/singleton.cc
+  core/helper.cc
 )

@@ -2,9 +2,10 @@
 #include "core/config.h"
 #include "core/welcome.h"
 #include "core/singleton.h"
-#include "stdio.h"
-#include "string.h"
+#include "spdlog/spdlog.h"
 #include <exception> 
+#include <stdio.h>
+#include <string.h>
 
 #ifdef _WIN32
 #include "windows.h"
@@ -58,8 +59,13 @@ static void printWelcome() {
 
 int main() {
   printWelcome();
+
+#ifndef NDEBUG
+  spdlog::set_level(spdlog::level::debug);
+#endif
+  cfeg::singleton::initialization();
+
   try {
-    cfeg::singleton::initialization();
     cfeg::Game game;
     game.run();
   } catch(std::exception &e) {

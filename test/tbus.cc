@@ -24,9 +24,11 @@ void fail() {
 }
 
 void t1(int count) {
-  std::string f = "script/game.da";
+  std::string f1 = "script/game.da";
+  std::string f2 = "script/check.da";
   for (int i=0; i<count; ++i) {
-    cfeg::bus::load_script(f);
+    cfeg::bus::load_script(f1);
+    cfeg::bus::load_script(f2);
   }
 }
 
@@ -40,9 +42,9 @@ int main() {
   {
     // cfeg::Screen screen;
     cfeg::bus::initialization(0);
-    t1(100000);
+    t1(1);
     SPDLOG_DEBUG("wait...");
-    SDL_Delay(30000);
+    SDL_Delay(1e3);
     cfeg::bus::destruction();
   }
   cfeg::singleton::destruction();

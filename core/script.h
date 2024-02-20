@@ -38,7 +38,7 @@ namespace cfeg {
   };
 
 
-  class Functions : public NoCopy {
+  class Functions {
   private:
     std::shared_ptr<FunctionsInternal> fi;
 

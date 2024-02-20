@@ -10,20 +10,20 @@ namespace cfeg {
   class ScriptOut : public TextWriter {
   private:
     std::mutex pmut;
-    const char* fn;
+    const std::string fn;
     int pos = 0;
 
   public:
-    ScriptOut(const char* &filename) : fn(filename) {
+    ScriptOut(const std::string &filename) : fn(filename) {
     }
 
     virtual void output() override {
       std::lock_guard<std::mutex> guard(pmut);
       int newPos = tellp();
       if (newPos != pos) {
-          string st(data.data() + pos, newPos - pos);
-          spdlog::info("[{}] {}", fn, st);
-          pos = newPos;
+        string st(data.data() + pos, newPos - pos);
+        spdlog::info("[{}] {}", fn, st);
+        pos = newPos;
       }
     }
   };
@@ -66,19 +66,19 @@ namespace cfeg {
 
 
   bool Script::compile(SourceCode* code, Functions &f) {
-    const char* filename = code->filename().c_str();
-    uint32_t fsize = code->size();
+    const std::string file = code->filename();
+    const uint32_t fsize = code->size();
 
     auto fAccess = make_smart<FsFileAccess>();
     auto fileInfo = make_unique<TextFileInfo>(code->buffer(), fsize, false);
-    fAccess->setFileInfo(filename, das::move(fileInfo));
+    fAccess->setFileInfo(file, das::move(fileInfo));
 
-    ScriptOut tout(filename);
-    auto program = compileDaScript(filename, fAccess, tout, *(si->pmg));
+    ScriptOut tout(file);
+    auto program = compileDaScript(file, fAccess, tout, *(si->pmg));
     if ( program->failed() ) {
-      spdlog::error("compile program failed");
       for ( auto & err : program->errors ) {
-        spdlog::error(reportError(err.at, err.what, err.extra, err.fixme, err.cerr));
+        spdlog::error("Compile {}", 
+          reportError(err.at, err.what, err.extra, err.fixme, err.cerr));
       }
       return false;
     }

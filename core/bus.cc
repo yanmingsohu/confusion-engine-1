@@ -16,6 +16,7 @@
 #include <memory>
 #include <string>
 #include <chrono>
+#include <vector>
 
 namespace cfeg {
 namespace bus {
@@ -35,7 +36,6 @@ private:
 public:
   Scriptreq() {};
   Scriptreq(std::string& fn, FixBuffer& b) : file(fn), buf(b) {}
-
   Scriptreq(Scriptreq&& o) : file(o.file), buf(o.buf) {}
 
   void operator=(Scriptreq&& o) {
@@ -82,6 +82,8 @@ static void load_file_thread() {
 static void script_work_thread() {
   cfeg::Script script;
   cfeg::Frame frame(script_fps);
+  std::vector<Functions> works;
+  int nowWork = 0;
   
   while (running) {
     frame.begin();
@@ -90,8 +92,28 @@ static void script_work_thread() {
     while (script_queue.try_dequeue(sr)) {
       cfeg::Functions functions;
       if (script.compile(&sr, functions)) {
+        // 每个脚本都有 init() 
         functions.call("init");
+
+        // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
+        if (functions.has("loop")) {
+          works.push_back(functions);
+        }
       }
+
+      frame.end();
+      if (frame.usedTime() >= frame.frameTime()) {
+        break;
+      }
+    }
+
+    for (;;) {
+      if (nowWork >= works.size()) {
+        nowWork = 0;
+        break;
+      }
+      works[nowWork].call("loop");
+      ++nowWork;
 
       frame.end();
       if (frame.usedTime() >= frame.frameTime()) {
