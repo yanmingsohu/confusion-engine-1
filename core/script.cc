@@ -124,6 +124,44 @@ namespace cfeg {
   }
 
 
+  bool Functions::hasLoop() {
+    return fi && (s_loop != 0);
+  }
+
+
+  bool Functions::initRule() {
+    if (!fi) return false;
+    s_init = fi->ctx.findFunction("init");
+    s_loop = fi->ctx.findFunction("loop");
+    return true;
+  }
+
+
+  static bool __call(Context& ctx, SimFunction* f, vec4f* args = nullptr) {
+    if (!f) return false;
+    ctx.evalWithCatch(f, args);
+    auto ex = ctx.getException();
+    if (ex) {
+      spdlog::error("Error {}", ex);
+      return false;
+    }
+    return true;
+  }
+
+
+  bool Functions::$init() {
+    return __call(fi->ctx, s_init);
+  }
+
+
+  bool Functions::$loop(double sec) {
+    vec4f args[] = { 
+      cast<double>::from(sec) 
+    };
+    return __call(fi->ctx, s_loop, args);
+  }
+
+
   Functions::Functions() : fi(0) {}
   Functions::~Functions() {}
 }

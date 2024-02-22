@@ -21,6 +21,11 @@
 namespace cfeg {
 namespace bus {
 
+static const uint64_t script_fps = 5;
+static bool running = false;
+static std::thread fileLoader;
+static std::thread** scriptWorks;
+
 
 struct Filereq {
   typedef void Callback(std::string&, FixBuffer);
@@ -49,13 +54,9 @@ struct Graphreq {
 };
 
 
-static const uint64_t script_fps = 5;
-static bool running = false;
 static moodycamel::BlockingConcurrentQueue<Filereq> file_queue;
 static moodycamel::BlockingConcurrentQueue<Scriptreq> script_queue;
 static moodycamel::BlockingConcurrentQueue<Graphreq> graph_queue;
-static std::thread fileLoader;
-static std::thread** scriptWorks;
 
 
 static void load_file_thread() {
@@ -74,10 +75,11 @@ static void load_file_thread() {
 
 
 static void script_work_thread() {
+  using Works = std::vector<Functions>;
   cfeg::Script script;
   cfeg::Frame frame(script_fps);
-  std::vector<Functions> works;
-  int nowWork = 0;
+  Works works;
+  Works::iterator nowWork = works.end();
   
   while (running) {
     frame.begin();
@@ -86,12 +88,17 @@ static void script_work_thread() {
     while (script_queue.try_dequeue(sr)) {
       cfeg::Functions functions;
       if (script.compile(&sr, functions)) {
-        // 每个脚本都有 init() 
-        functions.call("init");
-
-        // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
-        if (functions.has("loop")) {
-          works.push_back(functions);
+        if (functions.initRule()) {
+          // 每个脚本都有 init() 
+          if (functions.$init()) {
+            // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
+            if (functions.hasLoop()) {
+              works.push_back(functions);
+              nowWork = works.begin();
+            }
+          }
+        } else {
+          spdlog::error("Init script rule fail `{}`", sr.filename());
         }
       }
 
@@ -102,18 +109,23 @@ static void script_work_thread() {
     }
 
     for (;;) {
-      if (nowWork >= works.size()) {
-        nowWork = 0;
+      if (nowWork >= works.end()) {
+        nowWork = works.begin();
         break;
       }
-      works[nowWork].call("loop");
-      ++nowWork;
+      
+      if (nowWork->$loop(frame.now())) {
+        nowWork++;
+      } else {
+        nowWork = works.erase(nowWork);
+        spdlog::error("Uninstall loop() script.");
+      }
 
       frame.end();
       if (frame.usedTime() >= frame.frameTime()) {
         break;
       }
-    }
+    } 
 
     frame.end();
     frame.wait();

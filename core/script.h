@@ -3,6 +3,10 @@
 #include <memory>
 #include <string>
 
+namespace das {
+  class SimFunction;
+}
+
 namespace cfeg {
 
   struct ScriptInternal;
@@ -41,6 +45,8 @@ namespace cfeg {
   class Functions {
   private:
     std::shared_ptr<FunctionsInternal> fi;
+    das::SimFunction* s_init = 0;
+    das::SimFunction* s_loop = 0;
 
   protected:
     void update(FunctionsInternal *f);
@@ -51,6 +57,11 @@ namespace cfeg {
     bool call(const char* funcName);
     bool has(const char* funcName);
     bool isOk();
+    bool initRule();
+    bool hasLoop();
+
+    bool $init();
+    bool $loop(double sec);
 
   friend class Script;
   };

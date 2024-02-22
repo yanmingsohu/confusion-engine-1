@@ -1,8 +1,9 @@
+#include "core/config.h"
 #include "core/screen.h"
-#include "assimp/scene.h"
-#include "spdlog/spdlog.h"
 #include "core/resource.h"
 #include "core/singleton.h"
+#include "assimp/scene.h"
+#include "spdlog/spdlog.h"
 
 #include "filament/FilamentAPI.h"
 #include "filament/Engine.h"

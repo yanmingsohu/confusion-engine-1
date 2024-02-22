@@ -1,3 +1,4 @@
+#include "core/config.h"
 #include "core/screen.h"
 #include "core/singleton.h"
 
@@ -311,6 +312,11 @@ namespace cfeg {
 
   float Frame::usedTime() {
     return ((e - b) * pffms);
+  }
+
+
+  double Frame::now() {
+    return SDL_GetPerformanceCounter() / double(pff);
   }
 
 

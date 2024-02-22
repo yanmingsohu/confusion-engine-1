@@ -101,5 +101,6 @@ namespace cfeg {
     float usedTime();
     float waitTime();
     float frameTime();
+    double now();
   };
 }
