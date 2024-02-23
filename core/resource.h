@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <cassert>
+#include <vector>
 #include "core/fs.h"
 
 struct aiScene;
@@ -171,6 +172,112 @@ namespace cfeg {
         return Handle();
       }
       return Handle(pos->second);
+    }
+  };
+
+
+  /**
+   * 缓存友好的对象池, 线程不安全
+   * 需要对 block_size 各种情况进行性能测试
+   */
+  template<class T> class ObjectPool {
+  private:
+    using This = ObjectPool<T>*;
+    struct Free;
+
+    struct Item {
+      bool isFree;
+      Free pos;
+      char obj[sizeof(T)];
+
+      Item() {}
+      void _new() {
+        new (obj) T();
+        isFree = false;
+      }
+      void _free() {
+        ((T*)(obj))->~T();
+        isFree = true;
+      }
+    };
+
+    void recycle(Item* i) {
+      i->_free();
+      this->push(i->pos);
+    }
+
+  public:
+    static const int block_size = 1024;
+
+    class Handle {
+    private:
+      std::shared_ptr<Item> item;
+      Handle(This root, Item *i) : item(i, [&](Item* i) { root->recycle(i); }) {
+        i->_new();
+      }
+      friend class ObjectPool<T>;
+      
+    public:
+      Handle() {}
+      virtual ~Handle() {}
+      T* operator->() {
+        return &(item->obj);
+      }
+      explicit operator bool() const { return static_cast<bool>(item); }
+    };
+
+  private:
+    struct Free {
+      int block_index = 0;
+      int array_index = 0;
+    };
+
+    using Frees = std::vector<Free>;
+    Frees frees;
+
+    struct Block {
+      Item items[block_size];
+      int block_index;
+
+      Block(This root, int bi) : block_index(bi) {
+        for (int i=0; i<block_size; ++i) {
+          items[i].pos = Free{block_index, i};
+          items[i].isFree = true;
+          root->push(items[i].pos);
+        }
+      }
+    };
+
+    using Blocks = std::vector<Block>;
+    Blocks blocks;
+
+    Handle findFree() {
+      if (frees.size() <= 0) {
+        int bi = blocks.size();
+        blocks.push_back(std::move(Block(this, bi)));
+      }
+
+      Free &f = frees.back();
+      Item &i = blocks[f.block_index].items[f.array_index];
+      Handle h(this, &i);
+      frees.pop_back();
+      return h;
+    }
+
+    void push(Free& f) {
+      frees.push_back(std::move(f));
+    }
+
+  public:
+    ObjectPool() {}
+    virtual ~ObjectPool() {}
+
+    Handle malloc() {
+      return findFree();
+    }
+
+    void info() {
+      printf("%d blocks, %d free\n", blocks.size(), frees.size());
     }
   };
 

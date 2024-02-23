@@ -1,4 +1,5 @@
 #pragma once
+#include "core/config.h"
 #include "spdlog/spdlog.h"
 #include "yaml-cpp/yaml.h"
 

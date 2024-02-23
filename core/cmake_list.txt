@@ -11,4 +11,5 @@ set(coreSrc
   core/res_build_model.cc
   core/singleton.cc
   core/helper.cc
+  core/gobj.cc
 )

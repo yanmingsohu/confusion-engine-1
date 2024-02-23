@@ -7,6 +7,9 @@ private:
   std::string name;
 
 public:
+  Foo() : name("Unknow") {
+    printf(" - new foo %s\n", name.c_str());
+  }
   Foo(std::string s) : name(s) {
     printf(" - new foo %s\n", name.c_str());
   }
@@ -33,7 +36,7 @@ template<class T> void print(const char *tn, T& t) {
 }
 
 
-int main() {
+static void tcache() {
   using FooCache = cfeg::ResCache<Foo>;
 
   FooCache rc;
@@ -58,8 +61,31 @@ int main() {
   auto ho2 = rc.get("2");
   print("2 is", ho2);
   print("2 is", h4);
+}
 
+
+static void tpool() {
+  using FooPool = cfeg::ObjectPool<Foo>;
+  FooPool p;
+  p.info();
+  FooPool::Handle a = p.malloc();
+  p.info();
+  FooPool::Handle b = a;
+  p.info();
+  const int size = 10;
+  FooPool::Handle c[size];
+  
+  for (int i=0; i<size; ++i) {
+    c[i] = p.malloc();
+  }
+  p.info();
+}
+
+
+int main() {
+  // tcache();
+  tpool();
   // rc.save(0);
-
+  printf("\n\tbye.\n\n");
   return 0;
 }
