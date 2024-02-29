@@ -1,22 +1,30 @@
 #include "core/singleton.h"
 #include "core/fs.h"
+#include "core/screen.h"
+#include "spdlog/spdlog.h"
 #include "filament/Engine.h"
 #include <assert.h>
 
 namespace cfeg {
 namespace singleton {
 
-  struct Var {
+  struct EngineRef {
     filament::Engine *engine;
-    cfeg::FileSystem fs;
 
-    Var() {
+    EngineRef() {
       engine = filament::Engine::create(filament::Engine::Backend::VULKAN);
     }
-
-    ~Var() {
+    ~EngineRef() {
       filament::Engine::destroy(&engine);
+      spdlog::info("Engine exit");
     }
+  };
+
+
+  struct Var {
+    EngineRef er;
+    cfeg::FileSystem fs;
+    cfeg::MaterialFactory mf;
   };
 
   static Var *var = 0;
@@ -35,13 +43,19 @@ namespace singleton {
 
   filament::Engine& getEngine() {
     assert(var && "Not initialization");
-    return *var->engine;
+    return *var->er.engine;
   }
 
 
   cfeg::FileSystem& getFilesystem() {
     assert(var && "Not initialization");
     return var->fs;
+  }
+
+
+  cfeg::MaterialFactory& getMaterialFactory() {
+    assert(var && "Not initialization");
+    return var->mf;
   }
 
 }

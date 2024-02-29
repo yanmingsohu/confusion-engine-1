@@ -76,7 +76,7 @@ namespace cfeg {
     screen.setCamera();
     screen.updateCamera();
 
-    cfeg::MaterialFactory mf;
+    cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
     cfeg::Frame frame;
 
     cfeg::bus::initialization(&screen);
@@ -89,7 +89,7 @@ namespace cfeg {
       log::error("load 3d res fail");
       return;
     }
-    auto model1 = build_3d_model(mf, &screen, as);
+    auto model1 = build_3d_model(&screen, as);
 
     while (screen.run) {
       frame.begin();

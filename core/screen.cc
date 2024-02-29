@@ -189,6 +189,7 @@ namespace cfeg {
 
   MaterialFactory::~MaterialFactory() {
     releaseMaterial();
+    spdlog::info("Material Factory exit");
   }
 
 

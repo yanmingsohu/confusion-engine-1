@@ -1,6 +1,7 @@
 #pragma once
 #include "core/config.h"
 #include "core/resource.h"
+#include <memory>
 
 namespace cfeg {
 
@@ -30,10 +31,15 @@ namespace cfeg {
   class GameObject {
   private:
     StatePool::Handle state;
+    Primitive::Ref primitive;
 
   public:
     GameObject();
     virtual ~GameObject();
   };
+
+  using HGameObject = std::shared_ptr<GameObject>;
+
+  HGameObject createGameObject();
 
 }

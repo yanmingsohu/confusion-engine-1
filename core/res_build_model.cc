@@ -316,11 +316,12 @@ namespace cfeg {
 
 
   //TODO: 创建游戏实体
-  Primitive::Ref build_3d_model(MaterialFactory &mf, Scr *t, ModelData &s) {
+  Primitive::Ref build_3d_model(Scr *t, ModelData &s) {
     LOG("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
       s->mNumSkeletons);
 
+    MaterialFactory &mf = singleton::getMaterialFactory();
     auto& engine = singleton::getEngine();
     Primitive::Ref pri(new Primitive(s->mNumMeshes));
 

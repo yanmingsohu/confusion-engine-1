@@ -4,6 +4,7 @@ namespace filament {
 
 namespace cfeg {
   class FileSystem;
+  class MaterialFactory;
 
 namespace singleton {
 
@@ -12,6 +13,7 @@ namespace singleton {
 
   filament::Engine& getEngine();
   cfeg::FileSystem& getFilesystem();
+  cfeg::MaterialFactory& getMaterialFactory();
 
 }
 }

@@ -282,6 +282,6 @@ namespace cfeg {
   };
 
 
-  Primitive::Ref build_3d_model(MaterialFactory &mf, cfeg::Screen*, ModelData&);
+  Primitive::Ref build_3d_model(cfeg::Screen*, ModelData&);
   
 }
