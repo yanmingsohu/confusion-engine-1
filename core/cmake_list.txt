@@ -8,7 +8,7 @@ set(coreSrc
   core/script-libcommon.cc
   core/bus.cc
   core/resource.cc
-  core/res_build_model.cc
+  core/primitive_builder.cc
   core/singleton.cc
   core/helper.cc
   core/gobj.cc

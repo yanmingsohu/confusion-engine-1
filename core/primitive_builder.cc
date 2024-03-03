@@ -2,6 +2,7 @@
 #include "core/screen.h"
 #include "core/resource.h"
 #include "core/singleton.h"
+#include "core/primitive.h"
 #include "assimp/scene.h"
 #include "spdlog/spdlog.h"
 
