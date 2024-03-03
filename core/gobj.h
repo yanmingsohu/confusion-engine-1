@@ -1,6 +1,6 @@
 #pragma once
 #include "core/config.h"
-#include "core/resource.h"
+#include "core/primitive.h"
 #include <memory>
 
 namespace cfeg {

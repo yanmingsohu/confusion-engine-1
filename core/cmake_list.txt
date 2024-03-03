@@ -12,4 +12,5 @@ set(coreSrc
   core/singleton.cc
   core/helper.cc
   core/gobj.cc
+  core/primitive.cc
 )

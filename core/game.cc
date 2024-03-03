@@ -8,6 +8,7 @@
 #include "core/resource.h"
 #include "core/singleton.h"
 #include "core/helper.h"
+#include "core/primitive.h"
 
 #include "spdlog/spdlog.h"
 #include "yaml-cpp/yaml.h"
