@@ -5,8 +5,7 @@
 #include "filament/Engine.h"
 #include <assert.h>
 
-namespace cfeg {
-namespace singleton {
+namespace cfeg::singleton {
 
   struct EngineRef {
     filament::Engine *engine;
@@ -58,5 +57,4 @@ namespace singleton {
     return var->mf;
   }
 
-}
 }

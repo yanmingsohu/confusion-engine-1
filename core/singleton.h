@@ -5,8 +5,10 @@ namespace filament {
 namespace cfeg {
   class FileSystem;
   class MaterialFactory;
+}
 
-namespace singleton {
+
+namespace cfeg::singleton {
 
   void initialization();
   void destruction();
@@ -15,5 +17,4 @@ namespace singleton {
   cfeg::FileSystem& getFilesystem();
   cfeg::MaterialFactory& getMaterialFactory();
 
-}
 }

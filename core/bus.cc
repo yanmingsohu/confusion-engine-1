@@ -74,7 +74,7 @@ static void load_file_thread() {
 }
 
 
-static void script_work_thread() {
+static void script_work_thread(int id) {
   using Works = std::vector<Functions>;
   cfeg::Script script;
   cfeg::Frame frame(script_fps);
@@ -149,7 +149,7 @@ void initialization(cfeg::Screen* s) {
   SPDLOG_DEBUG("Script work thread count {}", sc);
   scriptWorks = new std::thread*[sc];
   for (int i=0; i<sc; ++i) {
-    scriptWorks[i] = new std::thread(script_work_thread);
+    scriptWorks[i] = new std::thread(script_work_thread, i);
   }
 }
 

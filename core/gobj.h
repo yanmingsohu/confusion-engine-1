@@ -36,6 +36,7 @@ namespace cfeg {
   public:
     GameObject();
     virtual ~GameObject();
+    int test(int,int);
   };
 
   using HGameObject = std::shared_ptr<GameObject>;

@@ -131,7 +131,7 @@ namespace cfeg {
    * 缓存友好的对象池, 线程不安全
    * 需要对 block_size 各种情况进行性能测试
    */
-  template<class T> class ObjectPool {
+  template<class T, int BlockSize = 1024> class ObjectPool {
   private:
     using This = ObjectPool<T>*;
     struct Free;
@@ -158,7 +158,7 @@ namespace cfeg {
     }
 
   public:
-    static const int block_size = 1024;
+    static const int block_size = BlockSize;
 
     class Handle {
     private:

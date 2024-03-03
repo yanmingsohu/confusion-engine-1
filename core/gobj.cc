@@ -2,6 +2,7 @@
 #include "core/gobj.h"
 #include "core/resource.h"
 #include <memory>
+#include "daScript/daScript.h"
 
 namespace cfeg {
 
@@ -22,4 +23,10 @@ namespace cfeg {
   GameObject::~GameObject() {
   }
 
+
+  int GameObject::test(int a, int b) {
+    return a+b;
+  }
+
 }
+
