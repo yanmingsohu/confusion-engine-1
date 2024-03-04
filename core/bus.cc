@@ -354,6 +354,18 @@ void load_entity(string filename) {
 }
 
 
+void load_material(string& filename, string& mName) {
+  auto fcb = [&](string& fn, FixBuffer buf) {
+    cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
+    int size = mf.size();
+    mf.loadMaterial(mName, buf, size == 0);
+    spdlog::debug("Load meterial [{}]=`{}`", mName, filename);
+  };
+
+  fileLoader->push(Filereq(filename, fcb));
+}
+
+
 void doing_graph_processor(int maxMS) {
   const Uint64 max = maxMS / 1000.0f * SDL_GetPerformanceFrequency();
   const Uint64 now = SDL_GetPerformanceCounter();

@@ -23,5 +23,6 @@ void doing_graph_processor(int maxMS);
 
 void load_script(std::string& filename, bool everyThread=false);
 void load_entity(std::string& filename);
+void load_material(std::string& filename, std::string& mName);
 
 }

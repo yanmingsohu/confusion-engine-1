@@ -4,6 +4,7 @@
 #include <string>
 #include <map>
 #include <memory>
+#include "core/fs.h"
 
 class SDL_Window;
 union SDL_Event;
@@ -73,13 +74,15 @@ namespace cfeg {
   public:
     MaterialFactory() = default;
     virtual ~MaterialFactory();
+    int size();
 
     // return NULL cannot found.
-    filament::MaterialInstance* getMat(std::string resourceName, 
+    filament::MaterialInstance* getMat(std::string resName, 
       bool independent=false, bool defaultIns=true);
     
     void loadMaterial(std::string filename, 
-      std::string resourceName, bool setDefault=false);
+      std::string resName, bool setDefault=false);
+    void loadMaterial(std::string resName, FixBuffer buf, bool setDefault=false);
   };
 
 

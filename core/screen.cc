@@ -194,10 +194,15 @@ namespace cfeg {
 
 
   void MaterialFactory::loadMaterial(string filename, string resourceName, bool setDefault) {
-    auto& engine = singleton::getEngine();
     auto& fs = singleton::getFilesystem();
     FixBuffer buf;
     fs.readFile(filename, buf);
+    loadMaterial(resourceName, buf, setDefault);
+  }
+
+
+  void MaterialFactory::loadMaterial(string resourceName, FixBuffer buf, bool setDefault) {
+    auto& engine = singleton::getEngine();
     auto mat = Material::Builder()
               .package(buf.get(), buf.size())
               .build(engine);
@@ -241,6 +246,11 @@ namespace cfeg {
     } else {
       return handle->create(independent);
     }
+  }
+
+
+  int MaterialFactory::size() {
+    return materials.size();
   }
 
 

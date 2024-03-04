@@ -2,6 +2,7 @@
 #include "core/script.h"
 #include "core/gobj.h"
 #include "core/singleton.h"
+#include "core/bus.h"
 #include "spdlog/spdlog.h"
 #include "angelscript.h"
 #include "scriptstdstring/scriptstdstring.h"
@@ -54,6 +55,9 @@ namespace cfeg {
       "void log(const string &in)", asFUNCTION(log), asCALL_CDECL); 
     engine.RegisterGlobalFunction(
       "void dbg(const string &in)", asFUNCTION(dbg), asCALL_CDECL); 
+    engine.RegisterGlobalFunction(
+      "void load_material(const string &in, const string &in)", 
+      asFUNCTION(bus::load_material), asCALL_CDECL); 
   }
 
 }

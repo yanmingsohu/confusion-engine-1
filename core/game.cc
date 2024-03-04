@@ -77,7 +77,7 @@ namespace cfeg {
     screen.setCamera();
     screen.updateCamera();
 
-    cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
+    // cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
     cfeg::Frame frame;
 
     cfeg::initScriptEngine();
@@ -85,7 +85,7 @@ namespace cfeg {
     cfeg::bus::load_script(initScript);
 
     //DEMO
-    mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
+    // mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
     auto as = fs.load3dres("object/camera.obj");
     if (!as) {
       log::error("load 3d res fail");
