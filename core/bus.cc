@@ -31,6 +31,7 @@ static ScriptWorkThread** scriptWorks;
 
 
 struct Filereq {
+  using Queue = moodycamel::BlockingConcurrentQueue<Filereq>;
   typedef void Callback(std::string&, FixBuffer);
   std::string filename;
   Callback *callback;
@@ -42,6 +43,7 @@ private:
   std::string file;
   FixBuffer buf;
 public:
+  using Queue = moodycamel::BlockingConcurrentQueue<Scriptreq>;
   Scriptreq() {};
   Scriptreq(std::string& fn, FixBuffer& b) : file(fn), buf(b) {}
 
@@ -52,77 +54,83 @@ public:
 
 
 struct Graphreq {
+  using Queue = moodycamel::BlockingConcurrentQueue<Graphreq>;
   typedef void Callback();
   Callback *callback;
 };
 
 
-static moodycamel::BlockingConcurrentQueue<Filereq> file_queue;
-static moodycamel::BlockingConcurrentQueue<Scriptreq> script_queue;
-static moodycamel::BlockingConcurrentQueue<Graphreq> graph_queue;
+static Filereq::Queue file_queue;
+static Scriptreq::Queue script_queue;
+static Graphreq::Queue graph_queue;
 
 
 class ScriptWorkThread {
 private:
+  using Works = std::vector<Functions>;
+
   static std::mutex compileMutex;
   std::thread t;
   int id;
+  cfeg::Frame frame;
+  asIScriptContext* ctx = 0;
+
 public:
-  ScriptWorkThread(int _id) : id(_id), t(&ScriptWorkThread::run, this) {}
+  ScriptWorkThread(int _id) 
+  : id(_id), t(&ScriptWorkThread::run, this), frame(script_fps) {}
+
   ~ScriptWorkThread() {
     t.join();
   }
+
   void run();
+  bool makeWorks(Scriptreq::Queue& rq, Works& wq);
 };
 
 
-static void load_file_thread() {
-  auto& fs = cfeg::singleton::getFilesystem();
+std::mutex ScriptWorkThread::compileMutex;
 
-  while (running) {
-    Filereq fr;
-    if (file_queue.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
-      FixBuffer buf;
-      if (fs.readFile(fr.filename, buf)) {
-        fr.callback(fr.filename, buf);
+
+bool ScriptWorkThread::makeWorks(Scriptreq::Queue& rq, Works& wq) {
+  Scriptreq sr;
+  bool workChanged = false;
+  
+  while (rq.try_dequeue(sr)) {
+    std::lock_guard<std::mutex> compileLock(compileMutex);
+    cfeg::Functions functions(ctx);
+    
+    if (compileScript(&sr, functions)) {
+      // 每个脚本都有 init() 
+      if (functions.$init()) {
+        // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
+        if (functions.hasLoop()) {
+          wq.push_back(functions);
+          workChanged = true;
+        }
       }
     }
+
+    frame.end();
+    if (frame.usedTime() >= frame.frameTime()) {
+      break;
+    }
   }
+  return workChanged;
 }
 
 
 void ScriptWorkThread::run() {
-  using Works = std::vector<Functions>;
   asIScriptEngine& engine = singleton::getScriptEngine();
   // 此时 ctx 引用计数为 1
-  asIScriptContext* ctx = engine.CreateContext();
-  cfeg::Frame frame(script_fps);
+  ctx = engine.CreateContext();
   Works works;
   Works::iterator nowWork = works.end();
   
   while (running) {
     frame.begin();
 
-    Scriptreq sr;
-    while (script_queue.try_dequeue(sr)) {
-      std::lock_guard<std::mutex> compileLock(compileMutex);
-      cfeg::Functions functions(ctx);
-      
-      if (compileScript(&sr, functions)) {
-        // 每个脚本都有 init() 
-        if (functions.$init()) {
-          // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
-          if (functions.hasLoop()) {
-            works.push_back(functions);
-            nowWork = works.begin();
-          }
-        }
-      }
-
-      frame.end();
-      if (frame.usedTime() >= frame.frameTime()) {
-        break;
-      }
+    if (makeWorks(script_queue, works)) {
+      nowWork = works.begin();
     }
 
     for (;;) {
@@ -149,6 +157,21 @@ void ScriptWorkThread::run() {
   }
 
   ctx->Release();
+}
+
+
+static void load_file_thread() {
+  auto& fs = cfeg::singleton::getFilesystem();
+
+  while (running) {
+    Filereq fr;
+    if (file_queue.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
+      FixBuffer buf;
+      if (fs.readFile(fr.filename, buf)) {
+        fr.callback(fr.filename, buf);
+      }
+    }
+  }
 }
 
 
