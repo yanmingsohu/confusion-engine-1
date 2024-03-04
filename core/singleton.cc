@@ -1,10 +1,11 @@
-#include "core/singleton.h"
-#include "core/fs.h"
-#include "core/screen.h"
-#include "spdlog/spdlog.h"
 #include "filament/Engine.h"
 #include "angelscript.h"
 #include <assert.h>
+
+#include "core/singleton.h"
+#include "core/fs.h"
+#include "core/screen.h"
+#include "core/log.h"
 
 namespace cfeg::singleton {
 
@@ -16,7 +17,7 @@ namespace cfeg::singleton {
     }
     ~EngineRef() {
       filament::Engine::destroy(&engine);
-      spdlog::info("Render Engine exit");
+      Info("Render Engine exit");
     }
   };
 
@@ -30,7 +31,7 @@ namespace cfeg::singleton {
     ~ScriptEngineRef() {
       engine->ShutDownAndRelease();
       engine = 0;
-      spdlog::info("Script Engine exit");
+      Info("Script Engine exit");
     }
   };
 

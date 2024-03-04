@@ -9,8 +9,8 @@
 #include "core/singleton.h"
 #include "core/helper.h"
 #include "core/primitive.h"
+#include "core/log.h"
 
-#include "spdlog/spdlog.h"
 #include "yaml-cpp/yaml.h"
 #include "SDL3/SDL.h"
 #include "assimp/scene.h"
@@ -27,17 +27,16 @@ namespace cfeg {
   #define CONFIG_FILE   "confusion-engine.yaml"
   #define INIT_FUNC     "init"
 
-  namespace log = spdlog;
   using string = std::string;
 
 
   Game::Game() {
-    log::info("Game start");
+    Info("Game start");
   }
 
 
   Game::~Game() {
-    log::info("Game quit");
+    Info("Game quit");
   }
 
 
@@ -58,7 +57,7 @@ namespace cfeg {
     }
 
     if (!mc) {
-      log::error("Abort: No game data files are available to run the engine");
+      Error("Abort: No game data files are available to run the engine");
       std::abort();
     }
   }
@@ -81,14 +80,14 @@ namespace cfeg {
     cfeg::Frame frame;
 
     cfeg::initScriptEngine();
-    cfeg::bus::initialization(&screen);
+    cfeg::bus::initialization();
     cfeg::bus::load_script(initScript);
 
     //DEMO
     // mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
     auto as = fs.load3dres("object/camera.obj");
     if (!as) {
-      log::error("load 3d res fail");
+      Error("load 3d res fail");
       return;
     }
     auto model1 = build_3d_model(&screen, as);
@@ -111,18 +110,18 @@ namespace cfeg {
   void Game::loadConfig(cfeg::FileSystem &fs) {
     FixBuffer conf;
     fs.readFile(CONFIG_FILE, conf);
-    log::info("{}", conf.string());
+    Info("{}", conf.string());
     auto node = YAML::Load(conf.string());
 
     name = node["name"].as<string>();
     initScript = node["initScript"].as<string>();
     hideConsole = node["hideConsole"].as<bool>();
-    log::set_level(node["logLevel"].as<log::level::level_enum>());
+    set_log_level(node["logLevel"].as<spdlog::level::level_enum>());
   }
 
 
   void Game::preProcessing() {
-    log::info("Game: {}, Boot: {}, Hide: {}", name, initScript, hideConsole);
+    Info("Game: {}, Boot: {}, Hide: {}", name, initScript, hideConsole);
     if (hideConsole) {
       _hideConsole();
     }

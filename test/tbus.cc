@@ -41,7 +41,7 @@ int main() {
   fs.mount("../Game1/confusion-engine-data");
   {
     // cfeg::Screen screen;
-    cfeg::bus::initialization(0);
+    cfeg::bus::initialization();
     t1(1);
     SPDLOG_DEBUG("wait...");
     SDL_Delay(1e3);

@@ -3,7 +3,7 @@
 #include "core/gobj.h"
 #include "core/singleton.h"
 #include "core/bus.h"
-#include "spdlog/spdlog.h"
+#include "core/log.h"
 #include "angelscript.h"
 #include "scriptstdstring/scriptstdstring.h"
 

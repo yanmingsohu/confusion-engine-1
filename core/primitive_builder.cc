@@ -1,11 +1,3 @@
-#include "core/config.h"
-#include "core/screen.h"
-#include "core/resource.h"
-#include "core/singleton.h"
-#include "core/primitive.h"
-#include "assimp/scene.h"
-#include "spdlog/spdlog.h"
-
 #include "filament/FilamentAPI.h"
 #include "filament/Engine.h"
 #include "filament/SwapChain.h"
@@ -24,11 +16,17 @@
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 
+#include "assimp/scene.h"
+#include "core/config.h"
+#include "core/screen.h"
+#include "core/resource.h"
+#include "core/singleton.h"
+#include "core/primitive.h"
+#include "core/log.h"
+
 using namespace filament;
 
 namespace cfeg {
-
-  #define LOG  spdlog::info
 
   typedef cfeg::Screen Scr;
   typedef filament::RenderableManager::Builder Rmb;
@@ -132,7 +130,7 @@ namespace cfeg {
           break;
 
         default:
-          spdlog::warn("Unknow sharp vertext index count");
+          Warn("Unknow sharp vertext index count");
         case 3:
           a = f.mIndices[0];
           b = f.mIndices[1];
@@ -177,27 +175,27 @@ namespace cfeg {
 
     int16_t i=0;
 
-    LOG("  Build Mesh({}) `{}`, Vertices:{}, Faces:{}, Bones:{}, Anim:{}", 
+    Debug("  Build Mesh({}) `{}`, Vertices:{}, Faces:{}, Bones:{}, Anim:{}", 
       mindex, m->mName.C_Str(), m->mNumVertices, m->mNumFaces, 
       m->mNumBones, m->mNumAnimMeshes);
-    LOG("    Material Index <{}>", m->mMaterialIndex);
+    Debug("    Material Index <{}>", m->mMaterialIndex);
     
     if (m->mNormals) {
-      LOG("    Normals");
+      Debug("    Normals");
       normalBufIndex = _bufIndex++;
       vbb.attribute(VertexAttribute::TANGENTS, normalBufIndex, 
           VertexBuffer::AttributeType::FLOAT3, 0, 0);
     }
 
     if (m->mColors[0]) {
-      LOG("    Colors {}", flag(m->mColors, AI_MAX_NUMBER_OF_COLOR_SETS));
+      Debug("    Colors {}", flag(m->mColors, AI_MAX_NUMBER_OF_COLOR_SETS));
       colorBufIndex = _bufIndex++;
       vbb.attribute(VertexAttribute::COLOR, colorBufIndex, 
           VertexBuffer::AttributeType::FLOAT4, 0, 0);
     }
 
     if (m->mTextureCoords[0]) {
-      LOG("    Texture Coords");
+      Debug("    Texture Coords");
       tcBufIndex = _bufIndex++;
       vbb.attribute(VertexAttribute::UV0, tcBufIndex, 
           VertexBuffer::AttributeType::FLOAT3, 0, 0);
@@ -257,28 +255,28 @@ namespace cfeg {
 
 
   static void print_textures(ModelData &s) {
-    LOG("  Textures");
+    Debug("  Textures");
     // if (s->GetEmbeddedTexture()) {
-    //   LOG("    (Embedded)");
+    //   Debug("    (Embedded)");
     // }
 
     for (int i=0; i< s->mNumTextures; ++i) {
       aiTexture *t = s->mTextures[i];
-      LOG("    {}) {} - {} {}x{}", i, t->mFilename.C_Str(), 
+      Debug("    {}) {} - {} {}x{}", i, t->mFilename.C_Str(), 
         t->achFormatHint, t->mWidth, t->mHeight);
     }
   }
 
 
   static void print_materials(ModelData &s) {
-    LOG("  Materials");
+    Debug("  Materials");
     for (int i=0; i< s->mNumMaterials; ++i) {
       aiMaterial *m = s->mMaterials[i];
-      LOG("    {}) {}", i, m->GetName().C_Str());
+      Debug("    {}) {}", i, m->GetName().C_Str());
 
       for (int j=0; j< m->mNumProperties; ++j) {
         aiMaterialProperty *p = m->mProperties[j];
-        LOG("      - {}({}) = {}", 
+        Debug("      - {}({}) = {}", 
           p->mKey.C_Str(), p->mDataLength, stringify(p));
       }
     }
@@ -294,7 +292,7 @@ namespace cfeg {
       // rb.material(index, mat);
       pri->set(index, mat);
     } else {
-      LOG("    Cannot bind material '{}'", name);
+      Debug("    Cannot bind material '{}'", name);
     }
   }
 
@@ -309,16 +307,16 @@ namespace cfeg {
 
 
   static void print_meta_data(aiMetadata *md) {
-    LOG("  Meta Data");
+    Debug("  Meta Data");
     for (int i=0; i< md->mNumProperties; ++i) {
-      LOG("    {}) {} = {}", i, md->mKeys[i].C_Str(), stringify(md->mValues[i]));
+      Debug("    {}) {} = {}", i, md->mKeys[i].C_Str(), stringify(md->mValues[i]));
     }
   }
 
 
   //TODO: 创建游戏实体
   Primitive::Ref build_3d_model(Scr *t, ModelData &s) {
-    LOG("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
+    Debug("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
       s->mNumSkeletons);
 

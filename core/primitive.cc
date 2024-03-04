@@ -1,16 +1,16 @@
-#include "core/resource.h"
-#include "core/primitive.h"
-#include "core/screen.h"
-#include "core/singleton.h"
-#include "assimp/scene.h"
-#include "spdlog/spdlog.h"
-
 #include "filament/Engine.h"
 #include "filament/VertexBuffer.h"
 #include "filament/IndexBuffer.h"
 #include "filament/Material.h"
 #include "filament/MaterialInstance.h"
 #include "filament/Box.h"
+
+#include "core/resource.h"
+#include "core/primitive.h"
+#include "core/screen.h"
+#include "core/singleton.h"
+#include "core/log.h"
+#include "assimp/scene.h"
 
 namespace cfeg {
   

@@ -1,3 +1,4 @@
+#include "core/log.h"
 #include "core/fs.h"
 #include "physfs.h"
 #include "spdlog/spdlog.h"
@@ -35,7 +36,7 @@ namespace cfeg {
     }
 
     size_t Write( const void* pvBuffer, size_t pSize, size_t pCount) { 
-      spdlog::warn("readonly fs");
+      Warn("readonly fs");
       return -1;
     }
 
@@ -140,20 +141,20 @@ namespace cfeg {
       PHYSFS_deinit();
     }
     delete resImp;
-    spdlog::info("Filesystem exit");
+    Info("Filesystem exit");
   }
 
 
   bool FileSystem::mount(string dir, bool optional) const {
     if (!PHYSFS_mount(dir.c_str(), "/", 1)) {
       if (optional) {
-        spdlog::warn("Skip mount {}", dir);
+        Warn("Skip mount {}", dir);
       } else {
-        spdlog::error("Cannot mount {} {}", dir, PHYSFS_getLastError());
+        Error("Cannot mount {} {}", dir, PHYSFS_getLastError());
       }
       return false;
     } else {
-      spdlog::info("fs mount {}", dir);
+      Info("fs mount {}", dir);
     }
     return true;
   }
@@ -162,7 +163,7 @@ namespace cfeg {
   bool FileSystem::readFile(string filename, char **buf, fileLength &size) {
     auto file = PHYSFS_openRead(filename.c_str());
     if (!file) {
-      spdlog::error("cannot open file {} {}", filename, PHYSFS_getLastError());
+      Error("cannot open file {} {}", filename, PHYSFS_getLastError());
       return false;
     }
     size = PHYSFS_fileLength(file);
@@ -192,7 +193,7 @@ namespace cfeg {
         aiProcess_SortByPType);
 
     if (scene == 0) {
-      spdlog::error("Load 3D RES {}: {}", file, resImp->GetErrorString());
+      Error("Load 3D RES {}: {}", file, resImp->GetErrorString());
       return 0;
     }
 

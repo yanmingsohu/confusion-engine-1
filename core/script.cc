@@ -1,6 +1,6 @@
 #include "core/script.h"
 #include "core/singleton.h"
-#include "spdlog/spdlog.h"
+#include "core/log.h"
 #include "angelscript.h"
 #include <mutex>
 #include <atomic>
@@ -78,12 +78,12 @@ namespace cfeg {
 
     asIScriptFunction* findFunction(const char* name) {
       if (!mod) {
-        spdlog::error("Module is null");
+        Error("Module is null");
         return 0;
       }
       asIScriptFunction* fn = mod->GetFunctionByName(name);
       if (!fn) {
-        spdlog::error("Not found function `{}`", name);
+        Error("Not found function `{}`", name);
       }
       // 此时 fn 引用计数为 1
       fn->AddRef();
@@ -106,7 +106,7 @@ namespace cfeg {
     if (!(f && ctx)) return false;
 
     if (int r = ctx->Prepare(f)) {
-      spdlog::error("`{}` Prepare fail({}) To: {}", 
+      Error("`{}` Prepare fail({}) To: {}", 
           filename, r, f->GetDeclaration());
       return false;
     }
@@ -116,14 +116,14 @@ namespace cfeg {
       args(fa);
 
       if (fa.hasError()) {
-        spdlog::error("`{}` Set function arguments fail: \nTo: {} {} ", 
+        Error("`{}` Set function arguments fail: \nTo: {} {} ", 
             filename, f->GetDeclaration(), fa.errorMessage());
         return false;
       }
     }
 
     if(ctx->Execute() == asEXECUTION_EXCEPTION) {
-      spdlog::error("`{}` An exception {}\n", filename, ctx->GetExceptionString());
+      Error("`{}` An exception {}\n", filename, ctx->GetExceptionString());
       return false;
     }
     return true;
@@ -170,14 +170,14 @@ namespace cfeg {
 
     if (mod->AddScriptSection(
         filename.c_str(), code->buffer(), code->size(), 0) < 0) {
-      spdlog::error("Add `{}` Section fail.", filename);
+      Error("Add `{}` Section fail.", filename);
       return false;
     }
 
     // Build方法会删除任何先前编译的脚本内容，
     // 包括从CompileFunction和CompileGlobalVar动态添加的内容
     if (int r = mod->Build()) {
-      spdlog::error("Build `{}` fail({}).", filename, r);
+      Error("Build `{}` fail({}).", filename, r);
       return false;
     }
 

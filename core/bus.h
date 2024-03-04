@@ -1,3 +1,4 @@
+#pragma once
 #include <memory>
 #include <string>
 
@@ -14,7 +15,7 @@ namespace cfeg {
 
 namespace cfeg::bus {
   
-void initialization(cfeg::Screen* s);
+void initialization();
 void destruction();
 
 // 在主线程的渲染循环中调用, 函数应该在执行了 maxMS 指定的毫秒后返回

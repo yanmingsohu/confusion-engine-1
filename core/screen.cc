@@ -1,7 +1,3 @@
-#include "core/config.h"
-#include "core/screen.h"
-#include "core/singleton.h"
-
 #include "filament/FilamentAPI.h"
 #include "filament/Engine.h"
 #include "filament/SwapChain.h"
@@ -18,9 +14,13 @@
 #include "filament/Skybox.h"
 #include "utils/EntityManager.h"
 
-#include "spdlog/spdlog.h"
-#include "SDL3/SDL.h"
+#include "core/config.h"
+#include "core/screen.h"
+#include "core/singleton.h"
+#include "core/log.h"
 #include "core/fs.h"
+
+#include "SDL3/SDL.h"
 #include <assert.h>
 
 using namespace filament;
@@ -38,7 +38,7 @@ namespace cfeg {
     if (!videod) {
       videod = "Unknow Video Driver";
     }
-    spdlog::info("SDL v{}.{}.{}, {}", 
+    Info("SDL v{}.{}.{}, {}", 
         ver.major, ver.minor, ver.patch, videod);
   }
 
@@ -55,7 +55,7 @@ namespace cfeg {
 
   bool Screen::init() {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
-      spdlog::error("Error SDL2 Initialization: {}", SDL_GetError());
+      Error("Error SDL2 Initialization: {}", SDL_GetError());
       return false;
     }
 
@@ -63,7 +63,7 @@ namespace cfeg {
       title.c_str(), 800, 600, SDL_WINDOW_VULKAN);
 
     if (sdl_win == NULL) {
-      spdlog::error("Error window creation");
+      Error("Error window creation");
       return false;
     }
 
@@ -72,7 +72,7 @@ namespace cfeg {
     auto native_win = SDL_GetProperty(
       SDL_GetWindowProperties(sdl_win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
     if (!native_win) {
-      spdlog::error("Error window HWND");
+      Error("Error window HWND");
       return false;
     }
 
@@ -134,7 +134,7 @@ namespace cfeg {
   void Screen::oneFrame() {
     if (SDL_PollEvent(event)) {
       if (event->type == SDL_EVENT_QUIT) {
-        spdlog::info("Quit event");
+        Info("Quit event");
         run = false;
       }
     }
@@ -189,7 +189,7 @@ namespace cfeg {
 
   MaterialFactory::~MaterialFactory() {
     releaseMaterial();
-    spdlog::info("Material Factory exit");
+    Info("Material Factory exit");
   }
 
 

@@ -4,11 +4,11 @@
 #include "core/singleton.h"
 #include "core/script.h"
 #include "core/screen.h"
+#include "core/log.h"
 
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include "assimp/scene.h"
 #include "SDL3/SDL.h"
-#include "spdlog/spdlog.h"
 #include "angelscript.h"
 
 #include <assert.h>
@@ -168,7 +168,7 @@ void ScriptWorkThread::run() {
         nowWork++;
       } else {
         nowWork = works.erase(nowWork);
-        spdlog::error("Uninstall loop() script.");
+        Error("Uninstall loop() script.");
       }
 
       frame.end();
@@ -236,7 +236,7 @@ public:
             sendOne(sr);
           }
         } else {
-          spdlog::error("Cannot compile script `{}`", sr.filename());
+          Error("Cannot compile script `{}`", sr.filename());
         }
       }
     }
@@ -320,7 +320,7 @@ public:
 };
 
 
-void initialization(cfeg::Screen* s) {
+void initialization() {
   assert((running == false) && "bad state");
   running = true;
 
@@ -359,7 +359,7 @@ void load_material(string& filename, string& mName) {
     cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
     int size = mf.size();
     mf.loadMaterial(mName, buf, size == 0);
-    spdlog::debug("Load meterial [{}]=`{}`", mName, filename);
+    Debug("Load meterial [{}]=`{}`", mName, filename);
   };
 
   fileLoader->push(Filereq(filename, fcb));

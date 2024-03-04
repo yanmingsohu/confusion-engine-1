@@ -13,4 +13,5 @@ set(coreSrc
   core/helper.cc
   core/gobj.cc
   core/primitive.cc
+  core/log.cc
 )

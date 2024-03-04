@@ -2,7 +2,8 @@
 #include "core/config.h"
 #include "core/welcome.h"
 #include "core/singleton.h"
-#include "spdlog/spdlog.h"
+#include "core/log.h"
+
 #include <exception> 
 #include <stdio.h>
 #include <string.h>
@@ -64,7 +65,7 @@ int main() {
   SetConsoleOutputCP(CP_UTF8);
 #endif
 #ifndef NDEBUG
-  spdlog::set_level(spdlog::level::debug);
+  cfeg::set_log_level(spdlog::level::debug);
 #endif
   cfeg::singleton::initialization();
 
