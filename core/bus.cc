@@ -20,14 +20,14 @@
 #include <vector>
 #include <mutex>
 
-namespace cfeg {
-namespace bus {
+namespace cfeg::bus {
+
+class ScriptWorkThread;
 
 static const uint64_t script_fps = 5;
 static bool running = false;
 static std::thread fileLoader;
-static std::thread** scriptWorks;
-static std::mutex compileMutex;;
+static ScriptWorkThread** scriptWorks;
 
 
 struct Filereq {
@@ -62,6 +62,20 @@ static moodycamel::BlockingConcurrentQueue<Scriptreq> script_queue;
 static moodycamel::BlockingConcurrentQueue<Graphreq> graph_queue;
 
 
+class ScriptWorkThread {
+private:
+  static std::mutex compileMutex;
+  std::thread t;
+  int id;
+public:
+  ScriptWorkThread(int _id) : id(_id), t(&ScriptWorkThread::run, this) {}
+  ~ScriptWorkThread() {
+    t.join();
+  }
+  void run();
+};
+
+
 static void load_file_thread() {
   auto& fs = cfeg::singleton::getFilesystem();
 
@@ -77,7 +91,7 @@ static void load_file_thread() {
 }
 
 
-static void script_work_thread(int id) {
+void ScriptWorkThread::run() {
   using Works = std::vector<Functions>;
   asIScriptEngine& engine = singleton::getScriptEngine();
   // 此时 ctx 引用计数为 1
@@ -152,9 +166,9 @@ void initialization(cfeg::Screen* s) {
 
   const int sc = script_work_count();
   SPDLOG_DEBUG("Script work thread count {}", sc);
-  scriptWorks = new std::thread*[sc];
+  scriptWorks = new ScriptWorkThread*[sc];
   for (int i=0; i<sc; ++i) {
-    scriptWorks[i] = new std::thread(script_work_thread, i);
+    scriptWorks[i] = new ScriptWorkThread(i);
   }
 }
 
@@ -166,7 +180,6 @@ void destruction() {
 
   const int sc = script_work_count();
   for (int i=0; i<sc; ++i) {
-    scriptWorks[i]->join();
     delete scriptWorks[i];
   }
   delete [] scriptWorks;
@@ -207,4 +220,4 @@ void doing_graph_processor(int maxMS) {
   }
 }
 
-}}
+}
