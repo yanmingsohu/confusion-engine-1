@@ -37,7 +37,7 @@ namespace cfeg {
       ++index;    \
     } 
 
-    // pushDouble(double)
+    // pushXxx 系列函数, 按顺序压入函数参数.
     PUSH_FN(double, Double)
     PUSH_FN(float, Float)
     PUSH_FN(asBYTE, Byte)
@@ -103,7 +103,8 @@ namespace cfeg {
 
 
   bool Functions::call(asIScriptFunction* f, SetArgs args) {
-    if (!f) return false;
+    if (!(f && ctx)) return false;
+
     if (int r = ctx->Prepare(f)) {
       spdlog::error("`{}` Prepare fail({}) To: {}", 
           filename, r, f->GetDeclaration());
@@ -141,11 +142,16 @@ namespace cfeg {
   }
 
 
-  Functions::Functions(asIScriptContext* c) : ctx(c) {
+  Functions::Functions() : ctx(0) {
   }
 
 
   Functions::~Functions() {
+  }
+
+
+  void Functions::bind(asIScriptContext* c) {
+    ctx = c;
   }
 
 

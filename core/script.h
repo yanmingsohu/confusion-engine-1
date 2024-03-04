@@ -45,10 +45,12 @@ namespace cfeg {
     void update(asIScriptModule* mod, std::string &file);
 
   public:
-    Functions(asIScriptContext* c);
+    Functions();
     virtual ~Functions();
+
     bool isOk();
     bool hasLoop();
+    void bind(asIScriptContext* c);
 
     bool $init();
     bool $loop(double sec);

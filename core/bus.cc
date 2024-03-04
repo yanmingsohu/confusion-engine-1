@@ -23,18 +23,26 @@
 namespace cfeg::bus {
 
 class ScriptWorkThread;
+class ScriptWorkManager;
+class FileLoaderManager;
+class GraphManager;
 
 static const uint64_t script_fps = 5;
 static bool running = false;
-static std::thread fileLoader;
-static ScriptWorkThread** scriptWorks;
+static FileLoaderManager* fileLoader;
+static ScriptWorkManager* scriptWorks;
+static GraphManager* graphManager;
 
 
 struct Filereq {
   using Queue = moodycamel::BlockingConcurrentQueue<Filereq>;
-  typedef void Callback(std::string&, FixBuffer);
+  using Callback = std::function<void(std::string&, FixBuffer)>;
+
   std::string filename;
-  Callback *callback;
+  Callback callback;
+
+  Filereq() = default;
+  Filereq(std::string& f, Callback c) : filename(f), callback(c) {}
 };
 
 
@@ -42,42 +50,53 @@ class Scriptreq : public cfeg::SourceCode {
 private:
   std::string file;
   FixBuffer buf;
+  cfeg::Functions sfn;
+  bool everyThread;
 public:
   using Queue = moodycamel::BlockingConcurrentQueue<Scriptreq>;
-  Scriptreq() {};
-  Scriptreq(std::string& fn, FixBuffer& b) : file(fn), buf(b) {}
+
+  Scriptreq() = default;
+  Scriptreq(std::string& fn, FixBuffer& b, bool et) 
+    : file(fn), buf(b), everyThread(et) {}
 
   uint32_t size() { return buf.size(); }
   char* buffer() { return buf.release(); }
   std::string filename() { return file; }
+  bool isEveryThread() { return everyThread; }
+
+  bool compile() {
+    return compileScript(this, sfn);
+  }
+
+  cfeg::Functions copyFunctions() {
+    return sfn;
+  }
 };
 
 
 struct Graphreq {
   using Queue = moodycamel::BlockingConcurrentQueue<Graphreq>;
-  typedef void Callback();
+  using Callback = void();
+  
   Callback *callback;
 };
 
 
-static Filereq::Queue file_queue;
-static Scriptreq::Queue script_queue;
-static Graphreq::Queue graph_queue;
-
-
-class ScriptWorkThread {
+class ScriptWorkThread : NoCopy {
 private:
   using Works = std::vector<Functions>;
 
-  static std::mutex compileMutex;
+  Scriptreq::Queue q;
   std::thread t;
   int id;
   cfeg::Frame frame;
   asIScriptContext* ctx = 0;
+  float lastUsedTime = 0;
 
 public:
   ScriptWorkThread(int _id) 
-  : id(_id), t(&ScriptWorkThread::run, this), frame(script_fps) {}
+    : id(_id), frame(script_fps)
+    , t(&ScriptWorkThread::run, this) {}
 
   ~ScriptWorkThread() {
     t.join();
@@ -85,10 +104,16 @@ public:
 
   void run();
   bool makeWorks(Scriptreq::Queue& rq, Works& wq);
+
+  void push(Scriptreq&& s) {
+    auto r = q.enqueue(std::forward<Scriptreq>(s));
+    assert(r && "cannot enqueue");
+  }
+
+  inline float utime() {
+    return lastUsedTime;
+  } 
 };
-
-
-std::mutex ScriptWorkThread::compileMutex;
 
 
 bool ScriptWorkThread::makeWorks(Scriptreq::Queue& rq, Works& wq) {
@@ -96,22 +121,20 @@ bool ScriptWorkThread::makeWorks(Scriptreq::Queue& rq, Works& wq) {
   bool workChanged = false;
   
   while (rq.try_dequeue(sr)) {
-    std::lock_guard<std::mutex> compileLock(compileMutex);
-    cfeg::Functions functions(ctx);
-    
-    if (compileScript(&sr, functions)) {
-      // 每个脚本都有 init() 
-      if (functions.$init()) {
-        // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
-        if (functions.hasLoop()) {
-          wq.push_back(functions);
-          workChanged = true;
-        }
+    cfeg::Functions functions = sr.copyFunctions();
+    functions.bind(ctx);
+    // 每个脚本都有 init() 
+    if (functions.$init()) {
+      // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
+      if (functions.hasLoop()) {
+        wq.push_back(functions);
+        workChanged = true;
       }
     }
 
     frame.end();
-    if (frame.usedTime() >= frame.frameTime()) {
+    lastUsedTime = frame.usedTime();
+    if (lastUsedTime >= frame.frameTime()) {
       break;
     }
   }
@@ -129,7 +152,7 @@ void ScriptWorkThread::run() {
   while (running) {
     frame.begin();
 
-    if (makeWorks(script_queue, works)) {
+    if (makeWorks(q, works)) {
       nowWork = works.begin();
     }
 
@@ -147,7 +170,8 @@ void ScriptWorkThread::run() {
       }
 
       frame.end();
-      if (frame.usedTime() >= frame.frameTime()) {
+      lastUsedTime = frame.usedTime();
+      if (lastUsedTime >= frame.frameTime()) {
         break;
       }
     } 
@@ -160,12 +184,105 @@ void ScriptWorkThread::run() {
 }
 
 
-static void load_file_thread() {
+class ScriptWorkManager : NoCopy {
+private:
+  const int sc;
+  ScriptWorkThread** scriptWorks;
+  std::thread ct;
+  Scriptreq::Queue cq;
+
+public:
+  ScriptWorkManager() 
+      : sc(script_work_count())
+      , ct(&ScriptWorkManager::runCompile, this) {
+    SPDLOG_DEBUG("Script work thread count {}", sc);
+    scriptWorks = new ScriptWorkThread*[sc];
+    for (int i=0; i<sc; ++i) {
+      scriptWorks[i] = new ScriptWorkThread(i);
+    }
+  }
+
+  ~ScriptWorkManager() {
+    ct.join();
+    for (int i=0; i<sc; ++i) {
+      delete scriptWorks[i];
+    }
+    delete [] scriptWorks;
+    scriptWorks = 0;
+  }
+
+  int script_work_count() {
+    int cpu = SDL_GetCPUCount();
+    int work = cpu - cpu / 10 - (cpu % 10 > 0 ? 1: 0);
+    return work; 
+  }
+
+  void push(Scriptreq &&s) {
+    auto r = cq.enqueue(std::forward<Scriptreq>(s));
+    assert(r && "cannot enqueue");
+  }
+
+  void runCompile() {
+    while (running) {
+      Scriptreq sr;
+      
+      while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
+        if (sr.compile()) {
+          if (sr.isEveryThread()) {
+            sendEvery(sr);
+          } else {
+            sendOne(sr);
+          }
+        } else {
+          spdlog::error("Cannot compile script `{}`", sr.filename());
+        }
+      }
+    }
+  }
+
+  void sendEvery(Scriptreq& r) {
+    for (int i=0; i<sc; ++i) {
+      scriptWorks[i]->push(std::move(r));
+    }
+  }
+
+  void sendOne(Scriptreq& r) {
+    ScriptWorkThread *w = scriptWorks[0];
+    float ut = w->utime();
+
+    for (int i=1; i<sc; ++i) {
+      if (scriptWorks[i]->utime() < ut) {
+        w = scriptWorks[i];
+        ut = w->utime();
+      }
+    }
+
+    w->push(std::move(r));
+  }
+};
+
+
+class FileLoaderManager : NoCopy {
+private:
+  std::thread t;
+  Filereq::Queue q;
+
+public:
+  FileLoaderManager() : t(&FileLoaderManager::run, this) {}
+  ~FileLoaderManager() {
+    t.join();
+  }
+  void run();
+  void push(Filereq &&f);
+};
+
+
+void FileLoaderManager::run() {
   auto& fs = cfeg::singleton::getFilesystem();
 
   while (running) {
     Filereq fr;
-    if (file_queue.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
+    if (q.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
       FixBuffer buf;
       if (fs.readFile(fr.filename, buf)) {
         fr.callback(fr.filename, buf);
@@ -175,49 +292,58 @@ static void load_file_thread() {
 }
 
 
-static int script_work_count() {
-  int cpu = SDL_GetCPUCount();
-  int work = cpu - cpu / 10 - (cpu % 10 > 0 ? 1: 0);
-  return work; 
+void FileLoaderManager::push(Filereq &&f) {
+  auto r = q.enqueue(f);
+  assert(r && "cannot enqueue");
 }
 
 
-void initialization(cfeg::Screen* s) {
-  assert(running == false && "bad state");
-  running = true;
-  fileLoader = std::thread(load_file_thread);
-
-  const int sc = script_work_count();
-  SPDLOG_DEBUG("Script work thread count {}", sc);
-  scriptWorks = new ScriptWorkThread*[sc];
-  for (int i=0; i<sc; ++i) {
-    scriptWorks[i] = new ScriptWorkThread(i);
+class GraphManager {
+private:
+  Graphreq::Queue q;
+public:
+  inline bool runOnce() {
+    Graphreq gr;
+    if (!q.try_dequeue(gr))
+      return false;
+    
+    gr.callback();
+    return true;
   }
+
+  void push(Graphreq&& g) {
+    auto r = q.enqueue(g);
+    assert(r && "cannot enqueue");
+  }
+};
+
+
+void initialization(cfeg::Screen* s) {
+  assert((running == false) && "bad state");
+  running = true;
+
+  fileLoader = new FileLoaderManager();
+  scriptWorks = new ScriptWorkManager();
+  graphManager = new GraphManager();
 }
 
 
 void destruction() {
   assert(running && "bad state");
   running = false;
-  fileLoader.join();
 
-  const int sc = script_work_count();
-  for (int i=0; i<sc; ++i) {
-    delete scriptWorks[i];
-  }
-  delete [] scriptWorks;
-  scriptWorks = 0;
+  delete fileLoader;
+  delete scriptWorks;
+  delete graphManager;
 }
 
 
-void load_script(std::string& filename) {
-  auto fcb = [](std::string& fn, FixBuffer buf) {
-    auto r = script_queue.enqueue(Scriptreq(fn, buf));
-    assert(r && "cannot enqueue");
+void load_script(std::string& filename, bool everyThread) {
+  auto fcb = [=](std::string& fn, FixBuffer buf) {
+    scriptWorks->push(Scriptreq(fn, buf, everyThread));
   };
 
-  auto r = file_queue.enqueue(Filereq({ filename, fcb }));
-  assert(r && "cannot enqueue");
+  fileLoader->push(Filereq(filename, fcb));
 }
 
 
@@ -232,11 +358,9 @@ void doing_graph_processor(int maxMS) {
   const Uint64 end = now + max;
 
   for (;;) {
-    Graphreq gr;
-    if (!graph_queue.try_dequeue(gr))
+    if (!graphManager->runOnce()) {
       break;
-    
-    gr.callback();
+    }
 
     if (SDL_GetPerformanceCounter() >= end)
       break;
