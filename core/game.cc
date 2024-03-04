@@ -80,6 +80,7 @@ namespace cfeg {
     cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
     cfeg::Frame frame;
 
+    cfeg::initScriptEngine();
     cfeg::bus::initialization(&screen);
     cfeg::bus::load_script(initScript);
 

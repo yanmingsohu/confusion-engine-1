@@ -1,148 +1,128 @@
 #include "core/script.h"
-#include "daScript/daScript.h"
+#include "core/singleton.h"
 #include "spdlog/spdlog.h"
+#include "angelscript.h"
 #include <mutex>
-
-using namespace das;
+#include <atomic>
 
 namespace cfeg {
 
-  class ScriptOut : public TextWriter {
+  #define ReleasePoint(p, fn)  if(p) { p->fn; p = 0; }
+
+  static const char* asErrorCode(int code);
+
+
+  struct FunctionArg {
   private:
-    std::mutex pmut;
-    const std::string fn;
-    int pos = 0;
-
+    asIScriptContext* ctx;
+    std::string msg;
+    int index;
+    int error;
   public:
-    ScriptOut(const std::string &filename) : fn(filename) {
-    }
+    FunctionArg(asIScriptContext* c) : ctx(c), index(0), error(0) {}
 
-    virtual void output() override {
-      std::lock_guard<std::mutex> guard(pmut);
-      int newPos = tellp();
-      if (newPos != pos) {
-        string st(data.data() + pos, newPos - pos);
-        spdlog::info("[{}] {}", fn, st);
-        pos = newPos;
+    std::string errorMessage() { return msg; }
+    int hasError() { return error; }
+
+  #define PUSH_FN(type, name) \
+    void push##name(type d) { \
+      if (int r = ctx->SetArg##name(index, d)) {  \
+        msg.append("\n  Set arg[");               \
+        msg.append(std::to_string(index));        \
+        msg.append("] as " #type " (" #name ")"); \
+        msg.append(" error ");                    \
+        msg.append(asErrorCode(r));               \
+        ++error;  \
+      }           \
+      ++index;    \
+    } 
+
+    // pushDouble(double)
+    PUSH_FN(double, Double)
+    PUSH_FN(float, Float)
+    PUSH_FN(asBYTE, Byte)
+    PUSH_FN(asWORD, Word)
+    PUSH_FN(asDWORD, DWord)
+    PUSH_FN(asQWORD, QWord)
+    PUSH_FN(void*, Address)
+    PUSH_FN(void*, Object)
+
+    void pushVarType(void *p, int typeId) {
+      if (int r = ctx->SetArgVarType(index, p, typeId)) {
+        msg.append("\n  Set arg["); 
+        msg.append(std::to_string(index));        
+        msg.append("] as void* (VarType)");           
+        msg.append(" error ");               
+        msg.append(asErrorCode(r));          
       }
+      ++index;
     }
   };
 
 
-  struct ScriptInternal {
-    std::unique_ptr<ModuleGroup> pmg;
+  struct InternalFunctions {
+    asIScriptFunction* s_init = 0;
+    asIScriptFunction* s_loop = 0;
+    asIScriptModule* mod = 0;
 
-    ScriptInternal() {
-      load_all_script_libs();
-      Module::Initialize();
-      pmg.reset(new ModuleGroup());
+    InternalFunctions(asIScriptModule* _mod) {
+      mod = _mod;
+      s_init = findFunction("init");
+      s_loop = findFunction("loop");
+    }
+    ~InternalFunctions() {
+      ReleasePoint(s_init, Release());
+      ReleasePoint(s_loop, Release());
+      ReleasePoint(mod, Discard());
     }
 
-    ~ScriptInternal() {
-      pmg.reset();
-      Module::Shutdown();
-    }
-  };
-
-
-  struct FunctionsInternal {
-    Context ctx;
-    ProgramPtr program;
-
-    FunctionsInternal(ProgramPtr p) 
-      : ctx(p->getContextStackSize()), program(p) {}
-  };
-
-
-  Script::Script() {
-    si = new ScriptInternal();
-  }
-
-
-  Script::~Script() {
-    delete si;
-    si = 0;
-  }
-
-
-  bool Script::compile(SourceCode* code, Functions &f) {
-    const std::string file = code->filename();
-    const uint32_t fsize = code->size();
-
-    auto fAccess = make_smart<FsFileAccess>();
-    auto fileInfo = make_unique<TextFileInfo>(code->buffer(), fsize, false);
-    fAccess->setFileInfo(file, das::move(fileInfo));
-
-    ScriptOut tout(file);
-    auto program = compileDaScript(file, fAccess, tout, *(si->pmg));
-    if ( program->failed() ) {
-      for ( auto & err : program->errors ) {
-        spdlog::error("Compile {}", 
-          reportError(err.at, err.what, err.extra, err.fixme, err.cerr));
+    asIScriptFunction* findFunction(const char* name) {
+      if (!mod) {
+        spdlog::error("Module is null");
+        return 0;
       }
-      return false;
+      asIScriptFunction* fn = mod->GetFunctionByName(name);
+      if (!fn) {
+        spdlog::error("Not found function `{}`", name);
+      }
+      // 此时 fn 引用计数为 1
+      fn->AddRef();
+      return fn;
     }
-
-    std::unique_ptr<FunctionsInternal> fi(new FunctionsInternal(program));
-    if ( !program->simulate(fi->ctx, tout) ) {
-      spdlog::error("create context failed");
-      return false;
-    }
-
-    f.update(fi.release());
-    return true;
-  }
-
-
-  bool Functions::call(const char* funcName) {
-    if (!fi) return false;
-
-    auto function = fi->ctx.findFunction(funcName);
-    if ( !function ) {
-      spdlog::error("Not found `{}` function", funcName);
-      return false;
-    }
-    
-    fi->ctx.evalWithCatch(function);
-    return true;
-  }
-
-
-  bool Functions::has(const char* funcName) {
-    if (!fi) return false;
-    return fi->ctx.findFunction(funcName) != 0;
-  }
-
-
-  void Functions::update(FunctionsInternal *f) {
-    fi.reset(f);
-  }
+  };
 
 
   bool Functions::isOk() {
-    return static_cast<bool>(fi);
+    return ctx && static_cast<bool>(f);
   }
 
 
   bool Functions::hasLoop() {
-    return fi && (s_loop != 0);
+    return ctx && static_cast<bool>(f) && f->s_loop;
   }
 
 
-  bool Functions::initRule() {
-    if (!fi) return false;
-    s_init = fi->ctx.findFunction("init");
-    s_loop = fi->ctx.findFunction("loop");
-    return true;
-  }
-
-
-  static bool __call(Context& ctx, SimFunction* f, vec4f* args = nullptr) {
+  bool Functions::call(asIScriptFunction* f, SetArgs args) {
     if (!f) return false;
-    ctx.evalWithCatch(f, args);
-    auto ex = ctx.getException();
-    if (ex) {
-      spdlog::error("Error {}", ex);
+    if (int r = ctx->Prepare(f)) {
+      spdlog::error("`{}` Prepare fail({}) To: {}", 
+          filename, r, f->GetDeclaration());
+      return false;
+    }
+
+    if (args) {
+      FunctionArg fa(ctx);
+      args(fa);
+
+      if (fa.hasError()) {
+        spdlog::error("`{}` Set function arguments fail: \nTo: {} {} ", 
+            filename, f->GetDeclaration(), fa.errorMessage());
+        return false;
+      }
+    }
+
+    if(ctx->Execute() == asEXECUTION_EXCEPTION) {
+      spdlog::error("`{}` An exception {}\n", filename, ctx->GetExceptionString());
       return false;
     }
     return true;
@@ -150,18 +130,90 @@ namespace cfeg {
 
 
   bool Functions::$init() {
-    return __call(fi->ctx, s_init);
+    return call(f->s_init);
   }
 
 
   bool Functions::$loop(double sec) {
-    vec4f args[] = { 
-      cast<double>::from(sec) 
-    };
-    return __call(fi->ctx, s_loop, args);
+    return call(f->s_loop, [=](FunctionArg& fa){
+      fa.pushDouble(sec);
+    });
   }
 
 
-  Functions::Functions() : fi(0) {}
-  Functions::~Functions() {}
+  Functions::Functions(asIScriptContext* c) : ctx(c) {
+  }
+
+
+  Functions::~Functions() {
+  }
+
+
+  void Functions::update(asIScriptModule* _mod, std::string &file) {
+    f.reset(new InternalFunctions(_mod));
+    filename = file;
+  }
+
+
+  bool compileScript(SourceCode* code, Functions &f) {
+    asIScriptEngine& engine = singleton::getScriptEngine();
+    std::string filename = code->filename();
+
+    asIScriptModule* mod = engine.GetModule(
+        filename.c_str(), asGM_CREATE_IF_NOT_EXISTS);
+
+    if (mod->AddScriptSection(
+        filename.c_str(), code->buffer(), code->size(), 0) < 0) {
+      spdlog::error("Add `{}` Section fail.", filename);
+      return false;
+    }
+
+    // Build方法会删除任何先前编译的脚本内容，
+    // 包括从CompileFunction和CompileGlobalVar动态添加的内容
+    if (int r = mod->Build()) {
+      spdlog::error("Build `{}` fail({}).", filename, r);
+      return false;
+    }
+
+    f.update(mod, filename);
+    return true;
+  }
+
+
+  static const char* asErrorCode(int code) {
+  #define sON(x)  case x: ret = #x; break
+    const char* ret = 0;
+    switch (code) {
+      sON(asERROR);
+      sON(asCONTEXT_ACTIVE);
+      sON(asCONTEXT_NOT_FINISHED);
+      sON(asCONTEXT_NOT_PREPARED);
+      sON(asINVALID_ARG);
+      sON(asNO_FUNCTION);
+      sON(asNOT_SUPPORTED);
+      sON(asINVALID_NAME);
+      sON(asNAME_TAKEN);
+      sON(asINVALID_DECLARATION);
+      sON(asINVALID_OBJECT);
+      sON(asINVALID_TYPE);
+      sON(asALREADY_REGISTERED);
+      sON(asMULTIPLE_FUNCTIONS);
+      sON(asNO_MODULE);
+      sON(asNO_GLOBAL_VAR);
+      sON(asINVALID_CONFIGURATION);
+      sON(asINVALID_INTERFACE);
+      sON(asCANT_BIND_ALL_FUNCTIONS);
+      sON(asLOWER_ARRAY_DIMENSION_NOT_REGISTERED);
+      sON(asWRONG_CONFIG_GROUP);
+      sON(asCONFIG_GROUP_IS_IN_USE);
+      sON(asILLEGAL_BEHAVIOUR_FOR_TYPE);
+      sON(asWRONG_CALLING_CONV);
+      sON(asBUILD_IN_PROGRESS);
+      sON(asINIT_GLOBAL_VARS_FAILED);
+      sON(asOUT_OF_MEMORY);
+      sON(asMODULE_IS_IN_USE);
+    }
+    return ret;
+  #undef sON
+  }
 }

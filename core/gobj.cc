@@ -2,7 +2,6 @@
 #include "core/gobj.h"
 #include "core/resource.h"
 #include <memory>
-#include "daScript/daScript.h"
 
 namespace cfeg {
 

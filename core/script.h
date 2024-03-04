@@ -2,19 +2,24 @@
 #include "core/config.h"
 #include <memory>
 #include <string>
+#include <functional>
 
-namespace das {
-  class SimFunction;
-}
+class asIScriptFunction;
+class asIScriptModule;
+class asIScriptContext;
+
 
 namespace cfeg {
 
-  struct ScriptInternal;
-  struct FunctionsInternal;
   class Functions;
+  class SourceCode;
+  struct FunctionArg;
+  struct InternalFunctions;
+  
+  using SetArgs = std::function<void(FunctionArg&)>;
 
-
-  void load_all_script_libs();
+  void initScriptEngine();
+  bool compileScript(SourceCode* code, Functions &f);
 
 
   /**
@@ -30,40 +35,27 @@ namespace cfeg {
   };
 
 
-  class Script : public NoCopy {
-  private:
-    ScriptInternal *si;
-
-  public:
-    Script();
-    virtual ~Script();
-
-    bool compile(SourceCode* code, Functions &f);
-  };
-
-
   class Functions {
   private:
-    std::shared_ptr<FunctionsInternal> fi;
-    das::SimFunction* s_init = 0;
-    das::SimFunction* s_loop = 0;
+    std::shared_ptr<InternalFunctions> f;
+    std::string filename;
+    asIScriptContext* ctx = 0;
 
-  protected:
-    void update(FunctionsInternal *f);
+    bool call(asIScriptFunction* f, SetArgs args = 0);
+    void update(asIScriptModule* mod, std::string &file);
 
   public:
-    Functions();
+    Functions(asIScriptContext* c);
     virtual ~Functions();
-    bool call(const char* funcName);
-    bool has(const char* funcName);
     bool isOk();
-    bool initRule();
     bool hasLoop();
 
     bool $init();
     bool $loop(double sec);
 
-  friend class Script;
+    friend bool compileScript(SourceCode*, Functions&);
   };
+
+
 
 }

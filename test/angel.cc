@@ -15,21 +15,11 @@ using namespace std;
 using namespace cfeg;
 
 
-void print(string &msg) {
-  printf("%s", msg.c_str());
-}
-
-
-void log(string &msg) {
-  spdlog::info(msg);
-}
-
-
 template<>
 struct fmt::formatter<asSMessageInfo> : fmt::formatter<std::string> {
   auto format(const asSMessageInfo &msg, format_context &ctx) const -> decltype(ctx.out())
   {
-    return format_to(ctx.out(), "aScript {}({}/{}): {}", 
+    return format_to(ctx.out(), "{}({},{}): {}", 
         msg.section, msg.row, msg.col, msg.message);
   }
 };
@@ -53,6 +43,16 @@ void MessageCallback(const asSMessageInfo *msg) {
 }
 
 
+void print(string &msg) {
+  printf("%s", msg.c_str());
+}
+
+
+void __log(string &msg) {
+  spdlog::info(msg);
+}
+
+
 int main() {
   FileSystem fs;
 
@@ -60,16 +60,13 @@ int main() {
     return 1;
   }
   
-  PHYSFS_sint64 fsize = 0;
-  char *buf = 0;
-  if (!fs.readFile("hallo.as", &buf, fsize)) {
+  std::string filename = "hallo.as";
+  FixBuffer buf;
+  if (!fs.readFile(filename, buf)) {
     return 2;
   }
   
-  string code(buf, fsize);
-  std::cout << code << std::endl;
-  delete buf;
-  buf = 0;
+  std::cout << buf.get() << std::endl;
 
   spdlog::info("Angel Script v{} [{}]", asGetLibraryVersion(), asGetLibraryOptions());
   int r = 0;
@@ -83,13 +80,13 @@ int main() {
       "void print(const string &in)", asFUNCTION(print), asCALL_CDECL); 
   assert( r >= 0 );
   r = engine->RegisterGlobalFunction(
-      "void log(const string &in)", asFUNCTION(log), asCALL_CDECL); 
+      "void log(const string &in)", asFunctionPtr(__log), asCALL_CDECL); 
   assert( r >= 0 );
 
   asIScriptFunction* func = 0;
   asIScriptModule* mod = engine->GetModule("test", asGM_CREATE_IF_NOT_EXISTS);
 
-  r = mod->AddScriptSection("s1", code.c_str(), code.size(), 0);
+  r = mod->AddScriptSection(filename.c_str(), buf.get(), buf.size(), 0);
   assert( r == 0 );
 
   r = mod->Build();

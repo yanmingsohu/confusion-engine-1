@@ -22,15 +22,15 @@ else()
 endif()
 
 
-# Angel Script (Not use)
-# set(asAddon angelscript/sdk/add_on)
-# include_directories(
-#     angelscript/sdk/angelscript/include
-#     ${asAddon})
-# link_libraries(angelscript64)
-# set(asAddonSrc
-#     ${asAddon}/scriptstdstring/scriptstdstring.cpp)
-# add_library(asAddonLib OBJECT ${asAddonSrc})
+# Angel Script
+set(asAddon angelscript/sdk/add_on)
+include_directories(
+    angelscript/sdk/angelscript/include
+    ${asAddon})
+link_libraries(angelscript64)
+set(asAddonSrc
+    ${asAddon}/scriptstdstring/scriptstdstring.cpp)
+add_library(asAddonLib OBJECT ${asAddonSrc})
 
 
 # Physfs
@@ -50,8 +50,8 @@ link_libraries(spdlog$<$<CONFIG:Debug>:d>)
 
 
 # daScript
-include_directories(daScript/include)
-link_libraries(libDaScript)
+# include_directories(daScript/include)
+# link_libraries(libDaScript)
 
 
 # zlib
@@ -148,7 +148,8 @@ add_library(coreLib OBJECT ${coreSrc}
     $<TARGET_OBJECTS:imguiLib>)
 set(allLib
     $<TARGET_OBJECTS:coreLib>
-    $<TARGET_OBJECTS:imguiLib>)
+    $<TARGET_OBJECTS:imguiLib>
+    $<TARGET_OBJECTS:asAddonLib>)
 
 
 # Main Executable

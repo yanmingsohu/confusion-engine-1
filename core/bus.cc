@@ -9,6 +9,7 @@
 #include "assimp/scene.h"
 #include "SDL3/SDL.h"
 #include "spdlog/spdlog.h"
+#include "angelscript.h"
 
 #include <assert.h>
 #include <functional>
@@ -17,6 +18,7 @@
 #include <string>
 #include <chrono>
 #include <vector>
+#include <mutex>
 
 namespace cfeg {
 namespace bus {
@@ -25,6 +27,7 @@ static const uint64_t script_fps = 5;
 static bool running = false;
 static std::thread fileLoader;
 static std::thread** scriptWorks;
+static std::mutex compileMutex;;
 
 
 struct Filereq {
@@ -76,7 +79,9 @@ static void load_file_thread() {
 
 static void script_work_thread(int id) {
   using Works = std::vector<Functions>;
-  cfeg::Script script;
+  asIScriptEngine& engine = singleton::getScriptEngine();
+  // 此时 ctx 引用计数为 1
+  asIScriptContext* ctx = engine.CreateContext();
   cfeg::Frame frame(script_fps);
   Works works;
   Works::iterator nowWork = works.end();
@@ -86,19 +91,17 @@ static void script_work_thread(int id) {
 
     Scriptreq sr;
     while (script_queue.try_dequeue(sr)) {
-      cfeg::Functions functions;
-      if (script.compile(&sr, functions)) {
-        if (functions.initRule()) {
-          // 每个脚本都有 init() 
-          if (functions.$init()) {
-            // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
-            if (functions.hasLoop()) {
-              works.push_back(functions);
-              nowWork = works.begin();
-            }
+      std::lock_guard<std::mutex> compileLock(compileMutex);
+      cfeg::Functions functions(ctx);
+      
+      if (compileScript(&sr, functions)) {
+        // 每个脚本都有 init() 
+        if (functions.$init()) {
+          // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
+          if (functions.hasLoop()) {
+            works.push_back(functions);
+            nowWork = works.begin();
           }
-        } else {
-          spdlog::error("Init script rule fail `{}`", sr.filename());
         }
       }
 
@@ -130,6 +133,8 @@ static void script_work_thread(int id) {
     frame.end();
     frame.wait();
   }
+
+  ctx->Release();
 }
 
 

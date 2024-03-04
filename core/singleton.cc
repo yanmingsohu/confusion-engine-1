@@ -3,6 +3,7 @@
 #include "core/screen.h"
 #include "spdlog/spdlog.h"
 #include "filament/Engine.h"
+#include "angelscript.h"
 #include <assert.h>
 
 namespace cfeg::singleton {
@@ -15,7 +16,21 @@ namespace cfeg::singleton {
     }
     ~EngineRef() {
       filament::Engine::destroy(&engine);
-      spdlog::info("Engine exit");
+      spdlog::info("Render Engine exit");
+    }
+  };
+
+
+  struct ScriptEngineRef {
+    asIScriptEngine *engine;
+
+    ScriptEngineRef() {
+      engine = asCreateScriptEngine();
+    }
+    ~ScriptEngineRef() {
+      engine->ShutDownAndRelease();
+      engine = 0;
+      spdlog::info("Script Engine exit");
     }
   };
 
@@ -24,6 +39,7 @@ namespace cfeg::singleton {
     EngineRef er;
     cfeg::FileSystem fs;
     cfeg::MaterialFactory mf;
+    ScriptEngineRef se;
   };
 
   static Var *var = 0;
@@ -55,6 +71,12 @@ namespace cfeg::singleton {
   cfeg::MaterialFactory& getMaterialFactory() {
     assert(var && "Not initialization");
     return var->mf;
+  }
+
+
+  asIScriptEngine& getScriptEngine() {
+    assert(var && "Not initialization");
+    return *var->se.engine;
   }
 
 }

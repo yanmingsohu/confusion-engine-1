@@ -7,6 +7,8 @@ namespace cfeg {
   class MaterialFactory;
 }
 
+class asIScriptEngine;
+
 
 namespace cfeg::singleton {
 
@@ -16,5 +18,6 @@ namespace cfeg::singleton {
   filament::Engine& getEngine();
   cfeg::FileSystem& getFilesystem();
   cfeg::MaterialFactory& getMaterialFactory();
+  asIScriptEngine& getScriptEngine();
 
 }

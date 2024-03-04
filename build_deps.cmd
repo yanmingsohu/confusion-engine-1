@@ -31,7 +31,7 @@ set MSBOPT=-maxcpucount -p:Configuration=%TC%
 mkdir %LIB%
 
 rem Skip Some Build !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-goto allclean
+goto angelscript
 
 
 :angelscript
