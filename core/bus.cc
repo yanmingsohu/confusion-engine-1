@@ -22,6 +22,8 @@
 
 namespace cfeg::bus {
 
+using string = std::string;
+
 class ScriptWorkThread;
 class ScriptWorkManager;
 class FileLoaderManager;
@@ -36,19 +38,19 @@ static GraphManager* graphManager;
 
 struct Filereq {
   using Queue = moodycamel::BlockingConcurrentQueue<Filereq>;
-  using Callback = std::function<void(std::string&, FixBuffer)>;
+  using Callback = std::function<void(string&, FixBuffer)>;
 
-  std::string filename;
+  string filename;
   Callback callback;
 
   Filereq() = default;
-  Filereq(std::string& f, Callback c) : filename(f), callback(c) {}
+  Filereq(string& f, Callback c) : filename(f), callback(c) {}
 };
 
 
 class Scriptreq : public cfeg::SourceCode {
 private:
-  std::string file;
+  string file;
   FixBuffer buf;
   cfeg::Functions sfn;
   bool everyThread;
@@ -56,12 +58,12 @@ public:
   using Queue = moodycamel::BlockingConcurrentQueue<Scriptreq>;
 
   Scriptreq() = default;
-  Scriptreq(std::string& fn, FixBuffer& b, bool et) 
+  Scriptreq(string& fn, FixBuffer& b, bool et) 
     : file(fn), buf(b), everyThread(et) {}
 
   uint32_t size() { return buf.size(); }
   char* buffer() { return buf.release(); }
-  std::string filename() { return file; }
+  string filename() { return file; }
   bool isEveryThread() { return everyThread; }
 
   bool compile() {
@@ -338,8 +340,8 @@ void destruction() {
 }
 
 
-void load_script(std::string& filename, bool everyThread) {
-  auto fcb = [=](std::string& fn, FixBuffer buf) {
+void load_script(string& filename, bool everyThread) {
+  auto fcb = [=](string& fn, FixBuffer buf) {
     scriptWorks->push(Scriptreq(fn, buf, everyThread));
   };
 
@@ -347,7 +349,7 @@ void load_script(std::string& filename, bool everyThread) {
 }
 
 
-void load_entity(std::string filename) {
+void load_entity(string filename) {
   // file_queue.enqueue(FILE_LOAD_ENTITY, filename);
 }
 
