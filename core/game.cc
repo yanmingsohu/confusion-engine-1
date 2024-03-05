@@ -14,6 +14,7 @@
 #include "yaml-cpp/yaml.h"
 #include "SDL3/SDL.h"
 #include "assimp/scene.h"
+#include "filament/Scene.h"
 
 #ifdef _WIN32
 #include "windows.h"
@@ -81,16 +82,20 @@ namespace cfeg {
 
     cfeg::initScriptEngine();
     cfeg::bus::initialization();
+    cfeg::bus::bind(&screen);
     cfeg::bus::load_script(initScript);
 
     //DEMO
     // mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
-    auto as = fs.load3dres("object/camera.obj");
-    if (!as) {
-      Error("load 3d res fail");
-      return;
-    }
-    auto model1 = build_3d_model(&screen, as);
+    // std::string modelpath = "object/camera.obj";
+    // auto as = fs.load3dres(modelpath);
+    // if (!as) {
+    //   Error("load 3d res fail");
+    //   return;
+    // }
+    // auto model1 = build_3d_model(as, modelpath);
+    // auto r = model1->buildRenderable();
+    // screen.getScene()->addEntity(r);
 
     while (screen.run) {
       frame.begin();

@@ -6,7 +6,7 @@
 #include "core/log.h"
 #include "angelscript.h"
 #include "scriptstdstring/scriptstdstring.h"
-
+#include <string>
 
 template<>
 struct fmt::formatter<asSMessageInfo> : fmt::formatter<std::string> {
@@ -44,6 +44,47 @@ namespace cfeg {
   static void dbg(std::string a) {
     spdlog::debug(a);
   }
+
+
+  template<class T>
+  class ClassInfo {
+  private:
+    asIScriptEngine &engine;
+    const char* name;
+
+    static void constructor(void *memory) {
+      new(memory) T();
+    }
+  
+    static void destructor(void *memory) {
+      ((T*)memory)->~T();
+    }
+
+  public:
+    using C = T;
+    ClassInfo(const char* n) : engine(singleton::getScriptEngine()), name(n) {
+    }
+
+    void objValue() {
+      engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE);
+      engine.RegisterObjectBehaviour(
+        name, asBEHAVE_CONSTRUCT, "void f()", 
+        asFUNCTION(constructor), asCALL_CDECL_OBJLAST);
+      engine.RegisterObjectBehaviour(
+        name, asBEHAVE_DESTRUCT, "void f()", 
+        asFUNCTION(destructor), asCALL_CDECL_OBJLAST);
+
+      char def[255];
+      sprintf(def, "%s& opAssign(%s &in)", name, name);
+      // 默认赋值构造函数
+      engine.RegisterObjectMethod(
+        name, def, asMETHODPR(T, operator=, (const T&), T&), asCALL_THISCALL);
+    }
+
+    void prop(const char* declaration, int byteOffset) {
+      engine.RegisterObjectProperty(name, declaration, byteOffset);
+    }
+  };
   
 
   void initScriptEngine() {
@@ -58,6 +99,21 @@ namespace cfeg {
     engine.RegisterGlobalFunction(
       "void load_material(const string &in, const string &in)", 
       asFUNCTION(bus::load_material), asCALL_CDECL); 
+
+    using GOM = bus::GameObjectMeta;
+    ClassInfo<GOM> game_object_meta("GameObjectMeta");
+    game_object_meta.objValue();
+    game_object_meta.prop("string name", asOFFSET(GOM, name));
+    game_object_meta.prop("string script", asOFFSET(GOM, script));
+    game_object_meta.prop("string primitive", asOFFSET(GOM, primitive));
+
+    engine.RegisterGlobalFunction(
+      "void put_object_meta(GameObjectMeta &in)", 
+      asFUNCTION(bus::put_object_meta), asCALL_CDECL);
+
+    engine.RegisterGlobalFunction(
+      "uint make_game_object(string &in)",
+      asFUNCTION(bus::make_game_object), asCALL_CDECL);
   }
 
 }

@@ -315,14 +315,14 @@ namespace cfeg {
 
 
   //TODO: 创建游戏实体
-  Primitive::Ref build_3d_model(Scr *t, ModelData &s) {
+  Primitive::Ref build_3d_model(ModelData &s, std::string &key) {
     Debug("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
       s->mNumSkeletons);
 
     MaterialFactory &mf = singleton::getMaterialFactory();
     auto& engine = singleton::getEngine();
-    Primitive::Ref pri(new Primitive(s->mNumMeshes));
+    Primitive::Ref pri(new Primitive(s->mNumMeshes, key));
 
     print_meta_data(s->mMetaData);
     print_textures(s);
@@ -330,23 +330,27 @@ namespace cfeg {
     build_primitive(mf, s, pri);
     pri->set(s);
 
-    RenderableManager::Builder rb(pri->numMeshes());
-    pri->to([&](uint16_t index, Primitive::VB* vb, Primitive::IB* ib, Primitive::MI* mi){
+    return pri;
+  }
+
+
+  utils::Entity Primitive::buildRenderable() {
+    RenderableManager::Builder rb(numMeshes());
+    to([&](uint16_t index, Primitive::VB* vb, Primitive::IB* ib, Primitive::MI* mi){
       rb.geometry(index, backend::PrimitiveType::TRIANGLES, vb, ib);
       if (mi) {
         rb.material(index, mi);
       }
     });
 
+    auto &engine = singleton::getEngine();
     utils::Entity renderable = utils::EntityManager::get().create();
-    rb.boundingBox(pri->getAabb())
+    rb.boundingBox(getAabb())
       .culling(false)
       .receiveShadows(false)
       .castShadows(false)
       .build(engine, renderable);
-    t->getScene()->addEntity(renderable);
-
-    return pri;
+    return renderable;
   }
 
 } // cfeg END

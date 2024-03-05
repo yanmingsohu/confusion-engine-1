@@ -46,7 +46,7 @@ namespace cfeg {
   }
 
 
-  Primitive::Primitive(uint16_t count) : bc(count) {
+  Primitive::Primitive(uint16_t count, std::string& i) : bc(count), index(i) {
     aabb = new filament::Box;
     vb = new VertexBuffer*[bc];
     ib = new IndexBuffer*[bc];
@@ -91,7 +91,12 @@ namespace cfeg {
   }
 
 
-  void Primitive::to(std::function<TargetBuilder> cb) {
+  std::string Primitive::indexKey() {
+    return index;
+  }
+
+
+  void Primitive::to(TargetBuilder cb) {
     for (uint16_t i=0; i<bc; ++i) {
       if (vb[i] && ib[i]) {
         cb(i, vb[i], ib[i], mi[i]);

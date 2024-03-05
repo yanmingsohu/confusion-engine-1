@@ -7,6 +7,7 @@
 #include <cassert>
 #include <vector>
 
+#include "utils/Entity.h"
 #include "core/resource.h"
 
 struct aiScene;
@@ -31,23 +32,25 @@ namespace cfeg {
   
   class Primitive : public Res {
   public:
-    typedef std::shared_ptr<Primitive> Ref;
-    typedef filament::VertexBuffer VB;
-    typedef filament::IndexBuffer IB;
-    typedef filament::MaterialInstance MI;
-    typedef void TargetBuilder(uint16_t index, VB*, IB*, MI*);
+    using Ref = std::unique_ptr<Primitive>;
+    using VB = filament::VertexBuffer;
+    using IB = filament::IndexBuffer;
+    using MI = filament::MaterialInstance;
+    using TargetBuilder = std::function<void(uint16_t index, VB*, IB*, MI*)>;
+    using Cache = ResCache<Primitive>;
 
   private:
-    filament::VertexBuffer** vb;
-    filament::IndexBuffer** ib;
-    filament::MaterialInstance** mi;
+    VB** vb;
+    IB** ib;
+    MI** mi;
     const uint16_t bc;
+    const std::string index;
     filament::Box* aabb;
     ModelData md;
 
   public:
 
-    Primitive(uint16_t count);
+    Primitive(uint16_t count, std::string& _index);
     virtual ~Primitive();
     void set(uint16_t index, VB*, IB*);
     void set(uint16_t index, MI*);
@@ -56,15 +59,20 @@ namespace cfeg {
     void set(ModelData&);
     uint16_t numMeshes();
     filament::Box& getAabb();
+    std::string indexKey();
     /**
      * 在每一个顶点缓冲区上调用 TargetBuilder, 
      * 同时应该增加 Primitive 的引用 (比如 share_ptr).
      * VB & IB 一定不是NULL, MI 可能是 NULL
      */
-    void to(std::function<TargetBuilder>);
+    void to(TargetBuilder);
+    /**
+     * 用模型数据构建可显示实体(在指定的屏幕上).
+     */
+    utils::Entity buildRenderable();
   };
 
 
-  Primitive::Ref build_3d_model(cfeg::Screen*, ModelData&);
+  Primitive::Ref build_3d_model(ModelData&, std::string&);
 
 }

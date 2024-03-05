@@ -5,6 +5,8 @@
 #include "core/script.h"
 #include "core/screen.h"
 #include "core/log.h"
+#include "core/gobj.h"
+#include "core/resource.h"
 
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include "assimp/scene.h"
@@ -19,6 +21,7 @@
 #include <chrono>
 #include <vector>
 #include <mutex>
+#include <atomic>
 
 namespace cfeg::bus {
 
@@ -28,12 +31,14 @@ class ScriptWorkThread;
 class ScriptWorkManager;
 class FileLoaderManager;
 class GraphManager;
+class GameObjectManager;
 
 static const uint64_t script_fps = 5;
 static bool running = false;
 static FileLoaderManager* fileLoader;
 static ScriptWorkManager* scriptWorks;
 static GraphManager* graphManager;
+static GameObjectManager* goManager;
 
 
 struct Filereq {
@@ -230,6 +235,7 @@ public:
       
       while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
         if (sr.compile()) {
+          Debug("Compile success `{}`", sr.filename());
           if (sr.isEveryThread()) {
             sendEvery(sr);
           } else {
@@ -320,6 +326,93 @@ public:
 };
 
 
+class GameObjectManager {
+public:
+  struct GameObjReq {
+    string name;
+    uint32_t id;
+
+    GameObjReq() = default;
+    GameObjReq(string &n, uint32_t i) : name(n), id(i) {}
+  };
+
+  using GOH     = cfeg::HGameObject;
+  using Meta    = GameObjectMeta;
+  using Queue   = moodycamel::BlockingConcurrentQueue<GameObjReq>;
+  using Types   = std::map<string, Meta>;
+  using Guard   = std::lock_guard<std::mutex>;
+  using GArray  = std::vector<GOH>;
+  using PrimitiveCache = cfeg::Primitive::Cache;
+
+private:
+  Types types;
+  PrimitiveCache priCache;
+  GArray gameObjects;
+  std::mutex forTypes;
+  Queue q;
+  std::thread t;
+  cfeg::Screen* screen;
+
+  void run() {
+    while (running) {
+      GameObjReq gr;
+      if (q.wait_dequeue_timed(gr, std::chrono::seconds(1))) {
+        Guard guard(forTypes);
+        auto itr = types.find(gr.name);
+
+        if (itr != types.end()) {
+          makeInstance(itr->second, gr);
+        } else {
+          Warn("Cannot find game object type name `{}`", gr.name);
+        }
+      }
+    }
+  }
+
+  PrimitiveCache::Handle getPrimitive(GameObjectMeta &meta) {
+    if (priCache.has(meta.primitive)) {
+      return priCache.get(meta.primitive);
+    } else {
+      auto &fs = cfeg::singleton::getFilesystem();
+      auto model = fs.load3dres(meta.primitive);
+      auto ph = cfeg::build_3d_model(model, meta.primitive);
+      return priCache.save(ph.release());
+    }
+  }
+
+  void makeInstance(GameObjectMeta &meta, GameObjReq &req) {
+    PrimitiveCache::Handle ph = getPrimitive(meta);
+    GOH gh = createGameObject(ph, req.id);
+    gh->bind(screen);
+    gh->show();
+    gameObjects.push_back(gh);
+    //TODO: bing script 
+  }
+
+public:
+  GameObjectManager() : t(&GameObjectManager::run, this) {}
+
+  ~GameObjectManager() {
+    t.join();
+  }
+
+  void set(Meta &&m) {
+    Guard guard(forTypes);
+    types.insert(Types::value_type(m.name, m));
+    Debug("Game Object Meta `{}`", m.name);
+  }
+
+  void push(GameObjReq &&g) {
+    auto r = q.enqueue(g);
+    assert(r && "cannot enqueue");
+  }
+
+  void bind(cfeg::Screen *s) {
+    screen = s;
+  }
+};
+
+
 void initialization() {
   assert((running == false) && "bad state");
   running = true;
@@ -327,6 +420,7 @@ void initialization() {
   fileLoader = new FileLoaderManager();
   scriptWorks = new ScriptWorkManager();
   graphManager = new GraphManager();
+  goManager = new GameObjectManager();
 }
 
 
@@ -337,6 +431,12 @@ void destruction() {
   delete fileLoader;
   delete scriptWorks;
   delete graphManager;
+  delete goManager;
+}
+
+
+void bind(cfeg::Screen* s) {
+  goManager->bind(s);
 }
 
 
@@ -349,8 +449,16 @@ void load_script(string& filename, bool everyThread) {
 }
 
 
-void load_entity(string filename) {
-  // file_queue.enqueue(FILE_LOAD_ENTITY, filename);
+ObjID make_game_object(string &filename) {
+  static std::atomic_uint32_t id = 1;
+  ObjID rid = id++;
+  goManager->push(GameObjectManager::GameObjReq(filename, rid));
+  return rid;
+}
+
+
+void put_object_meta(GameObjectMeta& m) {
+  goManager->set(std::move(m));
 }
 
 
@@ -376,8 +484,9 @@ void doing_graph_processor(int maxMS) {
       break;
     }
 
-    if (SDL_GetPerformanceCounter() >= end)
+    if (SDL_GetPerformanceCounter() >= end) {
       break;
+    }
   }
 }
 

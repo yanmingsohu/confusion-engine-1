@@ -161,12 +161,15 @@ namespace cfeg {
     static const int block_size = BlockSize;
 
     class Handle {
+      friend class ObjectPool<T>;
     private:
       std::shared_ptr<Item> item;
-      Handle(This root, Item *i) : item(i, [&](Item* i) { root->recycle(i); }) {
+
+      Handle(This r, Item *i) 
+      : item(i, [=](Item* i) { r->recycle(i); }) 
+      {
         i->_new();
       }
-      friend class ObjectPool<T>;
       
     public:
       Handle() {}

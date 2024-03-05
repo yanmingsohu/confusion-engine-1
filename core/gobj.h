@@ -1,9 +1,12 @@
 #pragma once
 #include "core/config.h"
 #include "core/primitive.h"
+#include "utils/Entity.h"
 #include <memory>
 
 namespace cfeg {
+
+  class Screen;
 
   template<class T> struct Vec4 {
     T x;
@@ -26,21 +29,40 @@ namespace cfeg {
   };
   
   using StatePool = ObjectPool<ObjState>;
+  using ObjID = uint32_t;
+
+
+  struct Renderable {
+    utils::Entity e;
+    ~Renderable();
+    void operator=(utils::Entity &&other);
+    void addto(Screen*);
+    void remove(Screen*);
+    bool isNull();
+  };
 
 
   class GameObject {
+  public:
+    using PrimitiveHandle = Primitive::Cache::Handle;
+
   private:
     StatePool::Handle state;
-    Primitive::Ref primitive;
+    PrimitiveHandle primitive;
+    Renderable renderable;
+    Screen* screen;
+    const ObjID id;
 
   public:
-    GameObject();
+    GameObject(PrimitiveHandle, ObjID);
     virtual ~GameObject();
-    int test(int,int);
+    void show();
+    void hide();
+    void bind(Screen*);
   };
 
   using HGameObject = std::shared_ptr<GameObject>;
 
-  HGameObject createGameObject();
+  HGameObject createGameObject(GameObject::PrimitiveHandle h, ObjID);
 
 }
