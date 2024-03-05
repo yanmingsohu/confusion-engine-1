@@ -24,7 +24,6 @@ struct GameObjectMeta {
   
 void initialization();
 void destruction();
-void bind(cfeg::Screen*);
 
 // 在主线程的渲染循环中调用, 函数应该在执行了 maxMS 指定的毫秒后返回
 // 并在下一次执行时继续未完成的任务.

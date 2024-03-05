@@ -351,7 +351,6 @@ private:
   std::mutex forTypes;
   Queue q;
   std::thread t;
-  cfeg::Screen* screen;
 
   void run() {
     while (running) {
@@ -383,7 +382,6 @@ private:
   void makeInstance(GameObjectMeta &meta, GameObjReq &req) {
     PrimitiveCache::Handle ph = getPrimitive(meta);
     GOH gh = createGameObject(ph, req.id);
-    gh->bind(screen);
     gh->show();
     gameObjects.push_back(gh);
     //TODO: bing script 
@@ -405,10 +403,6 @@ public:
   void push(GameObjReq &&g) {
     auto r = q.enqueue(g);
     assert(r && "cannot enqueue");
-  }
-
-  void bind(cfeg::Screen *s) {
-    screen = s;
   }
 };
 
@@ -432,11 +426,6 @@ void destruction() {
   delete scriptWorks;
   delete graphManager;
   delete goManager;
-}
-
-
-void bind(cfeg::Screen* s) {
-  goManager->bind(s);
 }
 
 

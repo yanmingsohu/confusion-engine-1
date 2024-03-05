@@ -36,8 +36,8 @@ namespace cfeg {
     utils::Entity e;
     ~Renderable();
     void operator=(utils::Entity &&other);
-    void addto(Screen*);
-    void remove(Screen*);
+    void addtoScreen();
+    void removeScreen();
     bool isNull();
   };
 
@@ -50,7 +50,6 @@ namespace cfeg {
     StatePool::Handle state;
     PrimitiveHandle primitive;
     Renderable renderable;
-    Screen* screen;
     const ObjID id;
 
   public:
@@ -58,7 +57,6 @@ namespace cfeg {
     virtual ~GameObject();
     void show();
     void hide();
-    void bind(Screen*);
   };
 
   using HGameObject = std::shared_ptr<GameObject>;

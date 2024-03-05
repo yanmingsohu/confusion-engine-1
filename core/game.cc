@@ -70,7 +70,7 @@ namespace cfeg {
     loadConfig(fs);
     preProcessing();
 
-    cfeg::Screen screen;
+    cfeg::Screen& screen = cfeg::singleton::getScreen();
     screen.setTitle(name);
     screen.init();
     screen.triangle(); //demo
@@ -82,7 +82,6 @@ namespace cfeg {
 
     cfeg::initScriptEngine();
     cfeg::bus::initialization();
-    cfeg::bus::bind(&screen);
     cfeg::bus::load_script(initScript);
 
     //DEMO

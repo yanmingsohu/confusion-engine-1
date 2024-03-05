@@ -30,14 +30,14 @@ namespace cfeg {
 
   class Screen {
   private:
-    SDL_Window *sdl_win;
-    SDL_Event *event;
-    filament::Renderer* renderer;
-    filament::SwapChain* swapChain;
-    filament::Camera* camera;
+    SDL_Window *sdl_win = 0;
+    SDL_Event *event = 0;
+    filament::Renderer* renderer = 0;
+    filament::SwapChain* swapChain = 0;
+    filament::Camera* camera = 0;
     utils::Entity cameraEnt;
-    filament::View* view;
-    filament::Scene* scene;
+    filament::View* view = 0;
+    filament::Scene* scene = 0;
 
     int width, height;
     std::string title;

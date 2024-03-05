@@ -41,6 +41,7 @@ namespace cfeg::singleton {
     cfeg::FileSystem fs;
     cfeg::MaterialFactory mf;
     ScriptEngineRef se;
+    cfeg::Screen sc;
   };
 
   static Var *var = 0;
@@ -78,6 +79,12 @@ namespace cfeg::singleton {
   asIScriptEngine& getScriptEngine() {
     assert(var && "Not initialization");
     return *var->se.engine;
+  }
+
+
+  cfeg::Screen& getScreen() {
+    assert(var && "Not initialization");
+    return var->sc;
   }
 
 }

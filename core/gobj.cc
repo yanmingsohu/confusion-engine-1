@@ -2,6 +2,7 @@
 #include "core/gobj.h"
 #include "core/resource.h"
 #include "core/screen.h"
+#include "core/singleton.h"
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 #include "filament/Scene.h"
@@ -28,23 +29,16 @@ namespace cfeg {
 
 
   void GameObject::show() {
-    assert(screen && "not bind screen");
     if (renderable.isNull()) {
       renderable = primitive->buildRenderable();
     }
-    renderable.addto(screen);
+    renderable.addtoScreen();
   }
 
 
   void GameObject::hide() {
-    assert(screen && "not bind screen");
     if (renderable.isNull()) return;
-    renderable.remove(screen);
-  }
-
-
-  void GameObject::bind(Screen* s) {
-    screen = s;
+    renderable.removeScreen();
   }
 
 
@@ -60,13 +54,13 @@ namespace cfeg {
   }
 
 
-  void Renderable::addto(Screen* s) {
-    s->getScene()->addEntity(e);
+  void Renderable::addtoScreen() {
+    singleton::getScreen().getScene()->addEntity(e);
   }
   
   
-  void Renderable::remove(Screen* s) {
-    s->getScene()->remove(e);
+  void Renderable::removeScreen() {
+    singleton::getScreen().getScene()->remove(e);
   }
 
 
