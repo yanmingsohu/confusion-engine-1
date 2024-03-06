@@ -41,59 +41,37 @@ static GraphManager* graphManager;
 static GameObjectManager* goManager;
 
 
-struct Filereq {
-  using Queue = moodycamel::BlockingConcurrentQueue<Filereq>;
-  using Callback = std::function<void(string&, FixBuffer)>;
-
-  string filename;
-  Callback callback;
-
-  Filereq() = default;
-  Filereq(string& f, Callback c) : filename(f), callback(c) {}
-};
-
-
-class Scriptreq : public cfeg::SourceCode {
-private:
-  string file;
-  FixBuffer buf;
-  cfeg::Functions sfn;
-  bool everyThread;
-public:
-  using Queue = moodycamel::BlockingConcurrentQueue<Scriptreq>;
-
-  Scriptreq() = default;
-  Scriptreq(string& fn, FixBuffer& b, bool et) 
-    : file(fn), buf(b), everyThread(et) {}
-
-  uint32_t size() { return buf.size(); }
-  char* buffer() { return buf.release(); }
-  string filename() { return file; }
-  bool isEveryThread() { return everyThread; }
-
-  bool compile() {
-    return compileScript(this, sfn);
-  }
-
-  cfeg::Functions copyFunctions() {
-    return sfn;
-  }
-};
-
-
-struct Graphreq {
-  using Queue = moodycamel::BlockingConcurrentQueue<Graphreq>;
-  using Callback = void();
-  
-  Callback *callback;
-};
-
-
 class ScriptWorkThread : NoCopy {
+public:
+  class Req : public cfeg::SourceCode {
+  private:
+    string file;
+    FixBuffer buf;
+    cfeg::Functions sfn;
+    bool everyThread;
+
+  public:
+    Req() = default;
+    Req(string& fn, FixBuffer& b, bool et) 
+      : file(fn), buf(b), everyThread(et) {}
+
+    uint32_t size() { return buf.size(); }
+    char* buffer() { return buf.release(); }
+    string filename() { return file; }
+    bool isEveryThread() { return everyThread; }
+    cfeg::Functions copyFunctions() { return sfn; }
+
+    bool compile() {
+      return compileScript(this, sfn);
+    }
+  };
+
+  using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+
 private:
   using Works = std::vector<Functions>;
 
-  Scriptreq::Queue q;
+  Queue q;
   std::thread t;
   int id;
   cfeg::Frame frame;
@@ -110,10 +88,10 @@ public:
   }
 
   void run();
-  bool makeWorks(Scriptreq::Queue& rq, Works& wq);
+  bool makeWorks(Queue& rq, Works& wq);
 
-  void push(Scriptreq&& s) {
-    auto r = q.enqueue(std::forward<Scriptreq>(s));
+  void push(Req&& s) {
+    auto r = q.enqueue(std::forward<Req>(s));
     assert(r && "cannot enqueue");
   }
 
@@ -123,8 +101,8 @@ public:
 };
 
 
-bool ScriptWorkThread::makeWorks(Scriptreq::Queue& rq, Works& wq) {
-  Scriptreq sr;
+bool ScriptWorkThread::makeWorks(ScriptWorkThread::Queue& rq, Works& wq) {
+  ScriptWorkThread::Req sr;
   bool workChanged = false;
   
   while (rq.try_dequeue(sr)) {
@@ -193,17 +171,21 @@ void ScriptWorkThread::run() {
 
 
 class ScriptWorkManager : NoCopy {
+public:
+  using Req = ScriptWorkThread::Req;
+  using Queue = ScriptWorkThread::Queue;
+
 private:
   const int sc;
   ScriptWorkThread** scriptWorks;
   std::thread ct;
-  Scriptreq::Queue cq;
+  Queue cq;
 
 public:
   ScriptWorkManager() 
       : sc(script_work_count())
       , ct(&ScriptWorkManager::runCompile, this) {
-    SPDLOG_DEBUG("Script work thread count {}", sc);
+    __debug("Script work thread count {}", sc);
     scriptWorks = new ScriptWorkThread*[sc];
     for (int i=0; i<sc; ++i) {
       scriptWorks[i] = new ScriptWorkThread(i);
@@ -225,14 +207,14 @@ public:
     return work; 
   }
 
-  void push(Scriptreq &&s) {
-    auto r = cq.enqueue(std::forward<Scriptreq>(s));
+  void push(Req &&s) {
+    auto r = cq.enqueue(std::forward<Req>(s));
     assert(r && "cannot enqueue");
   }
 
   void runCompile() {
     while (running) {
-      Scriptreq sr;
+      Req sr;
       
       while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
         if (sr.compile()) {
@@ -249,13 +231,13 @@ public:
     }
   }
 
-  void sendEvery(Scriptreq& r) {
+  void sendEvery(Req& r) {
     for (int i=0; i<sc; ++i) {
       scriptWorks[i]->push(std::move(r));
     }
   }
 
-  void sendOne(Scriptreq& r) {
+  void sendOne(Req& r) {
     ScriptWorkThread *w = scriptWorks[0];
     float ut = w->utime();
 
@@ -272,9 +254,22 @@ public:
 
 
 class FileLoaderManager : NoCopy {
+public:
+  struct Req {
+    using Callback = std::function<void(string&, FixBuffer)>;
+
+    string filename;
+    Callback callback;
+
+    Req() = default;
+    Req(string& f, Callback c) : filename(f), callback(c) {}
+  };
+
+  using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+
 private:
   std::thread t;
-  Filereq::Queue q;
+  Queue q;
 
 public:
   FileLoaderManager() : t(&FileLoaderManager::run, this) {}
@@ -282,7 +277,7 @@ public:
     t.join();
   }
   void run();
-  void push(Filereq &&f);
+  void push(Req &&f);
 };
 
 
@@ -290,7 +285,7 @@ void FileLoaderManager::run() {
   auto& fs = cfeg::singleton::getFilesystem();
 
   while (running) {
-    Filereq fr;
+    Req fr;
     if (q.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
       FixBuffer buf;
       if (fs.readFile(fr.filename, buf)) {
@@ -301,18 +296,27 @@ void FileLoaderManager::run() {
 }
 
 
-void FileLoaderManager::push(Filereq &&f) {
+void FileLoaderManager::push(Req &&f) {
   auto r = q.enqueue(f);
   assert(r && "cannot enqueue");
 }
 
 
 class GraphManager {
+public:
+  struct Req {
+    using Callback = void();
+    Callback *callback;
+  };
+
+  using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+
 private:
-  Graphreq::Queue q;
+  Queue q;
+
 public:
   inline bool runOnce() {
-    Graphreq gr;
+    Req gr;
     if (!q.try_dequeue(gr))
       return false;
     
@@ -320,7 +324,7 @@ public:
     return true;
   }
 
-  void push(Graphreq&& g) {
+  void push(Req&& g) {
     auto r = q.enqueue(g);
     assert(r && "cannot enqueue");
   }
@@ -329,17 +333,17 @@ public:
 
 class GameObjectManager {
 public:
-  struct GameObjReq {
+  struct Req {
     string name;
     uint32_t id;
 
-    GameObjReq() = default;
-    GameObjReq(string &n, uint32_t i) : name(n), id(i) {}
+    Req() = default;
+    Req(string &n, uint32_t i) : name(n), id(i) {}
   };
 
   using GOH     = cfeg::HGameObject;
   using Meta    = GameObjectMeta;
-  using Queue   = moodycamel::BlockingConcurrentQueue<GameObjReq>;
+  using Queue   = moodycamel::BlockingConcurrentQueue<Req>;
   using Types   = std::map<string, Meta>;
   using Guard   = std::lock_guard<std::mutex>;
   using GArray  = std::vector<GOH>;
@@ -355,7 +359,7 @@ private:
 
   void run() {
     while (running) {
-      GameObjReq gr;
+      Req gr;
       if (q.wait_dequeue_timed(gr, std::chrono::seconds(1))) {
         Guard guard(forTypes);
         auto itr = types.find(gr.name);
@@ -380,7 +384,7 @@ private:
     }
   }
 
-  void makeInstance(GameObjectMeta &meta, GameObjReq &req) {
+  void makeInstance(GameObjectMeta &meta, Req &req) {
     PrimitiveCache::Handle ph = getPrimitive(meta);
     GOH gh = createGameObject(ph, req.id);
     gh->show();
@@ -401,7 +405,7 @@ public:
     Debug("Game Object Meta `{}`", m.name);
   }
 
-  void push(GameObjReq &&g) {
+  void push(Req &&g) {
     auto r = q.enqueue(g);
     assert(r && "cannot enqueue");
   }
@@ -432,17 +436,17 @@ void destruction() {
 
 void load_script(string& filename, bool everyThread) {
   auto fcb = [=](string& fn, FixBuffer buf) {
-    scriptWorks->push(Scriptreq(fn, buf, everyThread));
+    scriptWorks->push(ScriptWorkManager::Req(fn, buf, everyThread));
   };
 
-  fileLoader->push(Filereq(filename, fcb));
+  fileLoader->push(FileLoaderManager::Req(filename, fcb));
 }
 
 
 ObjID make_game_object(string &filename) {
   static std::atomic_uint32_t id = 1;
   ObjID rid = id++;
-  goManager->push(GameObjectManager::GameObjReq(filename, rid));
+  goManager->push(GameObjectManager::Req(filename, rid));
   return rid;
 }
 
@@ -460,7 +464,7 @@ void load_material(string& filename, string& mName) {
     Debug("Load meterial [{}]=`{}`", mName, filename);
   };
 
-  fileLoader->push(Filereq(filename, fcb));
+  fileLoader->push(FileLoaderManager::Req(filename, fcb));
 }
 
 
