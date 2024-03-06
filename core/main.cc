@@ -67,7 +67,6 @@ int main() {
 #ifndef NDEBUG
   cfeg::set_log_level(spdlog::level::debug);
 #endif
-  cfeg::singleton::initialization();
 
   try {
     cfeg::Game game;
@@ -76,7 +75,6 @@ int main() {
     printf("Error: %s \n", e.what());
   }
 
-  cfeg::singleton::destruction();
   printf("\n\tbye.\n");
   return 0;
 }

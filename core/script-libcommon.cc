@@ -47,25 +47,59 @@ namespace cfeg {
     static void constructor(void *memory) {
       new(memory) T();
     }
-  
     static void destructor(void *memory) {
       ((T*)memory)->~T();
     }
 
   public:
     using C = T;
+
+    enum Options {
+      BEV_CONSTRUCT = 1,
+      BEV_DESTRUCT = 1<<1,
+      ASSIGN_CONSTRUCT = 1<<2,
+    };
+
     ClassInfo(const char* n) : engine(singleton::getScriptEngine()), name(n) {
     }
 
-    void objValue() {
+    void objGlobalRef() {
+      engine.RegisterObjectType(name, 0, asOBJ_REF | asOBJ_NOCOUNT);
+    }
+
+    void objValue(uint64_t o = BEV_CONSTRUCT|BEV_DESTRUCT|ASSIGN_CONSTRUCT) {
       engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE);
+      if (o & BEV_CONSTRUCT) {
+        genConstruct();
+      }
+      if (o & BEV_DESTRUCT) {
+        genDestruct();
+      }
+      if (o & ASSIGN_CONSTRUCT) {
+        opAssignConstruct();
+      }
+    }
+
+    void genCounter() {
+      engine.RegisterObjectBehaviour(name, asBEHAVE_ADDREF, 
+        "void f()", asMETHOD(T,AddRef), asCALL_THISCALL);
+      engine.RegisterObjectBehaviour(name, asBEHAVE_RELEASE, 
+        "void f()", asMETHOD(T,Release), asCALL_THISCALL);
+    }
+
+    void genConstruct() {
       engine.RegisterObjectBehaviour(
         name, asBEHAVE_CONSTRUCT, "void f()", 
         asFUNCTION(constructor), asCALL_CDECL_OBJLAST);
+    }
+
+    void genDestruct() {
       engine.RegisterObjectBehaviour(
         name, asBEHAVE_DESTRUCT, "void f()", 
         asFUNCTION(destructor), asCALL_CDECL_OBJLAST);
+    }
 
+    void opAssignConstruct() {
       char def[255];
       sprintf(def, "%s& opAssign(%s &in)", name, name);
       // 默认赋值构造函数
@@ -83,10 +117,16 @@ namespace cfeg {
       engine.RegisterObjectProperty(name, declaration, byteOffset);
     }
 
-    void method(const char* decl, asSFuncPtr p, asDWORD callConv) {
+    void method(const char* decl, asSFuncPtr p, asDWORD callConv=asCALL_THISCALL) {
       engine.RegisterObjectMethod(name, decl, p, callConv);
     }
   };
+
+  template<class F>
+  inline void glb_func(const char* decl, F f, asDWORD callConv=asCALL_CDECL) {
+    singleton::getScriptEngine()
+      .RegisterGlobalFunction(decl, asFUNCTION(f), callConv);
+  }
 
 
   static void log(std::string a) {
@@ -97,21 +137,14 @@ namespace cfeg {
   }
 
   static void s_globalFunctions() {
-    auto &e = singleton::getScriptEngine();
-    e.RegisterGlobalFunction(
-      "void log(const string &in)", asFUNCTION(log), asCALL_CDECL); 
-
-    e.RegisterGlobalFunction(
-      "void dbg(const string &in)", asFUNCTION(dbg), asCALL_CDECL); 
-
-    e.RegisterGlobalFunction(
-      "void load_material(const string &in, const string &in)", 
-      asFUNCTION(bus::load_material), asCALL_CDECL); 
+    glb_func("void log(const string &in)", log);
+    glb_func("void dbg(const string &in)", dbg);
+    glb_func("void load_material(const string &in, const string &in)", 
+      bus::load_material);
   }
 
 
   static void s_gameObject() {
-    auto &e = singleton::getScriptEngine();
     using GOM = bus::GameObjectMeta;
     ClassInfo<GOM> game_object_meta("GameObjectMeta");
     game_object_meta.objValue();
@@ -119,13 +152,8 @@ namespace cfeg {
     game_object_meta.prop("string script", asOFFSET(GOM, script));
     game_object_meta.prop("string primitive", asOFFSET(GOM, primitive));
     
-    e.RegisterGlobalFunction(
-      "void put_object_meta(GameObjectMeta &in)", 
-      asFUNCTION(bus::put_object_meta), asCALL_CDECL);
-
-    e.RegisterGlobalFunction(
-      "uint make_game_object(string &in)",
-      asFUNCTION(bus::make_game_object), asCALL_CDECL);
+    glb_func("void put_object_meta(GameObjectMeta &in)", bus::put_object_meta);
+    glb_func("uint make_game_object(string &in)", bus::make_game_object);
   }
 
 
@@ -134,33 +162,43 @@ namespace cfeg {
   }
 
   static void s_screen() {
-    using Ti = Texture::Inf;
-    ClassInfo<Ti> t("TextureInf");
+    ClassInfo<Texture::Inf> t("TextureInf");
     t.objValue();
-    t.prop("uint width", asOFFSET(Ti, width));
-    t.prop("uint height", asOFFSET(Ti, height));
-    t.prop("uint depth", asOFFSET(Ti, depth));
-    t.prop("uint8 levels", asOFFSET(Ti, levels));
-    t.prop("uint8 samplerType", asOFFSET(Ti, samplerType));
-    t.prop("uint8 format", asOFFSET(Ti, format));
-    t.prop("uint8 usage", asOFFSET(Ti, usage));
-    t.prop("uint8 sr", asOFFSET(Ti, sr));
-    t.prop("uint8 sg", asOFFSET(Ti, sg));
-    t.prop("uint8 sb", asOFFSET(Ti, sb));
-    t.prop("uint8 sa", asOFFSET(Ti, sa));
+    t.prop("uint width", asOFFSET(Texture::Inf, width));
+    t.prop("uint height", asOFFSET(Texture::Inf, height));
+    t.prop("uint depth", asOFFSET(Texture::Inf, depth));
+    t.prop("uint8 levels", asOFFSET(Texture::Inf, levels));
+    t.prop("uint8 samplerType", asOFFSET(Texture::Inf, samplerType));
+    t.prop("uint8 format", asOFFSET(Texture::Inf, format));
+    t.prop("uint8 usage", asOFFSET(Texture::Inf, usage));
+    t.prop("uint8 sr", asOFFSET(Texture::Inf, sr));
+    t.prop("uint8 sg", asOFFSET(Texture::Inf, sg));
+    t.prop("uint8 sb", asOFFSET(Texture::Inf, sb));
+    t.prop("uint8 sa", asOFFSET(Texture::Inf, sa));
 
-    using SKi = Skybox::Inf; 
-    ClassInfo<SKi> s("SkyboxInf");
+    ClassInfo<Skybox::Inf> s("SkyboxInf");
     s.objValue();
-    s.prop("Vec4f color", asOFFSET(SKi, color));
-    s.prop("float intensity", asOFFSET(SKi, intensity));
-    s.prop("bool sun", asOFFSET(SKi, sun));
-    s.prop("TextureInf tex", asOFFSET(SKi, tex));
+    s.prop("Vec4f color", asOFFSET(Skybox::Inf, color));
+    s.prop("float intensity", asOFFSET(Skybox::Inf, intensity));
+    s.prop("bool sun", asOFFSET(Skybox::Inf, sun));
+    s.prop("TextureInf tex", asOFFSET(Skybox::Inf, tex));
 
-    auto &e = singleton::getScriptEngine();
-    e.RegisterGlobalFunction(
-      "void set_skybox(SkyboxInf &in)",
-      asFUNCTION(set_skybox), asCALL_CDECL);
+    ClassInfo<CameraInf> carmi("CameraInf");
+    carmi.objValue();
+    s.prop("double fov", asOFFSET(CameraInf, fov));
+    s.prop("double aspect", asOFFSET(CameraInf, aspect));
+    s.prop("double near", asOFFSET(CameraInf, near));
+    s.prop("double far", asOFFSET(CameraInf, far));
+    s.prop("bool useVertical", asOFFSET(CameraInf, useVertical));
+
+    ClassInfo<Screen> sc("Screen");
+    sc.objGlobalRef();
+    sc.method("void setSkybox(SkyboxInf &in)", asMETHOD(Screen, setSkybox));
+    sc.method("void setCamera(CameraInf &in)", asMETHOD(Screen, setCamera));
+    sc.method("void updateCamera(Vec3f &in, Vec3f &in, Vec3f &in)",
+      asMETHOD(Screen, updateCamera));
+
+    glb_func("Screen& getScreen()", singleton::getScreen);
   }
   
   
@@ -171,7 +209,7 @@ namespace cfeg {
 
     char funDecl[255];
     sprintf(funDecl, "void set(%s,%s,%s)", tp, tp, tp);
-    s.method(funDecl, asMETHODPR(V, set, (P,P,P), void), asCALL_THISCALL);
+    s.method(funDecl, asMETHODPR(V, set, (P,P,P), void));
   }
 
 
@@ -183,7 +221,7 @@ namespace cfeg {
 
     char funDecl[255];
     sprintf(funDecl, "void set(%s,%s,%s,%s)", tp, tp, tp, tp);
-    s.method(funDecl, asMETHODPR(V, set, (P,P,P,P), void), asCALL_THISCALL);
+    s.method(funDecl, asMETHODPR(V, set, (P,P,P,P), void));
   }
 
 

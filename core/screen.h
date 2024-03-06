@@ -101,6 +101,15 @@ namespace cfeg {
   };
 
 
+  struct CameraInf {
+    double fov = 60;
+    double aspect = 800/600;
+    double near = 0.1;
+    double far = 50;
+    bool useVertical = true; // Camera::Fov
+  };
+
+
   class Screen : NoCopy {
   private:
     SDL_Window *sdl_win = 0;
@@ -125,14 +134,12 @@ namespace cfeg {
     bool init();
     void oneFrame();
     void addEntity(utils::Entity);
-    void setCamera();
-    void updateCamera();
-    void triangle(); //DEMO only
+    void setCamera(CameraInf &inf);
+    void updateCamera(Vec3f& eye, Vec3f& center, Vec3f& up);
     void setTitle(std::string);
     filament::Scene* getScene();
     void setSkybox(Skybox::Inf&);
     
-
   private:  
     void releaseMaterial();
     void releaseSDL();

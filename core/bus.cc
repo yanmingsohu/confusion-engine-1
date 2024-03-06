@@ -188,6 +188,7 @@ void ScriptWorkThread::run() {
   }
 
   ctx->Release();
+  asThreadCleanup();
 }
 
 

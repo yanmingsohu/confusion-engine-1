@@ -30,8 +30,11 @@ namespace cfeg {
   using string = std::string;
 
 
-  filament::math::float4 from(Vec4f v) {
+  inline filament::math::float4 from(Vec4f v) {
     return { v.r, v.g, v.b, v.a };
+  }
+  inline filament::math::float3 from(Vec3f v) {
+    return { v.r, v.g, v.b };
   }
 
 
@@ -134,19 +137,18 @@ namespace cfeg {
     return true;
   }
 
+#undef near
+#undef far
 
-  //TODO: add arguments
-  void Screen::setCamera() {
-    camera->setProjection(60, 800 / 600, 0.1, 50);
+  void Screen::setCamera(CameraInf &inf) {
+    using Fov = filament::Camera::Fov;
+    camera->setProjection(inf.fov, inf.aspect, inf.near, inf.far,
+      (inf.useVertical ? Fov::VERTICAL : Fov::HORIZONTAL));
   }
 
 
-  //TODO: add arguments
-  void Screen::updateCamera() {
-    filament::math::float3 kCameraCenter = {0.0f, 0.0f, 0.0f};
-    filament::math::float3 kCameraUp = {0.0f, 1.0f, 0.0f};
-    float kCameraDist = 3.0f;
-    camera->lookAt({0.0f, 0.0f, kCameraDist}, kCameraCenter, kCameraUp);
+  void Screen::updateCamera(Vec3f& eye, Vec3f& center, Vec3f& up) {
+    camera->lookAt(from(eye), from(center), from(up));
   }
 
 
@@ -302,65 +304,6 @@ namespace cfeg {
 
   int MaterialFactory::size() {
     return materials.size();
-  }
-
-
-  //TODO: remove
-  void Screen::triangle() {
-    const double M_PI = 3.14159265358979323846;
-    struct Vertex {
-        filament::math::float2 position;
-        uint32_t color;
-    };
-    auto& engine = singleton::getEngine();
-
-    using VA = filament::VertexAttribute;
-    using VAT = filament::VertexBuffer::AttributeType;
-    auto vb = filament::VertexBuffer::Builder()
-            .vertexCount(3)
-            .bufferCount(1)
-            .attribute(VA::POSITION, 0, VAT::FLOAT2, 0, 12)
-            .attribute(VA::COLOR, 0, VAT::UBYTE4, 8, 12)
-            .normalized(VA::COLOR)
-            .build(engine);      
-    static const Vertex TRIANGLE_VERTICES[3] = {
-        {{1, 0.5}, 0xffff0000u},
-        {{std::cos(M_PI * 2 / 3), std::sin(M_PI * 2 / 3)}, 0xff00ff00u},
-        {{std::cos(M_PI * 4 / 3), std::sin(M_PI * 4 / 3)}, 0xff0000ffu},
-    };
-    vb->setBufferAt(engine, 0,
-        filament::VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
-
-    auto ib = filament::IndexBuffer::Builder()
-            .indexCount(3)
-            .bufferType(filament::IndexBuffer::IndexType::USHORT)
-            .build(engine);
-    static constexpr uint16_t TRIANGLE_INDICES[3] = { 0, 1, 2 };
-    ib->setBuffer(engine,
-        filament::IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
-
-    auto& fs = singleton::getFilesystem();
-    FixBuffer buf;
-    fs.readFile("material/bakedColor.filamat", buf);
-    auto mat = filament::Material::Builder()
-            .package(buf.get(), buf.size())
-            .build(engine);
-
-    auto renderable = utils::EntityManager::get().create();
-    filament::RenderableManager::Builder(1)
-            .boundingBox({{ -1, -1, -1 }, { 1, 1, 1 }})
-            .material(0, mat->getDefaultInstance())
-            .geometry(0, filament::RenderableManager::PrimitiveType::TRIANGLES, vb, ib, 0, 3)
-            .culling(false)
-            .receiveShadows(false)
-            .castShadows(false)
-            .build(engine, renderable);
-    scene->addEntity(renderable);
-
-    auto skybox = filament::Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(engine);
-    scene->setSkybox(skybox);
-    // view->setPostProcessingEnabled(false);
-    // camera->setExposure(16.0f, 1 / 125.0f, 100.0f);
   }
 
 

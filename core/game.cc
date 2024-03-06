@@ -33,11 +33,17 @@ namespace cfeg {
 
   Game::Game() {
     Info("Game start");
+    frame = new Frame();
+    frame->begin();
+    cfeg::singleton::initialization();
+    cfeg::bus::initialization();
   }
 
 
   Game::~Game() {
-    Info("Game quit");
+    Info("Game closing...");
+    cfeg::bus::destruction();
+    cfeg::singleton::destruction();
   }
 
 
@@ -73,41 +79,22 @@ namespace cfeg {
     cfeg::Screen& screen = cfeg::singleton::getScreen();
     screen.setTitle(name);
     screen.init();
-    // screen.triangle(); //demo
-    screen.setCamera();
-    screen.updateCamera();
-
-    // cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
-    cfeg::Frame frame;
 
     cfeg::initScriptEngine();
-    cfeg::bus::initialization();
     cfeg::bus::load_script(initScript);
-
-    //DEMO
-    // mf.loadMaterial("material/bakedColor.filamat", "DefaultMaterial", true);
-    // std::string modelpath = "object/camera.obj";
-    // auto as = fs.load3dres(modelpath);
-    // if (!as) {
-    //   Error("load 3d res fail");
-    //   return;
-    // }
-    // auto model1 = build_3d_model(as, modelpath);
-    // auto r = model1->buildRenderable();
-    // screen.getScene()->addEntity(r);
+    frame->end();
+    Info("Initialization used {}ms", frame->usedTime());
 
     while (screen.run) {
-      frame.begin();
+      frame->begin();
       screen.oneFrame();
-      frame.end();
-      frame.print(); //demo
+      frame->end();
+      frame->print(); //demo
       
-      bus::doing_graph_processor(frame.frameTime() - frame.usedTime());
-      frame.end();
-      frame.wait();
+      bus::doing_graph_processor(frame->frameTime() - frame->usedTime());
+      frame->end();
+      frame->wait();
     }
-
-    cfeg::bus::destruction();
   }
 
 
