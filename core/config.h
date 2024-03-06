@@ -21,5 +21,11 @@ public:
   NoCopy() {}
 private:
   NoCopy(const NoCopy&) = delete;
-  void operator=(const NoCopy&) = delete;
+  NoCopy(NoCopy&) = delete;
+  NoCopy(const NoCopy&&) = delete;
+  NoCopy(NoCopy&&) = delete;
+  NoCopy& operator=(const NoCopy&) = delete;
+  NoCopy& operator=(NoCopy&) = delete;
+  NoCopy& operator=(const NoCopy&&) = delete;
+  NoCopy& operator=(NoCopy&&) = delete;
 };

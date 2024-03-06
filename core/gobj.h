@@ -1,21 +1,13 @@
 #pragma once
 #include "core/config.h"
 #include "core/primitive.h"
+#include "core/types.h"
 #include "utils/Entity.h"
 #include <memory>
 
 namespace cfeg {
 
   class Screen;
-
-  template<class T> struct Vec4 {
-    T x;
-    T y;
-    T z;
-    T w;
-  };
-
-  using Vec4d = Vec4<double>;
 
 
   struct ObjState {
