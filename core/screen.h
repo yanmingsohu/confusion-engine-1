@@ -5,6 +5,9 @@
 #include <map>
 #include <memory>
 #include "core/fs.h"
+#include "core/types.h"
+#include "core/singleton.h"
+#include "filament/Engine.h"
 
 class SDL_Window;
 union SDL_Event;
@@ -17,6 +20,8 @@ namespace filament {
   class View;
   class Scene;
   class MaterialInstance;
+  class Skybox;
+  class Texture;
 }
 
 
@@ -26,9 +31,77 @@ namespace cfeg {
 
   class FileSystem;
   class Mat;
+  class Screen;
+  class Skybox;
 
 
-  class Screen {
+  // 保持一个 Filament 对象, 不能复制, 不能释放所有权.
+  template<class T>
+  class FilamentHandle : NoCopy {
+  protected:
+    T* obj;
+  public:
+    FilamentHandle() : obj(0) {}
+    virtual ~FilamentHandle() {
+      release();
+    }
+    inline T* get() {
+      return obj;
+    }
+    T* operator*() {
+      return obj;
+    }
+    inline void release() {
+      if (obj) {
+        singleton::getEngine().destroy(obj);
+        obj = 0;
+      }
+    }
+    inline void reset(T* p) {
+      release();
+      obj = p;
+    }
+    explicit operator bool() {
+      return 0 != obj;
+    }
+  };
+
+
+  class Texture : public FilamentHandle<filament::Texture> {
+  public:
+    struct Inf {
+      uint32_t width = 0;
+      uint32_t height = 0;
+      uint32_t depth;
+      uint8_t levels;
+      uint8_t samplerType;    // backend::PixelDataType
+      uint16_t format;         // backend::TextureFormat
+      uint8_t usage;          // backend::TextureUsage
+      uint8_t sr, sg, sb, sa; // backend::TextureSwizzle
+      std::string file;
+    };
+
+    bool build(Inf&);
+  };
+
+
+  // 总是持有一个唯一
+  class Skybox : public FilamentHandle<filament::Skybox> {
+  private:
+    Texture tex;
+  public:
+    struct Inf {
+      Vec4f color = {0};
+      float intensity = 30000.0f; // FIndirectLight::DEFAULT_INTENSITY;
+      bool sun = false;
+      Texture::Inf tex;
+    };
+
+    bool build(Inf&);
+  };
+
+
+  class Screen : NoCopy {
   private:
     SDL_Window *sdl_win = 0;
     SDL_Event *event = 0;
@@ -41,6 +114,7 @@ namespace cfeg {
 
     int width, height;
     std::string title;
+    Skybox skybox;
 
   public:
     bool run;
@@ -50,12 +124,13 @@ namespace cfeg {
 
     bool init();
     void oneFrame();
-    void addEntity(utils::Entity e);
+    void addEntity(utils::Entity);
     void setCamera();
     void updateCamera();
     void triangle(); //DEMO only
-    void setTitle(std::string t);
+    void setTitle(std::string);
     filament::Scene* getScene();
+    void setSkybox(Skybox::Inf&);
     
 
   private:  
@@ -64,7 +139,7 @@ namespace cfeg {
   };
 
 
-  class MaterialFactory {
+  class MaterialFactory : NoCopy {
   private:
     std::map<std::string, Mat*> materials;
     Mat* defaultMat;

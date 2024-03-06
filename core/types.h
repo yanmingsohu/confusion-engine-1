@@ -3,6 +3,32 @@
 
 namespace cfeg {
 
+  template<class T> struct Vec3 {
+    union {
+      struct {
+        T x;
+        T y;
+        T z;
+      };
+      struct {
+        T r;
+        T g;
+        T b;
+      };
+    };
+
+    template<class S> T& operator=(S&& b) {
+      x = b.x;
+      y = b.y;
+      z = b.z;
+      return *this;
+    }
+
+    void set(T _x, T _y, T _z) {
+      x=_x; y=_y; z=_z;
+    }
+  };
+
   template<class T> struct Vec4 {
     union {
       struct {
@@ -26,27 +52,12 @@ namespace cfeg {
       w = b.w;
       return *this;
     }
-  };
 
-  template<class T> struct Vec3 {
-    union {
-      struct {
-        T x;
-        T y;
-        T z;
-      };
-      struct {
-        T r;
-        T g;
-        T b;
-      };
-    };
-
-    template<class S> T& operator=(S&& b) {
-      x = b.x;
-      y = b.y;
-      z = b.z;
-      return *this;
+    void set(T _x, T _y, T _z) {
+      x=_x; y=_y; z=_z;
+    }
+    void set(T _x, T _y, T _z, T _w) {
+      x=_x; y=_y; z=_z; w=_w;
     }
   };
 

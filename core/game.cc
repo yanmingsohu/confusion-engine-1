@@ -73,7 +73,7 @@ namespace cfeg {
     cfeg::Screen& screen = cfeg::singleton::getScreen();
     screen.setTitle(name);
     screen.init();
-    screen.triangle(); //demo
+    // screen.triangle(); //demo
     screen.setCamera();
     screen.updateCamera();
 

@@ -12,6 +12,7 @@
 #include "filament/MaterialInstance.h"
 #include "filament/Camera.h"
 #include "filament/Skybox.h"
+#include "filament/Texture.h"
 #include "utils/EntityManager.h"
 
 #include "core/config.h"
@@ -23,12 +24,50 @@
 #include "SDL3/SDL.h"
 #include <assert.h>
 
-using namespace filament;
-
 
 namespace cfeg {
 
   using string = std::string;
+
+
+  filament::math::float4 from(Vec4f v) {
+    return { v.r, v.g, v.b, v.a };
+  }
+
+
+  bool Texture::build(Texture::Inf& inf) {
+    if ((inf.width == 0) || (inf.height == 0)) return false;
+
+    auto b = filament::Texture::Builder();
+    b.width(inf.width)
+      .height(inf.height)
+      .depth(inf.depth)
+      .levels(inf.levels)
+      .sampler(static_cast<filament::Texture::Sampler>(inf.samplerType))
+      .format(static_cast<filament::Texture::InternalFormat>(inf.format))
+      .usage(static_cast<filament::Texture::Usage>(inf.usage));
+    b.swizzle(
+      static_cast<filament::Texture::Swizzle>(inf.sr), 
+      static_cast<filament::Texture::Swizzle>(inf.sg), 
+      static_cast<filament::Texture::Swizzle>(inf.sb), 
+      static_cast<filament::Texture::Swizzle>(inf.sa));
+    auto t = b.build(singleton::getEngine());
+    // t->setImage()
+    reset(t);
+    return false;
+  }
+
+
+  bool Skybox::build(Skybox::Inf& inf) {
+    auto b = filament::Skybox::Builder();
+    b.color(from(inf.color));
+    b.intensity(inf.intensity);
+    if (tex.build(inf.tex)) {
+      b.environment(tex.get());
+    }
+    reset( b.build(singleton::getEngine()) );
+    return true;
+  }
 
 
   static void sdl_version() {
@@ -70,7 +109,8 @@ namespace cfeg {
     sdl_version();
 
     auto native_win = SDL_GetProperty(
-      SDL_GetWindowProperties(sdl_win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+      SDL_GetWindowProperties(sdl_win), 
+        SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
     if (!native_win) {
       Error("Error window HWND");
       return false;
@@ -78,7 +118,8 @@ namespace cfeg {
 
     auto& engine = singleton::getEngine();
     renderer = engine.createRenderer();
-    swapChain = engine.createSwapChain(native_win, SwapChain::CONFIG_HAS_STENCIL_BUFFER);
+    swapChain = engine.createSwapChain(native_win, 
+      filament::SwapChain::CONFIG_HAS_STENCIL_BUFFER);
 
     cameraEnt = utils::EntityManager::get().create();
     camera = engine.createCamera(cameraEnt);
@@ -102,14 +143,15 @@ namespace cfeg {
 
   //TODO: add arguments
   void Screen::updateCamera() {
-    math::float3 kCameraCenter = {0.0f, 0.0f, 0.0f};
-    math::float3 kCameraUp = {0.0f, 1.0f, 0.0f};
+    filament::math::float3 kCameraCenter = {0.0f, 0.0f, 0.0f};
+    filament::math::float3 kCameraUp = {0.0f, 1.0f, 0.0f};
     float kCameraDist = 3.0f;
     camera->lookAt({0.0f, 0.0f, kCameraDist}, kCameraCenter, kCameraUp);
   }
 
 
   Screen::~Screen() {
+    scene->setSkybox(0);
     auto& engine = singleton::getEngine();
     engine.destroy(swapChain);
     engine.destroy(renderer);
@@ -153,6 +195,15 @@ namespace cfeg {
 
   filament::Scene* Screen::getScene() {
     return scene;
+  }
+
+
+  void Screen::setSkybox(Skybox::Inf &skyi) {
+    if (skybox.build(skyi)) {
+      scene->setSkybox(skybox.get());
+    } else {
+      Error("Cannot set sky box");
+    }
   }
 
 
@@ -203,7 +254,7 @@ namespace cfeg {
 
   void MaterialFactory::loadMaterial(string resourceName, FixBuffer buf, bool setDefault) {
     auto& engine = singleton::getEngine();
-    auto mat = Material::Builder()
+    auto mat = filament::Material::Builder()
               .package(buf.get(), buf.size())
               .build(engine);
 
@@ -258,17 +309,19 @@ namespace cfeg {
   void Screen::triangle() {
     const double M_PI = 3.14159265358979323846;
     struct Vertex {
-        math::float2 position;
+        filament::math::float2 position;
         uint32_t color;
     };
     auto& engine = singleton::getEngine();
 
-    auto vb = VertexBuffer::Builder()
+    using VA = filament::VertexAttribute;
+    using VAT = filament::VertexBuffer::AttributeType;
+    auto vb = filament::VertexBuffer::Builder()
             .vertexCount(3)
             .bufferCount(1)
-            .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT2, 0, 12)
-            .attribute(VertexAttribute::COLOR, 0, VertexBuffer::AttributeType::UBYTE4, 8, 12)
-            .normalized(VertexAttribute::COLOR)
+            .attribute(VA::POSITION, 0, VAT::FLOAT2, 0, 12)
+            .attribute(VA::COLOR, 0, VAT::UBYTE4, 8, 12)
+            .normalized(VA::COLOR)
             .build(engine);      
     static const Vertex TRIANGLE_VERTICES[3] = {
         {{1, 0.5}, 0xffff0000u},
@@ -276,35 +329,35 @@ namespace cfeg {
         {{std::cos(M_PI * 4 / 3), std::sin(M_PI * 4 / 3)}, 0xff0000ffu},
     };
     vb->setBufferAt(engine, 0,
-        VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
+        filament::VertexBuffer::BufferDescriptor(TRIANGLE_VERTICES, 36, nullptr));
 
-    auto ib = IndexBuffer::Builder()
+    auto ib = filament::IndexBuffer::Builder()
             .indexCount(3)
-            .bufferType(IndexBuffer::IndexType::USHORT)
+            .bufferType(filament::IndexBuffer::IndexType::USHORT)
             .build(engine);
     static constexpr uint16_t TRIANGLE_INDICES[3] = { 0, 1, 2 };
     ib->setBuffer(engine,
-            IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
+        filament::IndexBuffer::BufferDescriptor(TRIANGLE_INDICES, 6, nullptr));
 
     auto& fs = singleton::getFilesystem();
     FixBuffer buf;
     fs.readFile("material/bakedColor.filamat", buf);
-    auto mat = Material::Builder()
+    auto mat = filament::Material::Builder()
             .package(buf.get(), buf.size())
             .build(engine);
 
     auto renderable = utils::EntityManager::get().create();
-    RenderableManager::Builder(1)
+    filament::RenderableManager::Builder(1)
             .boundingBox({{ -1, -1, -1 }, { 1, 1, 1 }})
             .material(0, mat->getDefaultInstance())
-            .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, vb, ib, 0, 3)
+            .geometry(0, filament::RenderableManager::PrimitiveType::TRIANGLES, vb, ib, 0, 3)
             .culling(false)
             .receiveShadows(false)
             .castShadows(false)
             .build(engine, renderable);
     scene->addEntity(renderable);
 
-    auto skybox = Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(engine);
+    auto skybox = filament::Skybox::Builder().color({0.1, 0.125, 0.25, 1.0}).build(engine);
     scene->setSkybox(skybox);
     // view->setPostProcessingEnabled(false);
     // camera->setExposure(16.0f, 1 / 125.0f, 100.0f);

@@ -5,9 +5,7 @@
 #include "filament/MaterialInstance.h"
 #include "filament/Box.h"
 
-#include "core/resource.h"
 #include "core/primitive.h"
-#include "core/screen.h"
 #include "core/singleton.h"
 #include "core/log.h"
 #include "assimp/scene.h"
