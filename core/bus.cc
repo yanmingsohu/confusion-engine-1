@@ -43,34 +43,53 @@ static GameObjectManager* goManager;
 
 class ScriptWorkThread : NoCopy {
 public:
+  class Req;
+  class Action {
+    friend class Req;
+  protected:
+    cfeg::Functions sfn;
+  public:
+    Action() = default;
+    virtual ~Action() = default;
+    virtual bool init() = 0;
+    virtual bool loop(double sec) = 0;
+    void bind(asIScriptContext* c) {
+      sfn.bind(c);
+    }
+    bool hasLoop() {
+      return sfn.hasLoop();
+    }
+  };
+
+  using WorkPtr = std::unique_ptr<Action>;
+
   class Req : public cfeg::SourceCode {
   private:
     string file;
     FixBuffer buf;
-    cfeg::Functions sfn;
+    WorkPtr work;
     bool everyThread;
 
   public:
     Req() = default;
-    Req(string& fn, FixBuffer& b, bool et) 
-      : file(fn), buf(b), everyThread(et) {}
+    Req(string& fn, FixBuffer& b, bool et, Action* act) 
+      : file(fn), buf(b), everyThread(et), work(act) {}
 
     uint32_t size() { return buf.size(); }
     char* buffer() { return buf.release(); }
     string filename() { return file; }
     bool isEveryThread() { return everyThread; }
-    cfeg::Functions copyFunctions() { return sfn; }
+    WorkPtr moveWork() { return std::move(work); }
 
     bool compile() {
-      return compileScript(this, sfn);
+      return compileScript(this, work->sfn);
     }
   };
 
   using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+  using Works = std::vector<WorkPtr>;
 
 private:
-  using Works = std::vector<Functions>;
-
   Queue q;
   std::thread t;
   int id;
@@ -106,13 +125,13 @@ bool ScriptWorkThread::makeWorks(ScriptWorkThread::Queue& rq, Works& wq) {
   bool workChanged = false;
   
   while (rq.try_dequeue(sr)) {
-    cfeg::Functions functions = sr.copyFunctions();
-    functions.bind(ctx);
+    WorkPtr work = sr.moveWork();
+    work->bind(ctx);
     // 每个脚本都有 init() 
-    if (functions.$init()) {
+    if (work->init()) {
       // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
-      if (functions.hasLoop()) {
-        wq.push_back(functions);
+      if (work->hasLoop()) {
+        wq.push_back(std::move(work));
         workChanged = true;
       }
     }
@@ -147,7 +166,7 @@ void ScriptWorkThread::run() {
         break;
       }
       
-      if (nowWork->$loop(frame.now())) {
+      if (nowWork->get()->loop(frame.now())) {
         nowWork++;
       } else {
         nowWork = works.erase(nowWork);
@@ -349,6 +368,14 @@ public:
   using GArray  = std::vector<GOH>;
   using PrimitiveCache = cfeg::Primitive::Cache;
 
+  //TODO: bind game object.
+  class Work : public ScriptWorkThread::Action { 
+  private:
+    GOH gameObj;
+  public:
+    Work() {}
+  };
+
 private:
   Types types;
   PrimitiveCache priCache;
@@ -435,8 +462,17 @@ void destruction() {
 
 
 void load_script(string& filename, bool everyThread) {
+  class Flat : public ScriptWorkThread::Action {
+    virtual bool init() {
+      return sfn.$init();
+    }
+    virtual bool loop(double sec) {
+      return sfn.$loop(sec);
+    }
+  };
+
   auto fcb = [=](string& fn, FixBuffer buf) {
-    scriptWorks->push(ScriptWorkManager::Req(fn, buf, everyThread));
+    scriptWorks->push(ScriptWorkManager::Req(fn, buf, everyThread, new Flat()));
   };
 
   fileLoader->push(FileLoaderManager::Req(filename, fcb));
