@@ -141,6 +141,8 @@ namespace cfeg {
     glb_func("void dbg(const string &in)", dbg);
     glb_func("void load_material(const string &in, const string &in)", 
       bus::load_material);
+    glb_func("void load_script(const string &in, bool et=false)",
+      bus::load_script);
   }
 
 

@@ -6,3 +6,4 @@
 # add_executable(tfs test/fs.cc ${allLib})
 # add_executable(tres test/res.cc ${allLib})
 # add_executable(tbus test/tbus.cc ${allLib})
+# add_executable(tmem test/mem.cc ${allLib})

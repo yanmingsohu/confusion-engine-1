@@ -44,15 +44,22 @@ static GameObjectManager* goManager;
 class ScriptWorkThread : NoCopy {
 public:
   class Req;
+  // Action 会被频繁拷贝, 每个线程上都有一个实例
+  // 如果希望多个线程访问同一个对象(比如队列), 则使用 std::shared_ptr
   class Action {
     friend class Req;
   protected:
     cfeg::Functions sfn;
   public:
     Action() = default;
+    Action(Action* other) {
+      sfn = other->sfn;
+    }
     virtual ~Action() = default;
     virtual bool init() = 0;
     virtual bool loop(double sec) = 0;
+    // 构造并复制一个新对象, 别忘了 sfn
+    virtual Action* copy() = 0;
     void bind(asIScriptContext* c) {
       sfn.bind(c);
     }
@@ -79,10 +86,26 @@ public:
     char* buffer() { return buf.release(); }
     string filename() { return file; }
     bool isEveryThread() { return everyThread; }
-    WorkPtr moveWork() { return std::move(work); }
+    WorkPtr&& moveWork() { return std::move(work); }
 
     bool compile() {
+      if (!buf) {
+        Error("Cannot complie to NULL source");
+        return false;
+      }
       return compileScript(this, work->sfn);
+    }
+
+    // 这里不能返回引用, 否则会生成一个临时 Req 并导致 work 指针被释放
+    // 而返回的 work 仍然指向这个被释放的指针.
+    Req copy() {
+      return Req(file, buf, everyThread, work->copy());
+    }
+
+    void check() {
+      buf ? Info("buf not null") : Error("buf is null");
+      work ? Info("work not null") : Error("work is null");
+      Info("work ptr is {}", (void*)work.get());
     }
   };
 
@@ -252,11 +275,16 @@ public:
 
   void sendEvery(Req& r) {
     for (int i=0; i<sc; ++i) {
-      scriptWorks[i]->push(std::move(r));
+      scriptWorks[i]->push(r.copy());
     }
   }
 
   void sendOne(Req& r) {
+    ScriptWorkThread *w = findIdleThreads();
+    w->push(std::move(r));
+  }
+
+  ScriptWorkThread* findIdleThreads() {
     ScriptWorkThread *w = scriptWorks[0];
     float ut = w->utime();
 
@@ -266,8 +294,7 @@ public:
         ut = w->utime();
       }
     }
-
-    w->push(std::move(r));
+    return w;
   }
 };
 
@@ -463,11 +490,17 @@ void destruction() {
 
 void load_script(string& filename, bool everyThread) {
   class Flat : public ScriptWorkThread::Action {
+  public:
+    Flat() = default;
+    Flat(Flat* f) : ScriptWorkThread::Action(f) {}
     virtual bool init() {
       return sfn.$init();
     }
     virtual bool loop(double sec) {
       return sfn.$loop(sec);
+    }
+    virtual Action* copy() {
+      return new Flat(this);
     }
   };
 
