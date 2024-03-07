@@ -98,6 +98,8 @@ namespace cfeg {
       frame->wait();
       sync.nextFrame();
     }
+
+    sync.quit();
   }
 
 

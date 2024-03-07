@@ -58,13 +58,19 @@ namespace cfeg {
 
 
   FrameSync::Flag FrameSync::wait(FrameSync::Flag w) {
-    i.wait(w);
+    if (i) i.wait(w);
     return i;
   }
 
 
   void FrameSync::nextFrame() {
     i++;
+    i.notify_all();
+  }
+
+
+  void FrameSync::quit() {
+    i = 0;
     i.notify_all();
   }
 

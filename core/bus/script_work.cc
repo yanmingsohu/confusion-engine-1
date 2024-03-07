@@ -5,7 +5,7 @@
 
 namespace cfeg::bus {
 
-  static const uint64_t script_fps = 5;
+  static const uint64_t script_fps = 60;
 
 
   ScriptWorkThread::ScriptWorkThread(int _id) 

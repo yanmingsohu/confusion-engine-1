@@ -36,6 +36,7 @@ namespace cfeg {
     FrameSync();
     void nextFrame();
     Flag wait(Flag);
+    void quit();
   };
 
 }
