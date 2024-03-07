@@ -1,5 +1,5 @@
 #include "core/config.h"
-#include "core/bus.h"
+#include "core/bus/bus.h"
 #include "core/screen.h"
 #include "core/fs.h"
 #include "core/singleton.h"

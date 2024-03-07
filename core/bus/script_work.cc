@@ -1,0 +1,247 @@
+#include "core/bus/script_work.h"
+#include "core/bus/includs.h"
+#include "core/bus/file_loader.h"
+
+namespace cfeg::bus {
+
+  static const uint64_t script_fps = 5;
+
+
+  ScriptWorkThread::ScriptWorkThread(int _id) 
+      : id(_id), frame(script_fps)
+      , t(&ScriptWorkThread::run, this) 
+      {}
+
+
+  ScriptWorkThread::~ScriptWorkThread() {
+    t.join();
+  }
+
+
+  void ScriptWorkThread::push(Req&& s) {
+    auto r = q.enqueue(std::forward<Req>(s));
+    assert(r && "cannot enqueue");
+  }
+
+
+  float ScriptWorkThread::utime() {
+    return lastUsedTime;
+  } 
+
+
+  bool ScriptWorkThread::makeWorks(ScriptWorkThread::Queue& rq, Works& wq) {
+    ScriptWorkThread::Req sr;
+    bool workChanged = false;
+    
+    while (rq.try_dequeue(sr)) {
+      WorkPtr work = sr.moveWork();
+      work->bind(ctx);
+      // 每个脚本都有 init() 
+      if (work->init()) {
+        // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
+        if (work->hasLoop()) {
+          wq.push_back(std::move(work));
+          workChanged = true;
+        }
+      }
+
+      frame.end();
+      lastUsedTime = frame.usedTime();
+      if (lastUsedTime >= frame.frameTime()) {
+        break;
+      }
+    }
+    return workChanged;
+  }
+
+
+  void ScriptWorkThread::run() {
+    asIScriptEngine& engine = singleton::getScriptEngine();
+    // 此时 ctx 引用计数为 1
+    ctx = engine.CreateContext();
+    Works works;
+    Works::iterator nowWork = works.end();
+    
+    while (running()) {
+      frame.begin();
+
+      if (makeWorks(q, works)) {
+        nowWork = works.begin();
+      }
+
+      for (;;) {
+        if (nowWork >= works.end()) {
+          nowWork = works.begin();
+          break;
+        }
+        
+        if (nowWork->get()->loop(frame.now())) {
+          nowWork++;
+        } else {
+          nowWork = works.erase(nowWork);
+          Error("Uninstall loop() script.");
+        }
+
+        frame.end();
+        lastUsedTime = frame.usedTime();
+        if (lastUsedTime >= frame.frameTime()) {
+          break;
+        }
+      } 
+
+      frame.end();
+      frame.wait();
+    }
+
+    ctx->Release();
+    asThreadCleanup();
+  }
+
+
+  ScriptWorkThread::Req::Req(std::string& fn, 
+                             std::string& md, 
+                             FixBuffer& b, 
+                             bool et, 
+                             Action* act) 
+  : file(fn), mod(md), buf(b), everyThread(et), work(act) 
+  {}
+
+
+  void ScriptWorkThread::Req::check() {
+    buf ? Debug("buf not null") : Error("buf is null");
+    work ? Debug("work not null") : Error("work is null");
+    Debug("work ptr is {}", (void*)work.get());
+  }
+
+  ScriptWorkThread::Req ScriptWorkThread::Req::copy() {
+    return Req(file, mod, buf, everyThread, work->copy());
+  }
+
+
+  ScriptWorkManager::ScriptWorkManager() 
+        : sc(script_work_count())
+        , ct(&ScriptWorkManager::runCompile, this) 
+  {
+    __debug("Script work thread count {}", sc);
+    scriptWorks = new ScriptWorkThread*[sc];
+    for (int i=0; i<sc; ++i) {
+      scriptWorks[i] = new ScriptWorkThread(i);
+    }
+  }
+
+
+  ScriptWorkManager::~ScriptWorkManager() {
+    ct.join();
+    for (int i=0; i<sc; ++i) {
+      delete scriptWorks[i];
+    }
+    delete [] scriptWorks;
+    scriptWorks = 0;
+  }
+
+
+  void ScriptWorkManager::buildModuleVar(Req& req, ModuleConfig::Ptr& mc) {
+    mc->addVar(mc->def("__file__", req.filename()));
+    mc->addVar(mc->def("__mod__", req.modName()));
+  }
+
+
+  bool ScriptWorkManager::compile(Req& req) {
+    if (!req.buffer()) {
+      Error("Cannot complie to NULL source");
+      return false;
+    }
+    ModuleConfig::Ptr mc = std::make_unique<ModuleConfig>();
+    buildModuleVar(req, mc);
+    auto r = compileScript(&req, req.funcRef(), mc);
+    if (r) {
+      Debug("Compile success `{}`", req.filename());
+    } else {
+      Error("Cannot compile script `{}`", req.filename());
+    }
+    return r;
+  }
+
+
+  int ScriptWorkManager::script_work_count() {
+    int cpu = SDL_GetCPUCount();
+    int work = cpu - cpu / 10 - (cpu % 10 > 0 ? 1: 0);
+    return work; 
+  }
+
+
+  void ScriptWorkManager::push(Req &&s) {
+    auto r = cq.enqueue(std::forward<Req>(s));
+    assert(r && "cannot enqueue");
+  }
+
+
+  void ScriptWorkManager::runCompile() {
+    while (running()) {
+      Req sr;
+      
+      while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
+        if (compile(sr)) {
+          if (sr.isEveryThread()) {
+            sendEvery(sr);
+          } else {
+            sendOne(sr);
+          }
+        }
+      }
+    }
+  }
+
+
+  void ScriptWorkManager::sendEvery(Req& r) {
+    for (int i=0; i<sc; ++i) {
+      scriptWorks[i]->push(r.copy());
+    }
+  }
+
+
+  void ScriptWorkManager::sendOne(Req& r) {
+    ScriptWorkThread *w = findIdleThreads();
+    w->push(std::move(r));
+  }
+
+
+  ScriptWorkThread* ScriptWorkManager::findIdleThreads() {
+    ScriptWorkThread *w = scriptWorks[0];
+    float ut = w->utime();
+
+    for (int i=1; i<sc; ++i) {
+      if (scriptWorks[i]->utime() < ut) {
+        w = scriptWorks[i];
+        ut = w->utime();
+      }
+    }
+    return w;
+  }
+
+    
+  void load_script(std::string& filename, bool everyThread) {
+    class Flat : public ScriptWorkThread::Action {
+    public:
+      Flat() = default;
+      Flat(Flat* f) : ScriptWorkThread::Action(f) {}
+      virtual bool init() {
+        return sfn.$init();
+      }
+      virtual bool loop(double sec) {
+        return sfn.$loop(sec);
+      }
+      virtual Action* copy() {
+        return new Flat(this);
+      }
+    };
+
+    auto fcb = [=](std::string& fn, FixBuffer buf) {
+      scriptWorks()->push(
+        ScriptWorkManager::Req(fn, fn, buf, everyThread, new Flat()));
+    };
+
+    fileLoader()->push(FileLoaderManager::Req(filename, fcb));
+  }
+  
+}

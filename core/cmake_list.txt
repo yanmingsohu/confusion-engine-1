@@ -6,7 +6,6 @@ set(coreSrc
   core/game.cc
   core/script.cc
   core/script-libcommon.cc
-  core/bus.cc
   core/resource.cc
   core/primitive_builder.cc
   core/singleton.cc
@@ -14,4 +13,10 @@ set(coreSrc
   core/gobj.cc
   core/primitive.cc
   core/log.cc
+  
+  core/bus/bus.cc
+  core/bus/file_loader.cc
+  core/bus/game_object.cc
+  core/bus/graph.cc
+  core/bus/script_work.cc
 )

@@ -4,7 +4,7 @@
 #include "core/screen.h"
 #include "core/guio.h"
 #include "core/script.h"
-#include "core/bus.h"
+#include "core/bus/bus.h"
 #include "core/resource.h"
 #include "core/singleton.h"
 #include "core/helper.h"
