@@ -6,6 +6,7 @@
 #include "core/fs.h"
 #include "core/screen.h"
 #include "core/log.h"
+#include "core/frame.h"
 
 namespace cfeg::singleton {
 
@@ -85,6 +86,12 @@ namespace cfeg::singleton {
   cfeg::Screen& getScreen() {
     assert(var && "Not initialization");
     return var->sc;
+  }
+
+
+  cfeg::FrameSync& globalSync() {
+    static FrameSync s;
+    return s;
   }
 
 }

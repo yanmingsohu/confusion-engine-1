@@ -1,6 +1,7 @@
 #include "core/bus/script_work.h"
 #include "core/bus/includs.h"
 #include "core/bus/file_loader.h"
+#include "core/frame.h"
 
 namespace cfeg::bus {
 
@@ -61,6 +62,8 @@ namespace cfeg::bus {
     ctx = engine.CreateContext();
     Works works;
     Works::iterator nowWork = works.end();
+    FrameSync& sync = cfeg::singleton::globalSync();
+    FrameSync::Flag syncFlag = 0;
     
     while (running()) {
       frame.begin();
@@ -91,6 +94,7 @@ namespace cfeg::bus {
 
       frame.end();
       frame.wait();
+      syncFlag = sync.wait(syncFlag);
     }
 
     ctx->Release();

@@ -10,6 +10,7 @@
 #include "core/helper.h"
 #include "core/primitive.h"
 #include "core/log.h"
+#include "core/frame.h"
 
 #include "yaml-cpp/yaml.h"
 #include "SDL3/SDL.h"
@@ -85,6 +86,7 @@ namespace cfeg {
     frame->end();
     Info("Initialization used {}ms", frame->usedTime());
 
+    FrameSync& sync = cfeg::singleton::globalSync();
     while (screen.run) {
       frame->begin();
       screen.oneFrame();
@@ -94,6 +96,7 @@ namespace cfeg {
       bus::doing_graph_processor(frame->frameTime() - frame->usedTime());
       frame->end();
       frame->wait();
+      sync.nextFrame();
     }
   }
 

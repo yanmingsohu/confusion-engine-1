@@ -305,53 +305,5 @@ namespace cfeg {
   int MaterialFactory::size() {
     return materials.size();
   }
-
-
-  void Frame::begin() {
-    b = SDL_GetPerformanceCounter();
-  }
-
-
-  void Frame::end() {
-    e = SDL_GetPerformanceCounter();
-  }
-
-
-  float Frame::usedTime() {
-    return ((e - b) * pffms);
-  }
-
-
-  double Frame::now() {
-    return SDL_GetPerformanceCounter() / double(pff);
-  }
-
-
-  void Frame::wait() {
-    auto w = waitTime();
-    if (w >= 0) {
-      SDL_Delay(w);
-    }
-  }
-
-
-  float Frame::waitTime() {
-    return fpsms - usedTime();
-  }
-
-
-  float Frame::frameTime() {
-    return fpsms;
-  }
-
-
-  Frame::Frame(uint64_t _f) : fps(_f), fpsms(1000.0 / _f) {
-    pff = SDL_GetPerformanceFrequency();
-    pffms = 1/ (pff / 1000.0);
-  }
-
-
-  void Frame::print() {
-    printf(" [ %5lld %5.2fms %5.2fms ] \r", fc++, usedTime(), waitTime());
-  }
+  
 }

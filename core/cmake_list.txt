@@ -2,6 +2,7 @@
 set(coreSrc 
   core/fs.cc
   core/screen.cc
+  core/frame.cc
   core/guio.cc
   core/game.cc
   core/resource.cc

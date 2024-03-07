@@ -6,6 +6,7 @@ namespace cfeg {
   class FileSystem;
   class MaterialFactory;
   class Screen;
+  class FrameSync;
 }
 
 class asIScriptEngine;
@@ -21,5 +22,6 @@ namespace cfeg::singleton {
   cfeg::MaterialFactory& getMaterialFactory();
   asIScriptEngine& getScriptEngine();
   cfeg::Screen& getScreen();
+  cfeg::FrameSync& globalSync();
 
 }

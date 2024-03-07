@@ -3,6 +3,7 @@
 #include "core/bus/bus.h"
 #include "core/script/script.h"
 #include "core/screen.h"
+#include "core/frame.h"
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include <vector>
 
