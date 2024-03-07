@@ -161,9 +161,35 @@ namespace cfeg {
   }
 
 
-  bool compileScript(SourceCode* code, Functions &f) {
+  void ModuleConfig::addVar(const char* decl) {
+    var.push_back(std::string(decl));
+  }
+
+
+  void ModuleConfig::addVar(std::string decl) {
+    var.push_back(decl);
+  }
+
+
+  ModuleConfig::Vector& ModuleConfig::varVector() {
+    return var;
+  }
+
+
+  std::string ModuleConfig::def(std::string name, std::string value) {
+    std::string d("string ");
+    d += name;
+    d += " ='";
+    d += value; //忽略了有引号的情况
+    d += "';";
+    return d;
+  }
+
+
+  bool compileScript(SourceCode* code, Functions &f, ModuleConfig::Ptr& mc) {
     asIScriptEngine& engine = singleton::getScriptEngine();
     std::string filename = code->filename();
+    std::string modname = code->modName();
 
     asIScriptModule* mod = engine.GetModule(
         filename.c_str(), asGM_CREATE_IF_NOT_EXISTS);
@@ -172,6 +198,14 @@ namespace cfeg {
         filename.c_str(), code->buffer(), code->size(), 0) < 0) {
       Error("Add `{}` Section fail.", filename);
       return false;
+    }
+
+    if (mc) {
+      const char* varname = "inner_define";
+      int line = 0;
+      for (std::string var : mc->varVector()) {
+        mod->AddScriptSection(varname, var.c_str(), var.size(), line++);
+      }
     }
 
     // Build方法会删除任何先前编译的脚本内容，

@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <functional>
+#include <vector>
 
 class asIScriptFunction;
 class asIScriptModule;
@@ -13,13 +14,28 @@ namespace cfeg {
 
   class Functions;
   class SourceCode;
+  class ModuleConfig;
   struct FunctionArg;
   struct InternalFunctions;
   
   using SetArgs = std::function<void(FunctionArg&)>;
 
-  void initScriptEngine();
-  bool compileScript(SourceCode* code, Functions &f);
+
+  class ModuleConfig {
+  public:
+    using Vector = std::vector<std::string>;
+    using Ptr = std::unique_ptr<ModuleConfig>;
+  private:
+    Vector var;
+  public:
+    ModuleConfig() = default;
+    virtual ~ModuleConfig() = default;
+    void addVar(const char* decl);
+    void addVar(std::string);
+    Vector& varVector();
+
+    std::string def(std::string name, std::string value);
+  };
 
 
   /**
@@ -32,6 +48,8 @@ namespace cfeg {
     // 转交 char* 的所有权.
     virtual char* buffer() = 0;
     virtual std::string filename() = 0;
+    // 同一个模块在多个线程中共享模块变量.
+    virtual std::string modName() = 0;
   };
 
 
@@ -55,9 +73,10 @@ namespace cfeg {
     bool $init();
     bool $loop(double sec);
 
-    friend bool compileScript(SourceCode*, Functions&);
+    friend bool compileScript(SourceCode*, Functions&, ModuleConfig::Ptr&);
   };
 
 
-
+  void initScriptEngine();
+  bool compileScript(SourceCode* code, Functions &f, ModuleConfig::Ptr& c);
 }

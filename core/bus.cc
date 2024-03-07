@@ -52,20 +52,21 @@ public:
     cfeg::Functions sfn;
   public:
     Action() = default;
+    // 用这个函数复制内部状态
     Action(Action* other) {
       sfn = other->sfn;
     }
     virtual ~Action() = default;
-    virtual bool init() = 0;
-    virtual bool loop(double sec) = 0;
-    // 构造并复制一个新对象, 别忘了 sfn
-    virtual Action* copy() = 0;
     void bind(asIScriptContext* c) {
       sfn.bind(c);
     }
     bool hasLoop() {
       return sfn.hasLoop();
     }
+    virtual bool init() = 0;
+    virtual bool loop(double sec) = 0;
+    // 构造并复制一个新对象, 别忘了 sfn
+    virtual Action* copy() = 0;
   };
 
   using WorkPtr = std::unique_ptr<Action>;
@@ -83,18 +84,12 @@ public:
       : file(fn), buf(b), everyThread(et), work(act) {}
 
     uint32_t size() { return buf.size(); }
-    char* buffer() { return buf.release(); }
+    char* buffer() { return buf.get(); }
     string filename() { return file; }
     bool isEveryThread() { return everyThread; }
     WorkPtr&& moveWork() { return std::move(work); }
-
-    bool compile() {
-      if (!buf) {
-        Error("Cannot complie to NULL source");
-        return false;
-      }
-      return compileScript(this, work->sfn);
-    }
+    string modName() { return file; }
+    cfeg::Functions& funcRef() { return work->sfn; }
 
     // 这里不能返回引用, 否则会生成一个临时 Req 并导致 work 指针被释放
     // 而返回的 work 仍然指向这个被释放的指针.
@@ -103,9 +98,9 @@ public:
     }
 
     void check() {
-      buf ? Info("buf not null") : Error("buf is null");
-      work ? Info("work not null") : Error("work is null");
-      Info("work ptr is {}", (void*)work.get());
+      buf ? Debug("buf not null") : Error("buf is null");
+      work ? Debug("work not null") : Error("work is null");
+      Debug("work ptr is {}", (void*)work.get());
     }
   };
 
@@ -223,6 +218,21 @@ private:
   std::thread ct;
   Queue cq;
 
+  void buildModuleVar(Req& req, ModuleConfig::Ptr& mc) {
+    mc->addVar(mc->def("__file__", req.filename()));
+    mc->addVar(mc->def("__mod__", req.modName()));
+  }
+
+  bool compile(Req& req) {
+    if (!req.buffer()) {
+      Error("Cannot complie to NULL source");
+      return false;
+    }
+    ModuleConfig::Ptr mc = std::make_unique<ModuleConfig>();
+    buildModuleVar(req, mc);
+    return compileScript(&req, req.funcRef(), mc);
+  }
+
 public:
   ScriptWorkManager() 
       : sc(script_work_count())
@@ -259,7 +269,7 @@ public:
       Req sr;
       
       while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
-        if (sr.compile()) {
+        if (compile(sr)) {
           Debug("Compile success `{}`", sr.filename());
           if (sr.isEveryThread()) {
             sendEvery(sr);
@@ -401,6 +411,7 @@ public:
     GOH gameObj;
   public:
     Work() {}
+    Work(Work* w) : ScriptWorkThread::Action(w) {}
   };
 
 private:
