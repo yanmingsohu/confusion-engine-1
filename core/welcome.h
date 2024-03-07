@@ -11,8 +11,8 @@
      \/___/ \/___/ \/_/\/_/\/_/  \/___/ \/___/  \/_/\/___/ \/_/\/_/   
 
   Game Engine
-  [ filament assimp bullet3 daScript eventpp imgui librg openvdb  ]
-  [ physfs rapidjson SDL spdlog sqlite zlib                       ]
+  [ filament assimp bullet3 eventpp imgui librg openvdb           ]
+  [ physfs rapidjson SDL spdlog sqlite zlib angelScript           ]
   [ https://github.com/yanmingsohu                                ]
 =====================================================================
 

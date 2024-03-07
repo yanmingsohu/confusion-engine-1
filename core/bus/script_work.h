@@ -1,7 +1,7 @@
 #pragma once
 #include "core/config.h"
 #include "core/bus/bus.h"
-#include "core/script.h"
+#include "core/script/script.h"
 #include "core/screen.h"
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include <vector>

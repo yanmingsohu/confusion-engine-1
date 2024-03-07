@@ -4,8 +4,6 @@ set(coreSrc
   core/screen.cc
   core/guio.cc
   core/game.cc
-  core/script.cc
-  core/script-libcommon.cc
   core/resource.cc
   core/primitive_builder.cc
   core/singleton.cc
@@ -19,4 +17,11 @@ set(coreSrc
   core/bus/game_object.cc
   core/bus/graph.cc
   core/bus/script_work.cc
+
+  core/script/script.cc
+  core/script/game_object.cc
+  core/script/misc.cc
+  core/script/screen.cc
+  core/script/script-libcommon.cc
+  core/script/vec.cc
 )

@@ -4,7 +4,7 @@
 #include "core/config.h"
 #include "core/fs.h"
 #include "core/singleton.h"
-#include "core/script.h"
+#include "core/script/script.h"
 #include "core/screen.h"
 #include "core/log.h"
 #include "core/gobj.h"

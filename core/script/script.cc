@@ -1,4 +1,4 @@
-#include "core/script.h"
+#include "core/script/script.h"
 #include "core/singleton.h"
 #include "core/log.h"
 #include "angelscript.h"
