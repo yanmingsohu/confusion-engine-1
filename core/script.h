@@ -57,10 +57,11 @@ namespace cfeg {
   private:
     std::shared_ptr<InternalFunctions> f;
     std::string filename;
+    std::string modname;
     asIScriptContext* ctx = 0;
 
     bool call(asIScriptFunction* f, SetArgs args = 0);
-    void update(asIScriptModule* mod, std::string &file);
+    void update(asIScriptModule* mod, std::string &file, std::string &modname);
 
   public:
     Functions();

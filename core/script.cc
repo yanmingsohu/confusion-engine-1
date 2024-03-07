@@ -155,9 +155,10 @@ namespace cfeg {
   }
 
 
-  void Functions::update(asIScriptModule* _mod, std::string &file) {
+  void Functions::update(asIScriptModule* _mod, std::string &file, std::string &mod) {
     f.reset(new InternalFunctions(_mod));
     filename = file;
+    modname = mod;
   }
 
 
@@ -215,7 +216,7 @@ namespace cfeg {
       return false;
     }
 
-    f.update(mod, filename);
+    f.update(mod, filename, modname);
     return true;
   }
 

@@ -74,27 +74,28 @@ public:
   class Req : public cfeg::SourceCode {
   private:
     string file;
+    string mod;
     FixBuffer buf;
     WorkPtr work;
     bool everyThread;
 
   public:
     Req() = default;
-    Req(string& fn, FixBuffer& b, bool et, Action* act) 
-      : file(fn), buf(b), everyThread(et), work(act) {}
+    Req(string& fn, string& md, FixBuffer& b, bool et, Action* act) 
+      : file(fn), mod(md), buf(b), everyThread(et), work(act) {}
 
     uint32_t size() { return buf.size(); }
     char* buffer() { return buf.get(); }
     string filename() { return file; }
     bool isEveryThread() { return everyThread; }
     WorkPtr&& moveWork() { return std::move(work); }
-    string modName() { return file; }
+    string modName() { return mod; }
     cfeg::Functions& funcRef() { return work->sfn; }
 
     // 这里不能返回引用, 否则会生成一个临时 Req 并导致 work 指针被释放
     // 而返回的 work 仍然指向这个被释放的指针.
     Req copy() {
-      return Req(file, buf, everyThread, work->copy());
+      return Req(file, mod, buf, everyThread, work->copy());
     }
 
     void check() {
@@ -230,7 +231,13 @@ private:
     }
     ModuleConfig::Ptr mc = std::make_unique<ModuleConfig>();
     buildModuleVar(req, mc);
-    return compileScript(&req, req.funcRef(), mc);
+    auto r = compileScript(&req, req.funcRef(), mc);
+    if (r) {
+      Debug("Compile success `{}`", req.filename());
+    } else {
+      Error("Cannot compile script `{}`", req.filename());
+    }
+    return r;
   }
 
 public:
@@ -270,14 +277,11 @@ public:
       
       while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
         if (compile(sr)) {
-          Debug("Compile success `{}`", sr.filename());
           if (sr.isEveryThread()) {
             sendEvery(sr);
           } else {
             sendOne(sr);
           }
-        } else {
-          Error("Cannot compile script `{}`", sr.filename());
         }
       }
     }
@@ -516,7 +520,7 @@ void load_script(string& filename, bool everyThread) {
   };
 
   auto fcb = [=](string& fn, FixBuffer buf) {
-    scriptWorks->push(ScriptWorkManager::Req(fn, buf, everyThread, new Flat()));
+    scriptWorks->push(ScriptWorkManager::Req(fn, fn, buf, everyThread, new Flat()));
   };
 
   fileLoader->push(FileLoaderManager::Req(filename, fcb));
