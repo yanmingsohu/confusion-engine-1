@@ -229,13 +229,13 @@ namespace cfeg::bus {
     public:
       Flat() = default;
       Flat(Flat* f) : ScriptWorkThread::Action(f) {}
-      virtual bool init() {
+      virtual bool init() override {
         return sfn.$init();
       }
-      virtual bool loop(double sec) {
+      virtual bool loop(double sec) override {
         return sfn.$loop(sec);
       }
-      virtual Action* copy() {
+      virtual Action* copy() override {
         return new Flat(this);
       }
     };

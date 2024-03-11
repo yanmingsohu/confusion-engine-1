@@ -31,6 +31,7 @@ namespace cfeg::bus {
       bool hasLoop() {
         return sfn.hasLoop();
       }
+
       virtual bool init() = 0;
       virtual bool loop(double sec) = 0;
       // 构造并复制一个新对象, 别忘了 sfn
@@ -51,12 +52,13 @@ namespace cfeg::bus {
       Req() = default;
       Req(std::string& fn, std::string& md, FixBuffer& b, bool et, Action* act);
 
-      uint32_t size() { return buf.size(); }
-      char* buffer() { return buf.get(); }
-      std::string filename() { return file; }
+      uint32_t size() override { return buf.size(); }
+      char* buffer() override { return buf.get(); }
+      std::string filename() override { return file; }
+      std::string modName() override { return mod; }
+
       bool isEveryThread() { return everyThread; }
       WorkPtr&& moveWork() { return std::move(work); }
-      std::string modName() { return mod; }
       cfeg::Functions& funcRef() { return work->sfn; }
 
       // 这里不能返回引用, 否则会生成一个临时 Req 并导致 work 指针被释放

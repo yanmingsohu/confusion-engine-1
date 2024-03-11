@@ -41,3 +41,5 @@ add `add_compile_options("/MT$<$<CONFIG:Debug>:d>")` to `physfs` projects.
 * [C api] https://github.com/albertodemichelis/squirrel
 * [没特点] https://github.com/luau-lang/luau
 * [复杂] https://github.com/OGRECave/ogre-next
+* [LOD] github.com/JFlynnXYZ/LODGenerator
+* [LOG] 
