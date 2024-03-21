@@ -5,11 +5,14 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include "core/log.h"
 #include "angelscript.h"
 #include "scriptstdstring/scriptstdstring.h"
 #include "spdlog/spdlog.h"
 #include "physfs.h"
 #include "core/fs.h"
+#include "core/script/script.h"
+#include "core/script/ref.h"
 
 using namespace std;
 using namespace cfeg;
@@ -53,7 +56,7 @@ void __log(string &msg) {
 }
 
 
-int main() {
+int hello() {
   FileSystem fs;
 
   if (!fs.mount("./test")) {
@@ -83,35 +86,37 @@ int main() {
       "void log(const string &in)", asFunctionPtr(__log), asCALL_CDECL); 
   assert( r >= 0 );
 
-  asIScriptFunction* func = 0;
-  asIScriptModule* mod = engine->GetModule("test", asGM_CREATE_IF_NOT_EXISTS);
-
-  r = mod->AddScriptSection(filename.c_str(), buf.get(), buf.size(), 0);
-  assert( r == 0 );
-
-  r = mod->Build();
-  assert( r >= 0 );
-
-  printf("Function count %d \n", mod->GetFunctionCount());
-
-  func = mod->GetFunctionByName("main");
-  assert(func);
-
-  asIScriptContext* ctx = engine->CreateContext();
-  ctx->Prepare(func);
-  r = ctx->Execute();
-  if( r != asEXECUTION_FINISHED )
   {
-    if( r == asEXECUTION_EXCEPTION )
+    asIScriptModule* mod = engine->GetModule("test", asGM_CREATE_IF_NOT_EXISTS);
+
+    r = mod->AddScriptSection(filename.c_str(), buf.get(), buf.size(), 0);
+    assert( r == 0 );
+
+    r = mod->Build();
+    assert( r >= 0 );
+
+    Info("Function count {}", mod->GetFunctionCount());
+
+    SoRef<asIScriptFunction> func(mod->GetFunctionByName("main"));
+
+    SoRef<asIScriptContext> ctx = engine->CreateContext();
+    ctx->Prepare(func.get());
+    r = ctx->Execute();
+    if( r != asEXECUTION_FINISHED )
     {
-      spdlog::error("An exception {}\n", ctx->GetExceptionString());
+      if( r == asEXECUTION_EXCEPTION )
+      {
+        spdlog::error("An exception {}\n", ctx->GetExceptionString());
+      }
     }
   }
-
-  func->Release();
-  ctx->Release();
+  
   engine->ShutDownAndRelease();
+}
 
+
+int main() {
+  int r = hello();
   printf("\n  bye.\n");
   return r;
 }

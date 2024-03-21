@@ -76,7 +76,7 @@ namespace cfeg {
 
     friend bool compileScript(SourceCode*, Functions&, ModuleConfig::Ptr&);
   };
-
+ 
 
   void initScriptEngine();
   bool compileScript(SourceCode* code, Functions &f, ModuleConfig::Ptr& c);
