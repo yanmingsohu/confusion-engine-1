@@ -87,7 +87,7 @@ int hello() {
   assert( r >= 0 );
 
   {
-    asIScriptModule* mod = engine->GetModule("test", asGM_CREATE_IF_NOT_EXISTS);
+    SoRef<asIScriptModule> mod = engine->GetModule("test", asGM_CREATE_IF_NOT_EXISTS);
 
     r = mod->AddScriptSection(filename.c_str(), buf.get(), buf.size(), 0);
     assert( r == 0 );
@@ -110,7 +110,7 @@ int hello() {
       }
     }
   }
-  
+
   engine->ShutDownAndRelease();
 }
 

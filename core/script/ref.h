@@ -15,6 +15,38 @@ namespace cfeg {
   };
 
 
+  template<class So> class SoRefAddRef {
+  public:
+    inline void operator()(So* p) {
+      p->AddRef();
+    }
+  };
+
+
+  template<class So> class SoRefRelease {
+  public:
+    inline void operator()(So* p) {
+      p->Release();
+    }
+  };
+
+
+  template<> class SoRefAddRef<asIScriptModule> {
+  public:
+    inline void operator()(asIScriptModule* p) {}
+  };
+  template<> class SoRefRelease<asIScriptModule> {
+  public:
+    inline void operator()(asIScriptModule* p) {
+      p->Discard();
+    }
+  };
+  template<> class SoRefConstructor<asIScriptModule> {
+  public:
+    inline void operator()(asIScriptModule* p) {}
+  };
+
+
   // From engine->CreateContext();
   template<> class SoRefConstructor<asIScriptContext> {
   public:
@@ -36,7 +68,8 @@ namespace cfeg {
       reset();
     }
     SoRef(SoRef& o) : p(o.p) {
-      p->AddRef();
+      // p->AddRef();
+      SoRefAddRef<So>()(p);
     }
     SoRef(SoRef&& o) : p(o.p) {
     }
@@ -44,7 +77,7 @@ namespace cfeg {
       if (o.p != p) {
         reset();
         p = o.p;
-        p->AddRef();
+        SoRefAddRef<So>()(p);
       }
       return *this;
     }
@@ -54,7 +87,8 @@ namespace cfeg {
     }
     inline void reset() {
       if (p) {
-        p->Release();
+        // p->Release();
+        SoRefRelease<So>()(p);
         p = 0;
       }
     }
