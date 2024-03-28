@@ -2,158 +2,125 @@ cmake_minimum_required(VERSION 3.15.0)
 
 project (confusion-engine)
 
-# add_compile_options("/MT")
-# add_compile_options("/LTCG")
+
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") 
 set(bdp _build)
-link_directories(${bdp}/$<IF:$<CONFIG:Debug>,libs_dbg,libs_rel>)
+set(CMAKE_CXX_STANDARD 20)
 include_directories(.)
-add_compile_options("/std:c++20")
 # add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
+add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
+add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 message(STATUS "build dir: ${bdp}")
-set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} /utf-8")
+find_package(OpenGL REQUIRED)
 
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    string( REPLACE "-DNDEBUG" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO 
-        "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
-else()
-    string( REPLACE "/DNDEBUG" "" CMAKE_CXX_FLAGS_RELWITHDEBINFO 
-        "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
-endif()
+
+# Core
+include(core/CMakeLists.txt)
+add_library(coreLib OBJECT ${coreSrc})
+set(allLib
+    coreLib
+    imguiLib
+    asAddonLib
+    OpenGL::GL)
+
+# Main Executable
+add_executable(confusion-engine core/main.cc)
+target_link_libraries(confusion-engine PRIVATE ${allLib})
+
+# Tests
+include(test/CMakeLists.txt)
 
 
 # Angel Script
+add_subdirectory(angelscript/sdk/angelscript/projects/cmake)
+target_link_libraries(coreLib PUBLIC ${ANGELSCRIPT_LIBRARY_NAME})
+
 set(asAddon angelscript/sdk/add_on)
-include_directories(
-    angelscript/sdk/angelscript/include
-    ${asAddon})
-link_libraries(angelscript64)
 set(asAddonSrc
-    ${asAddon}/scriptstdstring/scriptstdstring.cpp)
+    ${asAddon}/scriptstdstring/scriptstdstring.cpp
+    )
 add_library(asAddonLib OBJECT ${asAddonSrc})
+target_link_libraries(asAddonLib PRIVATE ${ANGELSCRIPT_LIBRARY_NAME})
+target_include_directories(asAddonLib PUBLIC ${asAddon})
+target_link_libraries(coreLib PUBLIC asAddonLib)
 
 
 # Physfs
-# set(PHYSFS_BUILD_STATIC ON)
-# set(PHYSFS_BUILD_SHARED OFF)
-# add_subdirectory(physfs)
-include_directories(physfs/src)
-link_libraries(physfs-static)
+set(PHYSFS_BUILD_STATIC ON)
+set(PHYSFS_BUILD_SHARED OFF)
+set(PHYSFS_BUILD_TEST OFF)
+add_subdirectory(physfs)
+target_link_libraries(coreLib PUBLIC PhysFS::PhysFS-static)
 
+
+# eventtpp - C++ library for event dispatcher and callback list
+add_subdirectory(eventpp)
+target_link_libraries(coreLib PUBLIC eventpp::eventpp)
+
+
+# Yaml-cpp - A YAML parser and emitter in C++
+set(YAML_BUILD_SHARED_LIBS OFF)
+add_subdirectory(yaml-cpp)
+target_link_libraries(coreLib PUBLIC yaml-cpp::yaml-cpp)
 
 
 # Spdlog
-# set(SPDLOG_BUILD_SHARED OFF)
-# add_subdirectory(spdlog)
-include_directories(spdlog/include)
-link_libraries(spdlog$<$<CONFIG:Debug>:d>)
+set(SPDLOG_BUILD_SHARED OFF)
+add_subdirectory(spdlog)
+target_link_libraries(coreLib PUBLIC spdlog::spdlog)
 
 
-# daScript
+# imgui
+set(imguiDir imgui)
+set(imguiSrc 
+    ${imguiDir}/imgui.cpp 
+    ${imguiDir}/imgui_draw.cpp 
+    ${imguiDir}/imgui_tables.cpp
+    ${imguiDir}/imgui_widgets.cpp)
+add_library(imguiLib OBJECT ${imguiSrc})
+target_include_directories(imguiLib PUBLIC ${imguiDir})
+target_link_libraries(coreLib PUBLIC imguiLib)
+
+
+# SDL
+set(SDL_STATIC ON)
+set(SDL_SHARED OFF)
+set(SDL_TEST_LIBRARY OFF)
+add_subdirectory(SDL)
+target_link_libraries(coreLib PUBLIC SDL3::SDL3-static)
+
+
+# bullet3
+set(BUILD_UNIT_TESTS OFF)
+set(BULLET_LIBRARIES)
+add_subdirectory(bullet3)
+target_link_libraries(coreLib PUBLIC ${BULLET_LIBRARIES})
+
+
+
+# filament - a real-time physically based rendering engine for ...
+file(GLOB_RECURSE filamentLib "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
+target_include_directories(coreLib PUBLIC 
+    "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
+target_link_libraries(coreLib PUBLIC ${filamentLib})
+
+
+# daScript [not used]
 # include_directories(daScript/include)
 # link_libraries(libDaScript)
 
 
-# zlib
-include_directories(zlib)
-link_libraries(zlibstatic$<$<CONFIG:Debug>:d>) 
-
-
-# SDL
-include_directories(SDL/include)
-link_libraries(SDL3-static
-    opengl32
-    dxgi
-    dxguid
-    d3d11
-    winmm
-    version
-    cfgmgr32)
-
-
-# filament - a real-time physically based rendering engine for ...
-include_directories(filament/filament/include
-    filament/filament/backend/include
-    filament/libs/utils/include
-    filament/libs/math/include
-    filament/libs/camutils/include
-    filament/libs/filamentapp/include
-    filament/libs/iblprefilter/include
-    filament/libs/filabridge/include)
-link_libraries(filament/filament 
-    filament/backend 
-    filament/utils
-    filament/math
-    filament/bluegl
-    filament/ibl
-    filament/filamat
-    filament/filabridge
-    filament/filaflat
-    filament/bluevk
-    filament/smol-v)
-if (CMAKE_BUILD_TYPE STREQUAL "Debug")
-    link_libraries(filament/matdbg 
-        filament/matdbg_resources
-        filament/glslangd
-        filament/spirv-cross-core
-        filament/spirv-cross-glsl
-        filament/spirv-cross-msl
-        filament/SPIRV-Tools)
-endif()
-# Just enabled filament samples.
-# add_library(filamentRs OBJECT
-#     ${bdp}/filament/samples/generated/resources/resources.c
-#     ${bdp}/filament/libs/filamentapp/generated/resources/filamentapp.c)
-
-
-# imgui
-include_directories(imgui)
-set(imguiSrc 
-    imgui/imgui.cpp 
-    imgui/imgui_draw.cpp 
-    imgui/imgui_tables.cpp
-    imgui/imgui_widgets.cpp)
-add_library(imguiLib OBJECT ${imguiSrc})
-
-
-# bullet3
-include_directories(bullet3/src)
-link_libraries(bullet3/BulletRobotics$<$<CONFIG:Debug>:_Debug>
-    bullet3/Bullet3Collision$<$<CONFIG:Debug>:_Debug>
-    bullet3/Bullet3Common$<$<CONFIG:Debug>:_Debug>
-    bullet3/Bullet3Collision$<$<CONFIG:Debug>:_Debug>
-    bullet3/Bullet3Dynamics$<$<CONFIG:Debug>:_Debug>
-    bullet3/Bullet3Geometry$<$<CONFIG:Debug>:_Debug>
-    bullet3/Bullet3OpenCL_clew$<$<CONFIG:Debug>:_Debug>)
-
-
-# Yaml-cpp - A YAML parser and emitter in C++
-include_directories(yaml-cpp/include)
-link_libraries(yaml-cpp$<$<CONFIG:Debug>:d>)
-
-
 # assimp - Loads 40+ 3D-file-formats into one unified and clean data structure.
-include_directories(assimp/include)
-include_directories(${bdp}/assimp/include)
-link_libraries(assimp-vc143-mt$<$<CONFIG:Debug>:d>)
+set(BUILD_SHARED_LIBS OFF)
+set(ASSIMP_INSTALL OFF)
+set(ASSIMP_WARNINGS_AS_ERRORS OFF)
+set(USE_STATIC_CRT ON)
+add_subdirectory(assimp)
+target_link_libraries(coreLib PUBLIC assimp::assimp)
 
 
-# eventtpp - C++ library for event dispatcher and callback list
-include_directories(eventpp/include)
-
-
-# Core
-include(core/cmake_list.txt)
-add_library(coreLib OBJECT ${coreSrc} 
-    $<TARGET_OBJECTS:imguiLib>)
-set(allLib
-    $<TARGET_OBJECTS:coreLib>
-    $<TARGET_OBJECTS:imguiLib>
-    $<TARGET_OBJECTS:asAddonLib>)
-
-
-# Main Executable
-add_executable(confusion-engine core/main.cc ${allLib})
-
-# Tests
-include(test/cmake_list.txt)
+# zlib [not used]
+# set(ZLIB_BUILD_EXAMPLES OFF)
+# set(SKIP_INSTALL_ALL ON)
+# add_subdirectory(zlib)
+# target_link_libraries(coreLib PUBLIC zlibstatic)

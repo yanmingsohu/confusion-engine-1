@@ -1,5 +1,6 @@
 #include "core/log.h"
 #include <memory>
+#include "spdlog/pattern_formatter.h"
 
 namespace cfeg {
 

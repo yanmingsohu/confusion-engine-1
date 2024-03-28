@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-#define YAML_CPP_STATIC_DEFINE 
+// #define YAML_CPP_STATIC_DEFINE 
 // 关闭 DAS 智能指针的查错代码
 //TODO: 启用查错
 #define DAS_SMART_PTR_MAGIC 0
