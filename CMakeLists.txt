@@ -120,8 +120,13 @@ target_link_libraries(coreLib PUBLIC ${filamentLib})
 
 
 # daScript [not used]
-# include_directories(daScript/include)
-# link_libraries(libDaScript)
+# DAS_GLFW_DISABLED=ON DAS_STDDLG_DISABLED=ON 
+# DAS_STBIMAGE_DISABLED=ON DAS_STBTRUETYPE_DISABLED=ON 
+# DAS_SFML_DISABLED=ON DAS_PUGIXML_DISABLED=ON 
+# DAS_TOOLS_DISABLED=ON DAS_TUTORIAL_DISABLED=ON 
+# DAS_AOT_EXAMPLES_DISABLED=ON
+# add_subdirectory(daScript)
+# target_include_directories(coreLib PUBLIC libDaScript) 
 
 
 # zlib [not used]

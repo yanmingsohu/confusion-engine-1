@@ -20,7 +20,7 @@ else
 	message := "OS = $(OS)"
 	CMOPT :=
 	exefile := confusion-engine
-	objfile := .obj
+	objfile := .o
 endif
 
 ifeq (${debug},1) 
