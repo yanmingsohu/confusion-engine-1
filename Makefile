@@ -12,7 +12,13 @@ ifeq ($(OS),Windows_NT)
 	MSVCR_DBG := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDebug
 	MSVCR_REL := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 else
-	CMOPT :=
+	UNAME_S := $(shell uname -s)
+	ifeq ($(UNAME_S),Darwin)
+        	CMOPT := -G "Ninja"
+	else
+		CMOPT :=
+    	endif
+	
 	exefile := confusion-engine
 	objfile := .o
 endif
@@ -32,7 +38,7 @@ LIBS=$(build)/libs
 .DEFAULT_GOAL := all
 
 init:
-	@echo "OS = $(OS)"
+	@echo "OS = $(OS), $(UNAME_S)"
 
 
 $(build)/filament.$(TC): $(build)/filament.tmp/CMakeCache.txt allwaydo
@@ -45,7 +51,7 @@ $(build)/filament.tmp/CMakeCache.txt: filament allwaydo
     -DFILAMENT_SKIP_SDL2=ON 
 	cmake --build $(build)/filament.tmp --config $(TC) --parallel
 
-deps: $(build)/filament.$(TC)
+deps: init $(build)/filament.$(TC)
 
  
 $(build)/CMakeCache.txt: CMakeLists.txt
