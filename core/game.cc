@@ -17,6 +17,8 @@
 #include "assimp/scene.h"
 #include "filament/Scene.h"
 
+#include "btBulletCollisionCommon.h" 
+
 #ifdef _WIN32
 #include "windows.h"
 #endif

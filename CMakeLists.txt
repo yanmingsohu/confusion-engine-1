@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.15.0)
 project (confusion-engine)
 
 
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") 
+# set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") 
 set(bdp _build)
 set(CMAKE_CXX_STANDARD 20)
 include_directories(.)
@@ -16,7 +16,7 @@ find_package(OpenGL REQUIRED)
 
 # Core
 include(core/CMakeLists.txt)
-add_library(coreLib OBJECT ${coreSrc})
+add_library(coreLib OBJECT ${coreSrc}) 
 set(allLib
     coreLib
     imguiLib
@@ -60,12 +60,19 @@ target_link_libraries(coreLib PUBLIC eventpp::eventpp)
 
 # Yaml-cpp - A YAML parser and emitter in C++
 set(YAML_BUILD_SHARED_LIBS OFF)
+set(YAML_CPP_BUILD_TOOLS OFF)
+set(YAML_CPP_BUILD_CONTRIB OFF)
+set(YAML_CPP_INSTALL OFF)
 add_subdirectory(yaml-cpp)
 target_link_libraries(coreLib PUBLIC yaml-cpp::yaml-cpp)
 
 
 # Spdlog
 set(SPDLOG_BUILD_SHARED OFF)
+set(SPDLOG_BUILD_EXAMPLE OFF)
+set(SPDLOG_BUILD_TESTS OFF)
+set(SPDLOG_BUILD_BENCH OFF)
+set(SPDLOG_INSTALL OFF)
 add_subdirectory(spdlog)
 target_link_libraries(coreLib PUBLIC spdlog::spdlog)
 
@@ -92,14 +99,21 @@ target_link_libraries(coreLib PUBLIC SDL3::SDL3-static)
 
 # bullet3
 set(BUILD_UNIT_TESTS OFF)
-set(BULLET_LIBRARIES)
+set(BUILD_OPENGL3_DEMOS OFF)
+set(BUILD_CPU_DEMOS OFF)
+set(USE_GRAPHICAL_BENCHMARK OFF)
+set(BUILD_BULLET2_DEMOS OFF)
 add_subdirectory(bullet3)
-target_link_libraries(coreLib PUBLIC ${BULLET_LIBRARIES})
-
+set(BULLET_LIBRARIES # copy from bullet3/CMakeLists.txt
+    LinearMath Bullet3Common BulletInverseDynamics 
+    BulletCollision BulletDynamics BulletSoftBody)
+target_link_libraries(coreLib PUBLIC ${BULLET_LIBRARIES}) 
+target_include_directories(coreLib PUBLIC bullet3/src) 
 
 
 # filament - a real-time physically based rendering engine for ...
-file(GLOB_RECURSE filamentLib "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
+file(GLOB_RECURSE filamentLib 
+    "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
 target_include_directories(coreLib PUBLIC 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
 target_link_libraries(coreLib PUBLIC ${filamentLib})
@@ -110,6 +124,13 @@ target_link_libraries(coreLib PUBLIC ${filamentLib})
 # link_libraries(libDaScript)
 
 
+# zlib [not used]
+# set(ZLIB_BUILD_EXAMPLES OFF)
+# set(SKIP_INSTALL_ALL ON)
+# add_subdirectory(zlib)
+# target_link_libraries(coreLib PUBLIC zlibstatic)
+
+
 # assimp - Loads 40+ 3D-file-formats into one unified and clean data structure.
 set(BUILD_SHARED_LIBS OFF)
 set(ASSIMP_INSTALL OFF)
@@ -118,9 +139,3 @@ set(USE_STATIC_CRT ON)
 add_subdirectory(assimp)
 target_link_libraries(coreLib PUBLIC assimp::assimp)
 
-
-# zlib [not used]
-# set(ZLIB_BUILD_EXAMPLES OFF)
-# set(SKIP_INSTALL_ALL ON)
-# add_subdirectory(zlib)
-# target_link_libraries(coreLib PUBLIC zlibstatic)

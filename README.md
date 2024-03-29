@@ -8,7 +8,10 @@
 
 `git submodule init`
 `git submodule update`
-`build`
+`make deps` or `make deps "debug=0"`
+options: `make cleanObj`
+`make` or `make "debug=0"`
+clen: `make clean`
 
 ~~ add `add_compile_options("/MT$<$<CONFIG:Debug>:d>")` to `physfs` projects. ~~
 
