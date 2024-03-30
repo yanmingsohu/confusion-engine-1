@@ -36,7 +36,6 @@ namespace cfeg {
   
   void script_vec_types();
   void script_game_object();
-  void script_gameobj_interface();
   void script_screen();
   void script_misc_functions();
 
@@ -47,9 +46,8 @@ namespace cfeg {
     RegisterStdString(&engine);
 
     script_vec_types();
-    script_game_object();
-    script_gameobj_interface();
     script_screen();
+    script_game_object();
     script_misc_functions();
   }
 

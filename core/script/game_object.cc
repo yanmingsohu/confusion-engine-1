@@ -10,19 +10,43 @@ namespace cfeg {
    * t1.name = "camera";
    * t1.primitive = "object/camera.obj";
    * t1.script = "object/camera.as";
+   * t1.logic = "CZombie";
    * put_object_meta(t1);
-   * uint id = make_game_object("camera");
    */
-  void script_game_object() {
+  static void object_meta_inf() {
     using GOM = bus::GameObjectMeta;
     ClassInfo<GOM> game_object_meta("GameObjectMeta");
     game_object_meta.objValue();
     game_object_meta.prop("string name", asOFFSET(GOM, name));
     game_object_meta.prop("string script", asOFFSET(GOM, script));
     game_object_meta.prop("string primitive", asOFFSET(GOM, primitive));
+    game_object_meta.prop("string logic", asOFFSET(GOM, logic));
     
     glb_func("void put_object_meta(GameObjectMeta &in)", bus::put_object_meta);
+  }
+
+
+  /**
+   * uint id = make_game_object("camera");
+   */
+  static void func_inf() {
     glb_func("uint make_game_object(string &in)", bus::make_game_object);
+  }
+
+
+  /**
+   * GameObject@ a;
+   * a.show();
+   */
+  static void game_obj_inf() {
+    using O = GameObject;
+    ClassInfo<O> gobj("GameObject");
+    gobj.objGlobalRef();
+    gobj.method("void show()", asMETHOD(O, show));
+    gobj.method("void hide()", asMETHOD(O, hide));
+    gobj.method("void rotation(double, Vec3d &in)", asMETHOD(O, rotation));
+    gobj.method("void translation(Vec3d &in)", asMETHOD(O, translation));
+    gobj.method("void scaling(Vec3d &in)", asMETHOD(O, scaling));
   }
 
 
@@ -31,10 +55,17 @@ namespace cfeg {
    *   void onFrame(double sec) {...}
    * }
    */
-  void script_gameobj_interface() {
+  static void game_logic_interface() {
     InterfaceInfo gl("IGameLogic");
     gl.method("void onFrame(double)");
-    gl.method("string primitiveFile()");
+  }
+
+
+  void script_game_object() {
+    object_meta_inf();
+    game_logic_interface();
+    game_obj_inf();
+    func_inf();
   }
 
 }

@@ -35,6 +35,11 @@ namespace cfeg {
       engine.RegisterObjectType(name, 0, asOBJ_REF | asOBJ_NOCOUNT);
     }
 
+    void objRef() {
+      engine.RegisterObjectType(name, 0, asOBJ_REF);
+      genCounter();
+    }
+
     void objValue(uint64_t o = BEV_CONSTRUCT|BEV_DESTRUCT|ASSIGN_CONSTRUCT) {
       engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE);
       if (o & BEV_CONSTRUCT) {

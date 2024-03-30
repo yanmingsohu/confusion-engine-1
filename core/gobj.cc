@@ -53,19 +53,19 @@ namespace cfeg {
   }
 
 
-  void GameObject::rotation(RealNum radian, Vec3arg vec) {
+  void GameObject::rotation(RealNum radian, Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::rotation(radian, reinterpret_cast<RealVec3&>(vec));
   }
 
 
-  void GameObject::translation(Vec3arg vec) {
+  void GameObject::translation(Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::translation(reinterpret_cast<RealVec3&>(vec));
   }
   
   
-  void GameObject::scaling(Vec3arg vec) {
+  void GameObject::scaling(Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::scaling(reinterpret_cast<RealVec3&>(vec));
   }

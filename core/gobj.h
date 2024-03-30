@@ -8,7 +8,7 @@
 
 namespace cfeg {
 
-  using RealNum = float;
+  using RealNum = double;
   using Mat4 = Mat44<RealNum>;
   using Vec3arg = Vec3<RealNum>;
   class Screen;
@@ -59,9 +59,9 @@ namespace cfeg {
     void show();
     void hide();
 
-    void rotation(RealNum radian, Vec3arg);
-    void translation(Vec3arg);
-    void scaling(Vec3arg);
+    void rotation(RealNum radian, Vec3arg&);
+    void translation(Vec3arg&);
+    void scaling(Vec3arg&);
   };
 
   using HGameObject = std::shared_ptr<GameObject>;
