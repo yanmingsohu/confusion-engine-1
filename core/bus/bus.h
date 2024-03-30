@@ -24,7 +24,6 @@ namespace cfeg::bus {
 
   struct GameObjectMeta {
     std::string name;
-    std::string script;
     std::string primitive;
     std::string logic;
     std::string moduleName;

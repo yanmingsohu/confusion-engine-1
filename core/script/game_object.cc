@@ -13,32 +13,32 @@ namespace cfeg {
 
   /**
    * GameObjectMeta t1;
-   * t1.name = "camera";
-   * t1.primitive = "object/camera.obj";
-   * t1.script = "object/camera.as";
+   * t1.name = "zombie";
+   * t1.primitive = "object/zombie.obj";
    * t1.logic = "CZombie";
    * t1.moduleName = __module;
-   * put_object_meta(t1);
    */
   static void object_meta_inf() {
     using GOM = bus::GameObjectMeta;
     ClassInfo<GOM> game_object_meta("GameObjectMeta");
     game_object_meta.objValue();
     game_object_meta.prop("string name", asOFFSET(GOM, name));
-    game_object_meta.prop("string script", asOFFSET(GOM, script));
     game_object_meta.prop("string primitive", asOFFSET(GOM, primitive));
     game_object_meta.prop("string logic", asOFFSET(GOM, logic));
     game_object_meta.prop("string moduleName", asOFFSET(GOM, moduleName));
-    
-    glb_func("void put_object_meta(GameObjectMeta &in)", bus::put_object_meta);
   }
 
 
   /**
+   * GameObjectMeta t1;
+   * t1.name = "zombie";
+   * ...
+   * put_object_meta(t1);
    * uint id = make_game_object("camera");
    */
   static void func_inf() {
     glb_func("uint make_game_object(string &in)", bus::make_game_object);
+    glb_func("void put_object_meta(GameObjectMeta &in)", bus::put_object_meta);
   }
 
 
