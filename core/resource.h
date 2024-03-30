@@ -175,7 +175,7 @@ namespace cfeg {
       Handle() {}
       virtual ~Handle() {}
       T* operator->() {
-        return &(item->obj);
+        return reinterpret_cast<T*>(&item->obj);
       }
       explicit operator bool() const { return static_cast<bool>(item); }
     };

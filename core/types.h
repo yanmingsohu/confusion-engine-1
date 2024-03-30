@@ -74,4 +74,15 @@ namespace cfeg {
   using Vec3ui = Vec3<uint32_t>;
   using Vec3l = Vec3<int64_t>;
   using Vec3ul = Vec3<uint64_t>;
+
+
+  template<class T> struct Mat44 {
+    union {
+      T v[16];
+      T r[4][4];
+    };
+  };
+
+  using Mat4f = Mat44<float>;
+  using Mat4d = Mat44<double>;
 }

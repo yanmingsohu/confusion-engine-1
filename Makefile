@@ -14,10 +14,10 @@ ifeq ($(OS),Windows_NT)
 else
 	UNAME_S := $(shell uname -s)
 	ifeq ($(UNAME_S),Darwin)
-        	CMOPT := -G "Ninja"
+    CMOPT := -G "Ninja"
 	else
 		CMOPT :=
-    	endif
+  endif
 	
 	exefile := confusion-engine
 	objfile := .o

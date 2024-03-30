@@ -3,16 +3,21 @@
 #include "core/primitive.h"
 #include "core/types.h"
 #include "utils/Entity.h"
+#include "filament/TransformManager.h"
 #include <memory>
 
 namespace cfeg {
 
+  using RealNum = float;
+  using Mat4 = Mat44<RealNum>;
+  using Vec3arg = Vec3<RealNum>;
   class Screen;
 
 
   struct ObjState {
     Vec4d loc;
     Vec4d dir;
+    Mat4 mat;
     double speed;
     // 测量速度的最后时间(秒)
     double speed_time;
@@ -26,11 +31,13 @@ namespace cfeg {
 
   struct Renderable {
     utils::Entity e;
+    filament::TransformManager::Instance trans;
     ~Renderable();
     void operator=(utils::Entity &&other);
     void addtoScreen();
     void removeScreen();
     bool isNull();
+    void release();
   };
 
 
@@ -44,11 +51,17 @@ namespace cfeg {
     Renderable renderable;
     const ObjID id;
 
+    void updateTransform(filament::TransformManager& tm);
+
   public:
     GameObject(PrimitiveHandle, ObjID);
     virtual ~GameObject();
     void show();
     void hide();
+
+    void rotation(RealNum radian, Vec3arg);
+    void translation(Vec3arg);
+    void scaling(Vec3arg);
   };
 
   using HGameObject = std::shared_ptr<GameObject>;
