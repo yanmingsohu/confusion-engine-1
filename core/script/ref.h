@@ -37,9 +37,7 @@ namespace cfeg {
   };
   template<> class SoRefRelease<asIScriptModule> {
   public:
-    inline void operator()(asIScriptModule* p) {
-      p->Discard();
-    }
+    void operator()(asIScriptModule* p);
   };
   template<> class SoRefConstructor<asIScriptModule> {
   public:
@@ -62,14 +60,14 @@ namespace cfeg {
   public:
     SoRef() : p(0) {}
     SoRef(So *so) : p(so) {
-      SoRefConstructor<So>()(p);
+      if (p) SoRefConstructor<So>()(p);
     }
     ~SoRef() {
       reset();
     }
     SoRef(SoRef& o) : p(o.p) {
       // p->AddRef();
-      SoRefAddRef<So>()(p);
+      if (p) SoRefAddRef<So>()(p);
     }
     SoRef(SoRef&& o) : p(o.p) {
     }
@@ -77,12 +75,13 @@ namespace cfeg {
       if (o.p != p) {
         reset();
         p = o.p;
-        SoRefAddRef<So>()(p);
+        if (p) SoRefAddRef<So>()(p);
       }
       return *this;
     }
     SoRef& operator=(SoRef&& o) {
       p = o.p;
+      o.p = 0;
       return *this;
     }
     inline void reset() {
