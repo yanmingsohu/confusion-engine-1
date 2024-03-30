@@ -16,6 +16,12 @@ namespace cfeg {
   }
 
 
+  /**
+   * log("hello");
+   * dbg("debug");
+   * load_material("material/bakedColor.filamat", "DefaultMaterial");
+   * load_script("script/testEveryThread.as", false);
+   */
   void script_misc_functions() {
     glb_func("void log(const string &in)", log);
     glb_func("void dbg(const string &in)", dbg);

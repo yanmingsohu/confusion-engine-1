@@ -91,16 +91,25 @@ namespace cfeg {
   };
 
 
+  class InterfaceInfo {
+  private:
+    const char* name;
+    asIScriptEngine &engine;
+  public:
+    InterfaceInfo(const char* n) : name(n), engine(singleton::getScriptEngine()) {
+      engine.RegisterInterface(name);
+    }
+
+    void method(const char* decl) {
+      engine.RegisterInterfaceMethod(name, decl);
+    }
+  };
+
+
   template<class F>
   inline void glb_func(const char* decl, F f, asDWORD callConv=asCALL_CDECL) {
     singleton::getScriptEngine()
       .RegisterGlobalFunction(decl, asFUNCTION(f), callConv);
   }
-
-
-  void script_screen();
-  void script_vec_types();
-  void script_game_object();
-  void script_misc_functions();
 
 }

@@ -42,6 +42,15 @@ namespace cfeg {
   }
 
 
+  /**
+   * Vec3f eye;
+   * eye.set(0, 0, 3.0);
+   * eye.x; eye.y; eye.z;
+   * 
+   * Vec4d n;
+   * n.set(0, 1, 2, 3);
+   * n.w; n.a;
+   */
   void script_vec_types() {
     def_vec_type_ins<Vec4d >("Vec4d",  "double",  vec4_ins<Vec4d,  double>);
     def_vec_type_ins<Vec4f >("Vec4f",  "float",   vec4_ins<Vec4f,  float>);
