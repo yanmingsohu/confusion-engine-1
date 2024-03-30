@@ -25,4 +25,5 @@ set(coreSrc
   core/script/screen.cc
   core/script/script-libcommon.cc
   core/script/vec.cc
+  core/script/ref.cc
 )

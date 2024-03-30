@@ -47,13 +47,31 @@ namespace cfeg {
     PUSH_FN(void*, Address)
     PUSH_FN(void*, Object)
 
+    template<class T>
+    void setObject(T *obj) {
+      if (int r = ctx->SetObject(obj)) {
+        msg.append("\n  Set object["); 
+        msg.append(std::format("{:x}", reinterpret_cast<unsigned long>(obj)));
+        msg.append("] error ");
+        msg.append(asErrorCode(r));
+        ++error;
+      }
+      // no index++
+    }
+
+    template<class T>
+    void setObject(SoRef<T> obj) {
+      setObject(obj.get());
+    }
+
     void pushVarType(void *p, int typeId) {
       if (int r = ctx->SetArgVarType(index, p, typeId)) {
         msg.append("\n  Set arg["); 
-        msg.append(std::to_string(index));        
-        msg.append("] as void* (VarType)");           
-        msg.append(" error ");               
-        msg.append(asErrorCode(r));          
+        msg.append(std::to_string(index));
+        msg.append("] as void* (VarType)");
+        msg.append(" error ");
+        msg.append(asErrorCode(r));
+        ++error;
       }
       ++index;
     }
@@ -102,9 +120,11 @@ namespace cfeg {
   }
 
 
-  bool Functions::call(asIScriptFunction* f, SetArgs args) {
-    if (!(f && ctx)) return false;
-
+  static bool callf(asIScriptContext* ctx, 
+                    asIScriptFunction* f, 
+                    std::string& filename,
+                    SetArgs args=0) 
+  {
     if (int r = ctx->Prepare(f)) {
       Error("`{}` Prepare fail({}) To: {}", 
           filename, r, f->GetDeclaration());
@@ -127,6 +147,21 @@ namespace cfeg {
       return false;
     }
     return true;
+  }
+
+
+  static bool callf(SoRef<asIScriptContext>& c, 
+                    SoRef<asIScriptFunction>& f,
+                    std::string& filename,
+                    SetArgs args=0) 
+  {
+    return callf(c.get(), f.get(), filename, args);
+  }
+
+
+  bool Functions::call(asIScriptFunction* f, SetArgs args) {
+    if (!(f && ctx)) return false;
+    return callf(ctx, f, filename, args);
   }
 
 
@@ -209,6 +244,12 @@ namespace cfeg {
       }
     }
 
+    char constant_code[1024] = {0};
+    auto ccLen = snprintf(constant_code, sizeof(constant_code),
+      "const string __file = '%s'; const string __module = '%s';", 
+      filename.c_str(), modname.c_str());
+    mod->AddScriptSection("constant", constant_code, ccLen, 0);
+
     // Build方法会删除任何先前编译的脚本内容，
     // 包括从CompileFunction和CompileGlobalVar动态添加的内容
     if (int r = mod->Build()) {
@@ -218,6 +259,106 @@ namespace cfeg {
 
     f.update(mod, filename, modname);
     return true;
+  }
+
+
+  static bool hasLogicInterface(asITypeInfo* type) {
+    int ic = type->GetInterfaceCount();
+		for(int i = 0; i < ic; i++) {
+			if( strcmp(type->GetInterface(i)->GetName(), "IGameLogic") == 0 ) {
+				return true;
+			}
+		}
+    return false;
+  }
+
+
+  bool create(std::unique_ptr<GameLogicProxy>& gl, 
+              SoRef<asIScriptContext> ctx,
+              std::string& module, 
+              std::string& classname) {
+    auto &se = singleton::getScriptEngine();
+    asIScriptModule* mod = se.GetModule(module.c_str(), asGM_ONLY_IF_EXISTS);
+    if (!mod) {
+      Error("Cannot find module `{}` to build GameObject", module);
+      return false;
+    }
+
+    asITypeInfo* type = mod->GetTypeInfoByName(classname.c_str());
+    if (!type) {
+      Error("Cannot find class `{}` to build GameObject", classname);
+      return false;
+    }
+    if(!hasLogicInterface(type)) {
+      Error("Class `{}` must is IGameLogic", classname);
+      return false;
+    }
+
+    char decl[1024];
+    snprintf(decl, sizeof(decl), 
+        "%s@ %s()", classname.c_str(), classname.c_str());
+    asIScriptFunction* constructor = type->GetFactoryByDecl(decl);
+    if (!constructor) {
+      Error("Cannot find constructor in class `{}`", classname);
+      return false;
+    }
+
+    if (!callf(ctx.get(), constructor, module)) {
+      Error("Cannot call constructor in class `{}`", classname);
+      return false;
+    }
+
+    asIScriptObject* obj = *((asIScriptObject**)ctx->GetAddressOfReturnValue());
+    if (!obj) {
+      Error("Cannot get instance in class `{}`", classname);
+      return false;
+    }
+    gl.reset(new GameLogicProxy(module, type, obj));
+    return true;
+  }
+
+
+  GameLogicProxy::GameLogicProxy(std::string& m, 
+                                 asITypeInfo* t, 
+                                 asIScriptObject* o)
+    : type(t), instance(o), module(m) 
+  {
+    $onFrame = type->GetMethodByDecl("void onFrame(double)");
+    $bind = type->GetMethodByDecl("void bind(GameObject@)");
+    $unbind = type->GetMethodByDecl("void unbind()");
+  }
+
+
+  // 头文件不了解 asITypeInfo 的实现, 导致找不到 SoRef::reset, 编译失败.
+  GameLogicProxy::~GameLogicProxy() {
+  }
+
+
+  void GameLogicProxy::bindContext(SoRef<asIScriptContext> c) {
+    ctx = c;
+  }
+
+
+  void GameLogicProxy::onFrame(double sec) {
+    callf(ctx, $onFrame, module, [=](FunctionArg& fa){
+      fa.setObject(instance);
+      fa.pushDouble(sec);
+    });
+  }
+
+
+  void GameLogicProxy::bind(GameObject* obj) {
+    callf(ctx, $bind, module, [=](FunctionArg& fa){
+      fa.setObject(instance);
+      fa.pushObject(obj);
+    });
+  }
+
+
+  void GameLogicProxy::unbind() {
+    if ($unbind.get()) callf(ctx, $unbind, module, [=](FunctionArg& fa){
+      fa.setObject(instance);
+    });
   }
 
 

@@ -1,11 +1,16 @@
 #pragma once
 #include "core/config.h"
 #include "core/bus/bus.h"
+#include "core/gobj.h"
 #include "core/bus/script_work.h"
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include <thread>
 #include <mutex>
 #include <vector>
+#include <atomic>
+
+class asIScriptContext;
+
 
 namespace cfeg::bus {
   
@@ -13,10 +18,10 @@ namespace cfeg::bus {
   public:
     struct Req {
       std::string name;
-      uint32_t id;
+      ObjID id;
 
       Req() = default;
-      Req(std::string &n, uint32_t i) : name(n), id(i) {}
+      Req(std::string &n, ObjID i) : name(n), id(i) {}
     };
 
     using GOH     = cfeg::HGameObject;
@@ -24,7 +29,7 @@ namespace cfeg::bus {
     using Queue   = moodycamel::BlockingConcurrentQueue<Req>;
     using Types   = std::map<std::string, Meta>;
     using Guard   = std::lock_guard<std::mutex>;
-    using GArray  = std::vector<GOH>;
+    using GArray  = std::map<ObjID, GOH>;
     using PrimitiveCache = cfeg::Primitive::Cache;
 
     //TODO: bind game object.
@@ -37,16 +42,19 @@ namespace cfeg::bus {
     };
 
   private:
+    std::mutex forTypes;
+    SoRef<asIScriptContext> ctx;
     Types types;
     PrimitiveCache priCache;
     GArray gameObjects;
-    std::mutex forTypes;
     Queue q;
     std::thread t;
 
     void run();
     PrimitiveCache::Handle getPrimitive(GameObjectMeta &meta);
     void makeInstance(GameObjectMeta &meta, Req &req);
+    // GOH find(ObjID);
+    // void waitMakeOver(ObjID);
 
   public:
     GameObjectManager();

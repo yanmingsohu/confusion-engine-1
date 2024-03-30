@@ -3,6 +3,7 @@
 #include "core/resource.h"
 #include "core/screen.h"
 #include "core/singleton.h"
+#include "core/script/script.h"
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 #include "filament/Scene.h"
@@ -18,17 +19,22 @@ namespace cfeg {
   static StatePool state_pool;
 
 
-  HGameObject createGameObject(GameObject::PrimitiveHandle h, ObjID id) {
-    return HGameObject(new GameObject(h, id));
+  HGameObject createGameObject(GameObject::PrimitiveHandle h,
+                               GameObject::Logic&& logic,
+                               ObjID id) {
+    return HGameObject(new GameObject(h, id, std::move(logic)));
   }
 
 
-  GameObject::GameObject(PrimitiveHandle ph, ObjID i) : primitive(ph), id(i) {
+  GameObject::GameObject(PrimitiveHandle ph, ObjID i, GameObject::Logic&& l) 
+  : primitive(ph), id(i), logic(std::move(l)) {
     state = state_pool.malloc();
+    logic->bind(this);
   }
 
 
   GameObject::~GameObject() {
+    logic->unbind();
   }
 
 
@@ -68,6 +74,11 @@ namespace cfeg {
   void GameObject::scaling(Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::scaling(reinterpret_cast<RealVec3&>(vec));
+  }
+
+
+  void GameObject::onFrame(double sec) {
+    logic->onFrame(sec);
   }
 
 

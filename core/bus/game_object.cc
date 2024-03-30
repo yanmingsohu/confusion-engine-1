@@ -1,13 +1,19 @@
 #include "core/bus/game_object.h"
 #include "core/bus/includs.h"
 #include "core/primitive.h"
+#include "core/script/script.h"
+#include "core/singleton.h"
+#include "angelscript.h"
 
 namespace cfeg::bus {
 
   using GPH = GameObjectManager::PrimitiveCache::Handle;
 
 
-  GameObjectManager::GameObjectManager() : t(&GameObjectManager::run, this) {
+  GameObjectManager::GameObjectManager() 
+  : t(&GameObjectManager::run, this)
+  , ctx(singleton::getScriptEngine().CreateContext()) 
+  {
   }
 
 
@@ -26,7 +32,7 @@ namespace cfeg::bus {
         if (itr != types.end()) {
           makeInstance(itr->second, gr);
         } else {
-          Warn("Cannot find game object type name `{}`", gr.name);
+          Error("Cannot find game object type name `{}`", gr.name);
         }
       }
     }
@@ -46,11 +52,16 @@ namespace cfeg::bus {
 
 
   void GameObjectManager::makeInstance(GameObjectMeta &meta, Req &req) {
+    std::unique_ptr<GameLogicProxy> gl;
+    if (!create(gl, ctx, meta.moduleName, meta.logic)) {
+      Error("Cannot create `{}::{}` as IGameLogic", meta.moduleName, meta.name);
+      return;
+    }
+    gl->bindContext(ctx);
+
     GPH ph = getPrimitive(meta);
-    GOH gh = createGameObject(ph, req.id);
-    gh->show();
-    gameObjects.push_back(gh);
-    //TODO: bing script 
+    GOH gh = createGameObject(ph, std::move(gl), req.id);
+    gameObjects.insert(GArray::value_type(req.id, gh));
   }
 
 

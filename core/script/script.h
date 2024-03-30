@@ -1,5 +1,6 @@
 #pragma once
 #include "core/config.h"
+#include "core/script/ref.h"
 #include <memory>
 #include <string>
 #include <functional>
@@ -8,6 +9,8 @@
 class asIScriptFunction;
 class asIScriptModule;
 class asIScriptContext;
+class asITypeInfo;
+class asIScriptObject;
 
 
 namespace cfeg {
@@ -15,6 +18,7 @@ namespace cfeg {
   class Functions;
   class SourceCode;
   class ModuleConfig;
+  class GameObject;
   struct FunctionArg;
   struct InternalFunctions;
   
@@ -76,8 +80,32 @@ namespace cfeg {
 
     friend bool compileScript(SourceCode*, Functions&, ModuleConfig::Ptr&);
   };
+
+
+  class GameLogicProxy {
+  private:
+    SoRef<asITypeInfo> type;
+    SoRef<asIScriptObject> instance;
+    SoRef<asIScriptContext> ctx;
+    SoRef<asIScriptFunction> $onFrame;
+    SoRef<asIScriptFunction> $bind;
+    SoRef<asIScriptFunction> $unbind;
+    std::string module;
+
+  public:
+    GameLogicProxy(std::string&, asITypeInfo*, asIScriptObject*);
+    ~GameLogicProxy();
+    void bindContext(SoRef<asIScriptContext>);
+    void onFrame(double);
+    void bind(GameObject*);
+    void unbind();
+  };
  
 
   void initScriptEngine();
   bool compileScript(SourceCode* code, Functions &f, ModuleConfig::Ptr& c);
+  bool create(std::unique_ptr<GameLogicProxy>&, 
+              SoRef<asIScriptContext>,
+              std::string& module, 
+              std::string &classname);
 }

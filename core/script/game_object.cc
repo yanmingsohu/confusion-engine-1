@@ -11,6 +11,7 @@ namespace cfeg {
    * t1.primitive = "object/camera.obj";
    * t1.script = "object/camera.as";
    * t1.logic = "CZombie";
+   * t1.moduleName = __module;
    * put_object_meta(t1);
    */
   static void object_meta_inf() {
@@ -21,6 +22,7 @@ namespace cfeg {
     game_object_meta.prop("string script", asOFFSET(GOM, script));
     game_object_meta.prop("string primitive", asOFFSET(GOM, primitive));
     game_object_meta.prop("string logic", asOFFSET(GOM, logic));
+    game_object_meta.prop("string moduleName", asOFFSET(GOM, moduleName));
     
     glb_func("void put_object_meta(GameObjectMeta &in)", bus::put_object_meta);
   }
@@ -53,18 +55,22 @@ namespace cfeg {
   /**
    * class CZombie : IGameLogic {
    *   void onFrame(double sec) {...}
+   *   void bind(GameObject@ g) {...}
    * }
    */
   static void game_logic_interface() {
     InterfaceInfo gl("IGameLogic");
     gl.method("void onFrame(double)");
+    gl.method("void bind(GameObject@)");
+    // option function
+    // gl.method("void unbind()");
   }
 
 
   void script_game_object() {
     object_meta_inf();
-    game_logic_interface();
     game_obj_inf();
+    game_logic_interface();
     func_inf();
   }
 

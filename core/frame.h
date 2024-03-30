@@ -39,4 +39,11 @@ namespace cfeg {
     void quit();
   };
 
+
+  class IFrame {
+  public:
+    virtual ~IFrame() {}
+    virtual void onFrame(double) = 0;
+  };
+
 }

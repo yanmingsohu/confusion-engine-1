@@ -2,6 +2,9 @@
 add_executable(tan test/angel.cc)
 target_link_libraries(tan PRIVATE ${allLib})
 
+add_executable(tref test/ref.cc)
+target_link_libraries(tref PRIVATE ${allLib})
+
 # add_executable(tDa test/da.cc ${allLib})
 # add_executable(tfilament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
 # add_executable(tScreen test/screen.cc ${allLib})

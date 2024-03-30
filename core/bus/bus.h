@@ -27,6 +27,7 @@ namespace cfeg::bus {
     std::string script;
     std::string primitive;
     std::string logic;
+    std::string moduleName;
   };
     
   void initialization();

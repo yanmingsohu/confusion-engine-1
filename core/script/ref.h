@@ -46,6 +46,10 @@ namespace cfeg {
 
 
   // From engine->CreateContext();
+  // <Do not>:
+  // SoRef<asIScriptContext> ctx = engine->CreateContext();
+  // asIScriptContext pctx = ctx.get();
+  // SoRef<asIScriptContext> ctx2 = pctx; // !! bad ref count;
   template<> class SoRefConstructor<asIScriptContext> {
   public:
     inline void operator()(asIScriptContext* p) {
