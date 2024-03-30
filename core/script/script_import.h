@@ -108,6 +108,10 @@ namespace cfeg {
     void method(const char* decl) {
       engine.RegisterInterfaceMethod(name, decl);
     }
+
+    asITypeInfo* getType() {
+      return engine.GetTypeInfoByName(name);
+    }
   };
 
 

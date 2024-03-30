@@ -108,4 +108,5 @@ namespace cfeg {
               SoRef<asIScriptContext>,
               std::string& module, 
               std::string &classname);
+  bool isIGameLogic(asITypeInfo* type);
 }

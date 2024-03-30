@@ -1,6 +1,7 @@
 #include "core/script/script.h"
 #include "core/singleton.h"
 #include "core/log.h"
+#include "core/script/interface_def.h"
 #include "angelscript.h"
 #include <mutex>
 #include <atomic>
@@ -228,7 +229,7 @@ namespace cfeg {
     std::string modname = code->modName();
 
     asIScriptModule* mod = engine.GetModule(
-        filename.c_str(), asGM_CREATE_IF_NOT_EXISTS);
+        modname.c_str(), asGM_CREATE_IF_NOT_EXISTS);
 
     if (mod->AddScriptSection(
         filename.c_str(), code->buffer(), code->size(), 0) < 0) {
@@ -262,14 +263,55 @@ namespace cfeg {
   }
 
 
-  static bool hasLogicInterface(asITypeInfo* type) {
-    int ic = type->GetInterfaceCount();
-		for(int i = 0; i < ic; i++) {
-			if( strcmp(type->GetInterface(i)->GetName(), "IGameLogic") == 0 ) {
-				return true;
-			}
-		}
-    return false;
+  static std::string defaultConstructorDecl(std::string &classname) {
+    std::string decl(classname);
+    decl.append("@ ").append(classname).append("()");
+    return decl;
+  }
+
+
+  static asITypeInfo* findClass(std::string& module, std::string& classname) {
+    auto &se = singleton::getScriptEngine();
+
+    asIScriptModule* mod = se.GetModule(module.c_str(), asGM_ONLY_IF_EXISTS);
+    if (!mod) {
+      Error("Cannot find module `{}` to build GameObject", module);
+      return 0;
+    }
+
+    asITypeInfo* type = mod->GetTypeInfoByName(classname.c_str());
+    if (!type) {
+      Error("Cannot find class `{}` to build GameObject", classname);
+      return 0;
+    }
+    return type;
+  }
+
+
+  static asIScriptObject* createByDefaultConstructor(
+      SoRef<asIScriptContext>& ctx, 
+      std::string& module,
+      std::string& classname, 
+      asITypeInfo* type) 
+  {
+    std::string fact = defaultConstructorDecl(classname);
+    asIScriptFunction* constructor = type->GetFactoryByDecl(fact.c_str());
+    if (!constructor) {
+      Error("Cannot find default constructor in class `{}`", classname);
+      return 0;
+    }
+
+    if (!callf(ctx.get(), constructor, module)) {
+      Error("Cannot call constructor in class `{}`", classname);
+      return 0;
+    }
+
+    asIScriptObject* obj = *((asIScriptObject**)ctx->GetAddressOfReturnValue());
+    if (!obj) {
+      Error("Cannot get instance in class `{}`", classname);
+      return 0;
+    }
+    return obj;
   }
 
 
@@ -277,42 +319,18 @@ namespace cfeg {
               SoRef<asIScriptContext> ctx,
               std::string& module, 
               std::string& classname) {
-    auto &se = singleton::getScriptEngine();
-    asIScriptModule* mod = se.GetModule(module.c_str(), asGM_ONLY_IF_EXISTS);
-    if (!mod) {
-      Error("Cannot find module `{}` to build GameObject", module);
-      return false;
-    }
-
-    asITypeInfo* type = mod->GetTypeInfoByName(classname.c_str());
-    if (!type) {
-      Error("Cannot find class `{}` to build GameObject", classname);
-      return false;
-    }
-    if(!hasLogicInterface(type)) {
+    asITypeInfo* type = findClass(module, classname);
+    if (!type) return false;
+    
+    if(!isIGameLogic(type)) {
       Error("Class `{}` must is IGameLogic", classname);
       return false;
     }
 
-    char decl[1024];
-    snprintf(decl, sizeof(decl), 
-        "%s@ %s()", classname.c_str(), classname.c_str());
-    asIScriptFunction* constructor = type->GetFactoryByDecl(decl);
-    if (!constructor) {
-      Error("Cannot find constructor in class `{}`", classname);
-      return false;
-    }
+    asIScriptObject* obj = createByDefaultConstructor(
+        ctx, module, classname, type);
+    if (!obj) return false;
 
-    if (!callf(ctx.get(), constructor, module)) {
-      Error("Cannot call constructor in class `{}`", classname);
-      return false;
-    }
-
-    asIScriptObject* obj = *((asIScriptObject**)ctx->GetAddressOfReturnValue());
-    if (!obj) {
-      Error("Cannot get instance in class `{}`", classname);
-      return false;
-    }
     gl.reset(new GameLogicProxy(module, type, obj));
     return true;
   }
@@ -323,9 +341,9 @@ namespace cfeg {
                                  asIScriptObject* o)
     : type(t), instance(o), module(m) 
   {
-    $onFrame = type->GetMethodByDecl("void onFrame(double)");
-    $bind = type->GetMethodByDecl("void bind(GameObject@)");
-    $unbind = type->GetMethodByDecl("void unbind()");
+    $onFrame = GoLogicInf::get(t, GoLogicInf::Func::onFrame);
+    $bind = GoLogicInf::get(t, GoLogicInf::Func::bind);
+    $unbind = GoLogicInf::get(t, GoLogicInf::Func::unbind);
   }
 
 

@@ -2,8 +2,14 @@
 #include "core/script/script_import.h"
 #include "core/gobj.h"
 #include "core/bus/bus.h"
+#include "core/script/ref.h"
+#include "core/script/script.h"
+#include "core/script/interface_def.h"
 
 namespace cfeg {
+
+  static SoRef<asITypeInfo> typeIGameLogic;
+
 
   /**
    * GameObjectMeta t1;
@@ -56,14 +62,16 @@ namespace cfeg {
    * class CZombie : IGameLogic {
    *   void onFrame(double sec) {...}
    *   void bind(GameObject@ g) {...}
+   *   void unbind() <- option
    * }
    */
   static void game_logic_interface() {
     InterfaceInfo gl("IGameLogic");
-    gl.method("void onFrame(double)");
-    gl.method("void bind(GameObject@)");
+    gl.method(GoLogicInf::get(GoLogicInf::Func::onFrame));
+    gl.method(GoLogicInf::get(GoLogicInf::Func::bind));
     // option function
-    // gl.method("void unbind()");
+    // gl.method(GoLogicInf::get(GoLogicInf::Func::unbind));
+    typeIGameLogic = gl.getType();
   }
 
 
@@ -72,6 +80,11 @@ namespace cfeg {
     game_obj_inf();
     game_logic_interface();
     func_inf();
+  }
+
+
+  bool isIGameLogic(asITypeInfo* type) {
+    return type && type->Implements(typeIGameLogic.get());
   }
 
 }
