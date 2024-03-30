@@ -25,35 +25,34 @@ namespace cfeg {
     std::string errorMessage() { return msg; }
     int hasError() { return error; }
 
-  #define PUSH_FN(type, name) \
-    void push##name(type d) { \
+  #define __push(name, ctype)  \
+    void push##name(ctype d) { \
       if (int r = ctx->SetArg##name(index, d)) {  \
-        msg.append("\n  Set arg[");               \
-        msg.append(std::to_string(index));        \
-        msg.append("] as " #type " (" #name ")"); \
-        msg.append(" error ");                    \
-        msg.append(asErrorCode(r));               \
+        argErrorMsg(r, #ctype, "push"#name);      \
         ++error;  \
       }           \
       ++index;    \
     } 
 
     // pushXxx 系列函数, 按顺序压入函数参数.
-    PUSH_FN(double, Double)
-    PUSH_FN(float, Float)
-    PUSH_FN(asBYTE, Byte)
-    PUSH_FN(asWORD, Word)
-    PUSH_FN(asDWORD, DWord)
-    PUSH_FN(asQWORD, QWord)
-    PUSH_FN(void*, Address)
-    PUSH_FN(void*, Object)
+    __push(Double, double)
+    __push(Float, float)
+    __push(Byte, asBYTE)
+    __push(Word, asWORD)
+    __push(DWord, asDWORD)
+    __push(QWord, asQWORD)
+    __push(Address, void*)
+    __push(Object, void*)
 
     template<class T>
     void setObject(T *obj) {
       if (int r = ctx->SetObject(obj)) {
-        msg.append("\n  Set object["); 
-        msg.append(std::format("{:x}", reinterpret_cast<unsigned long>(obj)));
-        msg.append("] error ");
+        char addr[255];
+        snprintf(addr, sizeof(addr), "0x%p", obj);
+
+        msg.append("\n  Set this{"); 
+        msg.append(addr);
+        msg.append("} error ");
         msg.append(asErrorCode(r));
         ++error;
       }
@@ -67,14 +66,21 @@ namespace cfeg {
 
     void pushVarType(void *p, int typeId) {
       if (int r = ctx->SetArgVarType(index, p, typeId)) {
-        msg.append("\n  Set arg["); 
-        msg.append(std::to_string(index));
-        msg.append("] as void* (VarType)");
-        msg.append(" error ");
-        msg.append(asErrorCode(r));
+        argErrorMsg(r, "void*", "pushVarType");
         ++error;
       }
       ++index;
+    }
+
+    void argErrorMsg(int ret, const char* ctype, const char* fnName) {
+      msg.append("\n  Set arg["); 
+      msg.append(std::to_string(index));
+      msg.append("] as ");
+      msg.append(fnName);
+      msg.append("(");
+      msg.append(ctype);
+      msg.append(") error ");
+      msg.append(asErrorCode(ret));
     }
   };
 
