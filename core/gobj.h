@@ -63,6 +63,7 @@ namespace cfeg {
 
     void show();
     void hide();
+    ObjID getId();
     void rotation(RealNum radian, Vec3arg&);
     void translation(Vec3arg&);
     void scaling(Vec3arg&);

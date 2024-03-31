@@ -27,15 +27,16 @@ namespace cfeg::bus {
       Req gr;
       if (q.wait_dequeue_timed(gr, std::chrono::seconds(1))) {
         Guard guard(forTypes);
-        auto itr = types.find(gr.name);
-
-        if (itr != types.end()) {
-          makeInstance(itr->second, gr);
-        } else {
-          Error("Cannot find game object type name `{}`", gr.name);
-        }
+        gr.work(this);
       }
     }
+  }
+
+
+  bool GameObjectManager::findType(
+      std::string type, GameObjectManager::Types::iterator &i) {
+    i = types.find(type);
+    return i != types.end();
   }
 
 
@@ -51,7 +52,7 @@ namespace cfeg::bus {
   }
 
 
-  void GameObjectManager::makeInstance(GameObjectMeta &meta, Req &req) {
+  void GameObjectManager::makeInstance(GameObjectMeta &meta, ObjID id) {
     std::unique_ptr<GameLogicProxy> gl;
     if (!createLogic(gl, ctx, meta.moduleName, meta.logic)) {
       Error("Cannot create `{}::{}` as IGameLogic", meta.moduleName, meta.name);
@@ -60,15 +61,24 @@ namespace cfeg::bus {
     gl->bindContext(ctx);
 
     GPH ph = getPrimitive(meta);
-    GOH gh = createGameObject(ph, std::move(gl), req.id);
-    gameObjects.insert(GArray::value_type(req.id, gh));
+    GOH gh = createGameObject(ph, std::move(gl), id);
+    gameObjects.insert(GArray::value_type(id, gh));
+  }
+
+
+  bool GameObjectManager::deleteInstance(ObjID id) {
+    return gameObjects.erase(id) > 0;
   }
 
 
   void GameObjectManager::set(Meta &&m) {
     Guard guard(forTypes);
-    types.insert(Types::value_type(m.name, m));
-    Debug("Game Object Meta `{}`", m.name);
+    auto ret = types.insert(Types::value_type(m.name, m));
+    if (ret.second) {
+      Debug("Game Object Meta `{}`", m.name);
+    } else {
+      Error("Fail Game Object Meta `{}`", m.name);
+    }
   }
 
 
@@ -86,8 +96,26 @@ namespace cfeg::bus {
   ObjID make_game_object(std::string &filename) {
     static std::atomic_uint32_t id = 1;
     ObjID rid = id++;
-    goManager()->push(GameObjectManager::Req(filename, rid));
+    goManager()->push(GameObjectManager::Req(
+      [=](GameObjectManager* g){
+        GameObjectManager::Types::iterator itr;
+        if (g->findType(filename, itr)) {
+          g->makeInstance(itr->second, rid);
+        } else {
+          Error("Cannot find game object meta name `{}`", filename);
+        }
+      }));
     return rid;
+  }
+
+
+  void remove_game_object(ObjID id) {
+    goManager()->push(GameObjectManager::Req(
+      [=](GameObjectManager* g){
+        if (!g->deleteInstance(id)) {
+          Error("Cannot delete game object `{}`", id);
+        }
+      }));
   }
 
 }

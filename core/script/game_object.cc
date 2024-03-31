@@ -39,6 +39,7 @@ namespace cfeg {
   static void func_inf() {
     glb_func("uint make_game_object(string &in)", bus::make_game_object);
     glb_func("void put_object_meta(GameObjectMeta &in)", bus::put_object_meta);
+    glb_func("void remove_game_object(uint)", bus::remove_game_object);
   }
 
 
@@ -52,6 +53,7 @@ namespace cfeg {
     gobj.objGlobalRef();
     gobj.method("void show()", asMETHOD(O, show));
     gobj.method("void hide()", asMETHOD(O, hide));
+    gobj.method("uint getId()", asMETHOD(O, getId));
     gobj.method("void rotation(double, Vec3d &in)", asMETHOD(O, rotation));
     gobj.method("void translation(Vec3d &in)", asMETHOD(O, translation));
     gobj.method("void scaling(Vec3d &in)", asMETHOD(O, scaling));

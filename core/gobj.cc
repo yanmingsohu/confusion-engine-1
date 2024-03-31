@@ -54,6 +54,11 @@ namespace cfeg {
   }
 
 
+  ObjID GameObject::getId() {
+    return id;
+  }
+
+
   void GameObject::updateTransform(filament::TransformManager& tm) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     tm.setTransform(renderable.trans, mat);

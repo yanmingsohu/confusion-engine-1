@@ -9,20 +9,22 @@
 #include <vector>
 #include <atomic>
 #include <unordered_map>
+#include <functional>
 
 class asIScriptContext;
 
 
 namespace cfeg::bus {
-  
+
+
   class GameObjectManager {
   public:
-    struct Req {
-      std::string name;
-      ObjID id;
+    using Callback = std::function<void(GameObjectManager*)>;
 
+    struct Req {
+      Callback work;
       Req() = default;
-      Req(std::string &n, ObjID i) : name(n), id(i) {}
+      Req(Callback&& w) : work(w) {}
     };
 
     using GOH     = cfeg::HGameObject;
@@ -53,7 +55,6 @@ namespace cfeg::bus {
 
     void run();
     PrimitiveCache::Handle getPrimitive(GameObjectMeta &meta);
-    void makeInstance(GameObjectMeta &meta, Req &req);
     // GOH find(ObjID);
     // void waitMakeOver(ObjID);
 
@@ -63,6 +64,9 @@ namespace cfeg::bus {
 
     void set(Meta &&m);
     void push(Req &&g);
+    bool findType(std::string type, Types::iterator &i);
+    void makeInstance(GameObjectMeta &meta, ObjID id);
+    bool deleteInstance(ObjID id);
   };
 
 }

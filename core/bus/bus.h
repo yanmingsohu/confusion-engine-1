@@ -46,5 +46,6 @@ namespace cfeg::bus {
   void load_material(std::string& filename, std::string& mName);
   void put_object_meta(GameObjectMeta& m);
   ObjID make_game_object(std::string& filename);
+  void remove_game_object(ObjID id);
 
 }
