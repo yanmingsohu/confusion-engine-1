@@ -5,7 +5,7 @@
 #include "core/screen.h"
 #include "core/frame.h"
 #include "core/script/ref.h"
-#include "concurrentqueue/blockingconcurrentqueue.h"
+#include "core/bus/queue.h"
 #include <vector>
 
 namespace cfeg::bus {
@@ -59,7 +59,7 @@ namespace cfeg::bus {
       void check();
     };
 
-    using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+    using Queue = cfeg::bus::Queue<Req>;
     using Works = std::vector<WorkPtr>;
 
   private:

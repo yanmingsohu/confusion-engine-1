@@ -18,7 +18,7 @@ namespace cfeg::bus {
 
     while (running()) {
       Req fr;
-      if (q.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
+      if (q.popTimeout(fr)) {
         FixBuffer buf;
         if (fs.readFile(fr.filename, buf)) {
           fr.callback(fr.filename, buf);
@@ -29,8 +29,7 @@ namespace cfeg::bus {
 
 
   void FileLoaderManager::push(Req &&f) {
-    auto r = q.enqueue(f);
-    assert(r && "cannot enqueue");
+    q.push(std::forward<Req>(f));
   }
 
 

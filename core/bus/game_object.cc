@@ -27,7 +27,7 @@ namespace cfeg::bus {
   void GameObjectManager::run() {
     while (running()) {
       Req gr;
-      if (q.wait_dequeue_timed(gr, std::chrono::seconds(1))) {
+      if (q.popTimeout(gr)) {
         Guard guard(forTypes);
         gr.work(this);
       }
@@ -67,13 +67,15 @@ namespace cfeg::bus {
     Work wk(gh);
     gameObjects.insert(GArray::value_type(id, wk));
         
+    std::mutex& lock = forTypes;
     //TODO: fix fail
-    // graphManager()->push(GraphManager::Req([gh, wk](GraphManager* gm){
+    graphManager()->push(GraphManager::Req([gh, wk, &lock](GraphManager* gm){
+      Guard guard(lock);
       gh->buildRenderable();
       
       scriptWorks()->push(
           ScriptWorkManager::Req(new Work(wk)) );
-    // }));
+    }));
   }
 
 
@@ -99,9 +101,8 @@ namespace cfeg::bus {
   }
 
 
-  void GameObjectManager::push(Req &&g) {
-    auto r = q.enqueue(g);
-    assert(r && "cannot enqueue");
+  void GameObjectManager::push(Req &&r) {
+    q.push(std::forward<Req>(r));
   }
   
 

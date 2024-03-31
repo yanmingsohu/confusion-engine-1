@@ -4,7 +4,7 @@
 #include "core/gobj.h"
 #include "core/bus/script_work.h"
 #include "core/bus/graph.h"
-#include "concurrentqueue/blockingconcurrentqueue.h"
+#include "core/bus/queue.h"
 #include <thread>
 #include <mutex>
 #include <vector>
@@ -36,7 +36,7 @@ namespace cfeg::bus {
     class Work;
     using GOH     = cfeg::HGameObject;
     using Meta    = GameObjectMeta;
-    using Queue   = moodycamel::BlockingConcurrentQueue<Req>;
+    using Queue   = cfeg::bus::Queue<Req>;
     using Types   = std::unordered_map<std::string, Meta>;
     using Guard   = std::lock_guard<std::mutex>;
     using GArray  = std::unordered_map<ObjID, Work>;

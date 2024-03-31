@@ -18,7 +18,7 @@ namespace cfeg::bus {
 
   bool GraphManager::runOnce() {
     Req gr;
-    if (!q.try_dequeue(gr))
+    if (!q.tryPop(gr))
       return false;
     
     gr.callback(this);
@@ -27,8 +27,7 @@ namespace cfeg::bus {
 
 
   void GraphManager::push(Req&& g) {
-    auto r = q.enqueue(g);
-    assert(r && "cannot enqueue");
+    q.push(std::forward<Req>(g));
   }
 
   

@@ -1,7 +1,7 @@
 #pragma once
 #include "core/config.h"
 #include "core/bus/bus.h"
-#include "concurrentqueue/blockingconcurrentqueue.h"
+#include "core/bus/queue.h"
 #include <functional>
 
 namespace filament {
@@ -20,7 +20,7 @@ namespace cfeg::bus {
       Req(Callback&& c) : callback(c) {}
     };
 
-    using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+    using Queue = cfeg::bus::Queue<Req>;
 
   private:
     Queue q;

@@ -6,33 +6,31 @@
 
 namespace cfeg::bus {
 
-
+  struct Var;
   static bool _running = false;
-  static FileLoaderManager* _fileLoader;
-  static ScriptWorkManager* _scriptWorks;
-  static GraphManager* _graphManager;
-  static GameObjectManager* _goManager;
+  static Var* var;
+
+
+  struct Var {
+    FileLoaderManager _fileLoader;
+    ScriptWorkManager _scriptWorks;
+    GraphManager _graphManager;
+    GameObjectManager _goManager;
+  };
 
 
   void initialization() {
     assert((_running == false) && "bad state");
     _running = true;
-
-    _fileLoader = new FileLoaderManager();
-    _scriptWorks = new ScriptWorkManager();
-    _graphManager = new GraphManager();
-    _goManager = new GameObjectManager();
+    var = new Var();
   }
 
 
   void destruction() {
     assert(_running && "bad state");
     _running = false;
-
-    delete _goManager;
-    delete _graphManager;
-    delete _scriptWorks;
-    delete _fileLoader;
+    delete var;
+    var = 0;
   }
 
 
@@ -42,22 +40,22 @@ namespace cfeg::bus {
 
 
   FileLoaderManager* fileLoader() {
-    return _fileLoader;
+    return &(var->_fileLoader);
   }
 
 
   ScriptWorkManager* scriptWorks() {
-    return _scriptWorks;
+    return &(var->_scriptWorks);
   }
 
 
   GraphManager* graphManager() {
-    return _graphManager;
+    return &(var->_graphManager);
   }
 
 
   GameObjectManager* goManager() {
-    return _goManager;
+    return &(var->_goManager);
   }
 
 }

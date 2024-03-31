@@ -20,8 +20,7 @@ namespace cfeg::bus {
 
 
   void ScriptWorkThread::push(Req&& s) {
-    auto r = q.enqueue(std::forward<Req>(s));
-    assert(r && "cannot enqueue");
+    q.push(std::forward<Req>(s));
   }
 
 
@@ -41,7 +40,7 @@ namespace cfeg::bus {
     ScriptWorkThread::Req sr;
     bool workChanged = false;
     
-    while (rq.try_dequeue(sr)) {
+    while (rq.tryPop(sr)) {
       WorkPtr work = sr.moveWork();
       work->bind(ctx);
       // 每个脚本都有 init() 
@@ -161,8 +160,7 @@ namespace cfeg::bus {
 
 
   void ScriptWorkManager::push(Req &&s) {
-    auto r = cq.enqueue(std::forward<Req>(s));
-    assert(r && "cannot enqueue");
+    cq.push(std::forward<Req>(s));
   }
 
 
@@ -170,7 +168,7 @@ namespace cfeg::bus {
     while (running()) {
       Req sr;
       
-      while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
+      while (cq.popTimeout(sr)) {
         if (sr.compile()) {
           if (sr.isEveryThread()) {
             sendEvery(sr);
