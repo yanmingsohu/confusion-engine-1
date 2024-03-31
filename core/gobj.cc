@@ -17,6 +17,8 @@ namespace cfeg {
   using RealMat4 = filament::math::details::TMat44<RealNum>;
   using RealVec3 = filament::math::vec3<RealNum>;
   static StatePool state_pool;
+  
+  static_assert(sizeof(RealMat4) == sizeof(Mat4), "bat mat size");
 
 
   HGameObject createGameObject(GameObject::PrimitiveHandle h,
@@ -53,7 +55,6 @@ namespace cfeg {
 
 
   void GameObject::updateTransform(filament::TransformManager& tm) {
-    assert(sizeof(RealMat4) == sizeof(Mat4) && "bat mat size");
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     tm.setTransform(renderable.trans, mat);
   }

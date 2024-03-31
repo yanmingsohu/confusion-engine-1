@@ -4,6 +4,7 @@
 #include "core/script/script.h"
 #include "core/screen.h"
 #include "core/frame.h"
+#include "core/script/ref.h"
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include <vector>
 
@@ -25,7 +26,7 @@ namespace cfeg::bus {
         sfn = other->sfn;
       }
       virtual ~Action() = default;
-      void bind(asIScriptContext* c) {
+      void bind(SoRef<asIScriptContext> c) {
         sfn.bind(c);
       }
       bool hasLoop() {
@@ -75,7 +76,7 @@ namespace cfeg::bus {
     std::thread t;
     int id;
     cfeg::Frame frame;
-    asIScriptContext* ctx = 0;
+    SoRef<asIScriptContext> ctx;
     float lastUsedTime = 0;
 
   public:

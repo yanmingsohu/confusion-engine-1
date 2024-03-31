@@ -97,7 +97,6 @@ namespace cfeg::bus {
       syncFlag = sync.wait(syncFlag);
     }
 
-    ctx->Release();
     asThreadCleanup();
   }
 

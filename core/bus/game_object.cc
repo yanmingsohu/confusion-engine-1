@@ -53,7 +53,7 @@ namespace cfeg::bus {
 
   void GameObjectManager::makeInstance(GameObjectMeta &meta, Req &req) {
     std::unique_ptr<GameLogicProxy> gl;
-    if (!create(gl, ctx, meta.moduleName, meta.logic)) {
+    if (!createLogic(gl, ctx, meta.moduleName, meta.logic)) {
       Error("Cannot create `{}::{}` as IGameLogic", meta.moduleName, meta.name);
       return;
     }

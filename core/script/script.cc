@@ -85,45 +85,42 @@ namespace cfeg {
   };
 
 
+  static asIScriptFunction* findFunction(
+      SoRef<asIScriptModule>& mod, const char* name) 
+  {
+    if (!mod) {
+      Error("findFunction: Module is null");
+      return 0;
+    }
+    // 此时 fn 引用计数为 0
+    asIScriptFunction* fn = mod->GetFunctionByName(name);
+    if (!fn) {
+      Error("findFunction: Not found `{}`", name);
+    }
+    return fn;
+  }
+
+
   struct InternalFunctions {
-    asIScriptFunction* s_init = 0;
-    asIScriptFunction* s_loop = 0;
-    asIScriptModule* mod = 0;
+    SoRef<asIScriptFunction> s_init;
+    SoRef<asIScriptFunction> s_loop;
+    SoRef<asIScriptModule> mod;
 
     InternalFunctions(asIScriptModule* _mod) {
       mod = _mod;
-      s_init = findFunction("init");
-      s_loop = findFunction("loop");
-    }
-    ~InternalFunctions() {
-      ReleasePoint(s_init, Release());
-      ReleasePoint(s_loop, Release());
-      ReleasePoint(mod, Discard());
-    }
-
-    asIScriptFunction* findFunction(const char* name) {
-      if (!mod) {
-        Error("Module is null");
-        return 0;
-      }
-      asIScriptFunction* fn = mod->GetFunctionByName(name);
-      if (!fn) {
-        Error("Not found function `{}`", name);
-      }
-      // 此时 fn 引用计数为 1
-      fn->AddRef();
-      return fn;
+      s_init = findFunction(mod, "init");
+      s_loop = findFunction(mod, "loop");
     }
   };
 
 
   bool Functions::isOk() {
-    return ctx && static_cast<bool>(f);
+    return ctx && static_cast<bool>(pf);
   }
 
 
   bool Functions::hasLoop() {
-    return ctx && static_cast<bool>(f) && f->s_loop;
+    return ctx && static_cast<bool>(pf) && pf->s_loop;
   }
 
 
@@ -166,19 +163,19 @@ namespace cfeg {
   }
 
 
-  bool Functions::call(asIScriptFunction* f, SetArgs args) {
+  bool Functions::call(SoRef<asIScriptFunction> f, SetArgs args) {
     if (!(f && ctx)) return false;
     return callf(ctx, f, filename, args);
   }
 
 
   bool Functions::$init() {
-    return call(f->s_init);
+    return call(pf->s_init);
   }
 
 
   bool Functions::$loop(double sec) {
-    return call(f->s_loop, [=](FunctionArg& fa){
+    return call(pf->s_loop, [=](FunctionArg& fa){
       fa.pushDouble(sec);
     });
   }
@@ -192,13 +189,13 @@ namespace cfeg {
   }
 
 
-  void Functions::bind(asIScriptContext* c) {
+  void Functions::bind(SoRef<asIScriptContext> c) {
     ctx = c;
   }
 
 
   void Functions::update(asIScriptModule* _mod, std::string &file, std::string &mod) {
-    f.reset(new InternalFunctions(_mod));
+    pf.reset(new InternalFunctions(_mod));
     filename = file;
     modname = mod;
   }
@@ -321,10 +318,10 @@ namespace cfeg {
   }
 
 
-  bool create(std::unique_ptr<GameLogicProxy>& gl, 
-              SoRef<asIScriptContext> ctx,
-              std::string& module, 
-              std::string& classname) {
+  bool createLogic(std::unique_ptr<GameLogicProxy>& gl, 
+                   SoRef<asIScriptContext> ctx,
+                   std::string& module, 
+                   std::string& classname) {
     asITypeInfo* type = findClass(module, classname);
     if (!type) return false;
     

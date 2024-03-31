@@ -59,12 +59,12 @@ namespace cfeg {
 
   class Functions {
   private:
-    std::shared_ptr<InternalFunctions> f;
+    std::shared_ptr<InternalFunctions> pf;
     std::string filename;
     std::string modname;
-    asIScriptContext* ctx = 0;
+    SoRef<asIScriptContext> ctx = 0;
 
-    bool call(asIScriptFunction* f, SetArgs args = 0);
+    bool call(SoRef<asIScriptFunction> f, SetArgs args = 0);
     void update(asIScriptModule* mod, std::string &file, std::string &modname);
 
   public:
@@ -73,7 +73,7 @@ namespace cfeg {
 
     bool isOk();
     bool hasLoop();
-    void bind(asIScriptContext* c);
+    void bind(SoRef<asIScriptContext> c);
 
     bool $init();
     bool $loop(double sec);
@@ -104,9 +104,9 @@ namespace cfeg {
 
   void initScriptEngine();
   bool compileScript(SourceCode* code, Functions &f, ModuleConfig::Ptr& c);
-  bool create(std::unique_ptr<GameLogicProxy>&, 
-              SoRef<asIScriptContext>,
-              std::string& module, 
-              std::string &classname);
+  bool createLogic(std::unique_ptr<GameLogicProxy>&, 
+                   SoRef<asIScriptContext>,
+                   std::string& module, 
+                   std::string &classname);
   bool isIGameLogic(asITypeInfo* type);
 }
