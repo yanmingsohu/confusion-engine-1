@@ -36,16 +36,15 @@ namespace cfeg {
 
   private:
     struct Clearer {
-      Cache::iterator pos;
       ResCache& rc;
       PValue v;
 
       Clearer(ResCache& _rc, PValue _v) : rc(_rc), v(_v) {}
 
       ~Clearer() {
+        rc.cache.erase(v->indexKey());
         delete v;
         v = 0;
-        rc.cache.erase(pos);
       }
     };
 
@@ -109,7 +108,6 @@ namespace cfeg {
       if (!res.second) {
         throw std::exception("Is exists index of Value in Cache");
       }
-      pc->pos = res.first;
       return Handle(w);
     }
 

@@ -3,9 +3,12 @@
 #include "core/primitive.h"
 #include "core/types.h"
 #include "core/frame.h"
+#include "core/script/ref.h"
 #include "utils/Entity.h"
 #include "filament/TransformManager.h"
 #include <memory>
+
+class asIScriptContext;
 
 namespace cfeg {
 
@@ -50,12 +53,11 @@ namespace cfeg {
 
   private:
     StatePool::Handle state;
+    // std::unique_ptr<ObjState> state;
     PrimitiveHandle primitive;
     Renderable renderable;
     Logic logic;
     const ObjID id;
-
-    void updateTransform(filament::TransformManager& tm);
 
   public:
     GameObject(PrimitiveHandle, ObjID, Logic&&);
@@ -69,6 +71,10 @@ namespace cfeg {
     void scaling(Vec3arg&);
 
     void onFrame(double);
+    void bind(SoRef<asIScriptContext>&);
+    void updateTransform(filament::TransformManager& tm);
+    // 在显示线程中调用
+    void buildRenderable();
   };
 
   using HGameObject = std::shared_ptr<GameObject>;

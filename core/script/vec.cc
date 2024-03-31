@@ -10,7 +10,7 @@ namespace cfeg {
     s.prop(tp, "b", asOFFSET(V, b));
 
     char funDecl[255];
-    sprintf(funDecl, "void set(%s,%s,%s)", tp, tp, tp);
+    snprintf(funDecl, sizeof(funDecl), "void set(%s,%s,%s)", tp, tp, tp);
     s.method(funDecl, asMETHODPR(V, set, (P,P,P), void));
   }
 
@@ -22,7 +22,7 @@ namespace cfeg {
     s.prop(tp, "a", asOFFSET(V, a));
 
     char funDecl[255];
-    sprintf(funDecl, "void set(%s,%s,%s,%s)", tp, tp, tp, tp);
+    snprintf(funDecl, sizeof(funDecl), "void set(%s,%s,%s,%s)", tp, tp, tp, tp);
     s.method(funDecl, asMETHODPR(V, set, (P,P,P,P), void));
   }
 
@@ -32,6 +32,7 @@ namespace cfeg {
       void fn4(ClassInfo<V>&, const char*) =0) {
     ClassInfo<V> s(name);
     s.objValue();
+    s.method("string toString()", asMETHOD(V, toString));
     s.prop(scriptType, "x", asOFFSET(V, x));
     s.prop(scriptType, "y", asOFFSET(V, y));
     s.prop(scriptType, "r", asOFFSET(V, r));

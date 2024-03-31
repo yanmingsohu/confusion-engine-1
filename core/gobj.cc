@@ -4,11 +4,13 @@
 #include "core/screen.h"
 #include "core/singleton.h"
 #include "core/script/script.h"
+#include "core/log.h"
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 #include "filament/Scene.h"
 #include "filament/TransformManager.h"
 #include "math/mat4.h"
+#include "angelscript.h"
 #include <memory>
 
 namespace cfeg {
@@ -29,9 +31,11 @@ namespace cfeg {
 
 
   GameObject::GameObject(PrimitiveHandle ph, ObjID i, GameObject::Logic&& l) 
-  : primitive(ph), id(i), logic(std::move(l)) {
-    state = state_pool.malloc();
-    logic->bind(this);
+  : primitive(ph)
+  , id(i)
+  , logic(std::move(l))
+  , state(state_pool.malloc()) {
+    // state = std::make_unique<ObjState>();
   }
 
 
@@ -41,16 +45,22 @@ namespace cfeg {
 
 
   void GameObject::show() {
-    if (renderable.isNull()) {
-      renderable = primitive->buildRenderable();
-    }
     renderable.addtoScreen();
   }
 
 
   void GameObject::hide() {
-    if (renderable.isNull()) return;
     renderable.removeScreen();
+  }
+
+
+  void GameObject::buildRenderable() {
+    if (renderable.isNull()) {
+      renderable = primitive->buildRenderable();
+      logic->bind(this);
+    } else {
+      Error("Renderable inited ?");
+    }
   }
 
 
@@ -88,6 +98,11 @@ namespace cfeg {
   }
 
 
+  void GameObject::bind(SoRef<asIScriptContext>& c) {
+    logic->bindContext(c);
+  }
+
+
   Renderable::~Renderable() {
     release();
   }
@@ -108,6 +123,7 @@ namespace cfeg {
     auto &tm = singleton::getEngine().getTransformManager(); 
     tm.create(e);
     trans = tm.getInstance(e);
+    printf("\n:(%x %x)\n", e, trans);
   }
 
 

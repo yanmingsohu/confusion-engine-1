@@ -1,5 +1,6 @@
 #include "core/bus/game_object.h"
 #include "core/bus/includs.h"
+#include "core/bus/graph.h"
 #include "core/primitive.h"
 #include "core/script/script.h"
 #include "core/singleton.h"
@@ -7,7 +8,8 @@
 
 namespace cfeg::bus {
 
-  using GPH = GameObjectManager::PrimitiveCache::Handle;
+  using GPH = GameObjectManager::PCache::Handle;
+  static cfeg::Primitive::Cache priCache;
 
 
   GameObjectManager::GameObjectManager() 
@@ -62,12 +64,27 @@ namespace cfeg::bus {
 
     GPH ph = getPrimitive(meta);
     GOH gh = createGameObject(ph, std::move(gl), id);
-    gameObjects.insert(GArray::value_type(id, gh));
+    Work wk(gh);
+    gameObjects.insert(GArray::value_type(id, wk));
+        
+    //TODO: fix fail
+    // graphManager()->push(GraphManager::Req([=](GraphManager* gm){
+      gh->buildRenderable();
+      
+      scriptWorks()->push(
+          ScriptWorkManager::Req(new Work(wk)) );
+    // }));
   }
 
 
   bool GameObjectManager::deleteInstance(ObjID id) {
-    return gameObjects.erase(id) > 0;
+    auto itr = gameObjects.find(id);
+    if (itr != gameObjects.end()) {
+      itr->second.recycling();
+      gameObjects.erase(itr);
+      return true;
+    }
+    return false;
   }
 
 

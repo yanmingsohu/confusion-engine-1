@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <string>
 
 namespace cfeg {
 
@@ -26,6 +27,15 @@ namespace cfeg {
 
     void set(T _x, T _y, T _z) {
       x=_x; y=_y; z=_z;
+    }
+
+    std::string toString() {
+      std::string buf("Vec3{");
+      buf.append(std::to_string(x)).append(",");
+      buf.append(std::to_string(y)).append(",");
+      buf.append(std::to_string(z));
+      buf.append("}");
+      return buf;
     }
   };
 
@@ -59,6 +69,16 @@ namespace cfeg {
     void set(T _x, T _y, T _z, T _w) {
       x=_x; y=_y; z=_z; w=_w;
     }
+
+    std::string toString() {
+      std::string buf("Vec4{");
+      buf.append(std::to_string(x)).append(",");
+      buf.append(std::to_string(y)).append(",");
+      buf.append(std::to_string(z)).append(",");
+      buf.append(std::to_string(w));
+      buf.append("}");
+      return buf;
+    }
   };
 
   using Vec4d = Vec4<double>;
@@ -81,6 +101,24 @@ namespace cfeg {
       T v[16];
       T r[4][4];
     };
+    Mat44() 
+    : v{1,0,0,0,
+        0,1,0,0,
+        0,0,1,0,
+        0,0,0,1}
+    {
+    }
+
+    std::string toString() {
+      std::string buf("Mat44{");
+      for (int i=0; i<16; ++i) {
+        if (i%4 == 0) buf += '\n';
+        buf += std::to_string(v[i]);
+        buf += ',';
+      }
+      buf += '}';
+      return buf;
+    }
   };
 
   using Mat4f = Mat44<float>;

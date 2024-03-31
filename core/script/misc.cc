@@ -3,6 +3,8 @@
 #include "core/gobj.h"
 #include "core/bus/bus.h"
 #include "core/log.h"
+#include <random>
+
 
 namespace cfeg {
 
@@ -16,11 +18,19 @@ namespace cfeg {
   }
 
 
+  static double randd() {
+    static std::default_random_engine re;
+    static std::uniform_real_distribution<double> unif(0, 1);
+    return unif(re);
+  }
+
+
   /**
    * log("hello");
    * dbg("debug");
    * load_material("material/bakedColor.filamat", "DefaultMaterial");
    * load_script("script/testEveryThread.as", false);
+   * double randd();
    */
   void script_misc_functions() {
     glb_func("void log(const string &in)", log);
@@ -29,6 +39,7 @@ namespace cfeg {
       bus::load_material);
     glb_func("void load_script(const string &in, bool et=false)",
       bus::load_script);
+    glb_func("double randd()", randd);
   }
 
 }

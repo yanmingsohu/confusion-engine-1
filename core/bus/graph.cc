@@ -1,15 +1,27 @@
 #include "core/bus/bus.h"
 #include "core/bus/graph.h"
 #include "core/bus/includs.h"
+#include "core/singleton.h"
+#include "filament/TransformManager.h"
 
 namespace cfeg::bus {
+
+  GraphManager::GraphManager()
+  : tm(singleton::getEngine().getTransformManager()) {
+  }
+
+
+  filament::TransformManager& GraphManager::getTransformManager() {
+    return tm;
+  }
+
 
   bool GraphManager::runOnce() {
     Req gr;
     if (!q.try_dequeue(gr))
       return false;
     
-    gr.callback();
+    gr.callback(this);
     return true;
   }
 

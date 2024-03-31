@@ -29,10 +29,10 @@ namespace cfeg::bus {
     assert(_running && "bad state");
     _running = false;
 
-    delete _fileLoader;
-    delete _scriptWorks;
-    delete _graphManager;
     delete _goManager;
+    delete _graphManager;
+    delete _scriptWorks;
+    delete _fileLoader;
   }
 
 
