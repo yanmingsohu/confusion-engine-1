@@ -36,7 +36,6 @@ namespace cfeg {
 
   struct Renderable {
     utils::Entity e;
-    filament::TransformManager::Instance trans;
     ~Renderable();
     void operator=(utils::Entity &&other);
     void addtoScreen();
@@ -53,11 +52,11 @@ namespace cfeg {
 
   private:
     StatePool::Handle state;
-    // std::unique_ptr<ObjState> state;
     PrimitiveHandle primitive;
     Renderable renderable;
     Logic logic;
     const ObjID id;
+    bool changedTransform;
 
   public:
     GameObject(PrimitiveHandle, ObjID, Logic&&);

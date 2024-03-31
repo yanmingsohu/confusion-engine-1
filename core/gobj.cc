@@ -35,7 +35,6 @@ namespace cfeg {
   , id(i)
   , logic(std::move(l))
   , state(state_pool.malloc()) {
-    // state = std::make_unique<ObjState>();
   }
 
 
@@ -70,26 +69,31 @@ namespace cfeg {
 
 
   void GameObject::updateTransform(filament::TransformManager& tm) {
+    if (!changedTransform) return;
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
-    tm.setTransform(renderable.trans, mat);
+    tm.setTransform(tm.getInstance(renderable.e), mat);
+    changedTransform = false;
   }
 
 
   void GameObject::rotation(RealNum radian, Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::rotation(radian, reinterpret_cast<RealVec3&>(vec));
+    changedTransform = true;
   }
 
 
   void GameObject::translation(Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::translation(reinterpret_cast<RealVec3&>(vec));
+    changedTransform = true;
   }
   
   
   void GameObject::scaling(Vec3arg& vec) {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::scaling(reinterpret_cast<RealVec3&>(vec));
+    changedTransform = true;
   }
 
 
@@ -109,10 +113,11 @@ namespace cfeg {
 
 
   void Renderable::release() {
-    if (!e.isNull()) {
+    if (e) {
       removeScreen();
       singleton::getEngine().getTransformManager().destroy(e);
       utils::EntityManager::get().destroy(e);
+      singleton::getEngine().destroy(e);
     }
   }
 
@@ -122,8 +127,6 @@ namespace cfeg {
     e = other;
     auto &tm = singleton::getEngine().getTransformManager(); 
     tm.create(e);
-    trans = tm.getInstance(e);
-    printf("\n:(%x %x)\n", e, trans);
   }
 
 
