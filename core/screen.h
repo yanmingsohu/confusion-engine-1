@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <utils/Entity.h>
 #include <string>
-#include <map>
+#include <unordered_map>
 #include <memory>
 #include "core/fs.h"
 #include "core/types.h"
@@ -148,7 +148,7 @@ namespace cfeg {
 
   class MaterialFactory : NoCopy {
   private:
-    std::map<std::string, Mat*> materials;
+    std::unordered_map<std::string, Mat*> materials;
     Mat* defaultMat;
 
     void releaseMaterial();

@@ -2,7 +2,7 @@
 #include <memory>
 #include <stdint.h>
 #include <functional>
-#include <map>
+#include <unordered_map>
 #include <string>
 #include <cassert>
 #include <vector>
@@ -32,7 +32,7 @@ namespace cfeg {
     struct Wrap;
     typedef std::string Key;
     typedef T* PValue;
-    typedef std::map<Key, Wrap> Cache;
+    typedef std::unordered_map<Key, Wrap> Cache;
 
   private:
     struct Clearer {

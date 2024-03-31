@@ -2,7 +2,6 @@
 #include <memory>
 #include <stdint.h>
 #include <functional>
-#include <map>
 #include <string>
 #include <cassert>
 #include <vector>

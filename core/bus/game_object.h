@@ -8,6 +8,7 @@
 #include <mutex>
 #include <vector>
 #include <atomic>
+#include <unordered_map>
 
 class asIScriptContext;
 
@@ -27,9 +28,9 @@ namespace cfeg::bus {
     using GOH     = cfeg::HGameObject;
     using Meta    = GameObjectMeta;
     using Queue   = moodycamel::BlockingConcurrentQueue<Req>;
-    using Types   = std::map<std::string, Meta>;
+    using Types   = std::unordered_map<std::string, Meta>;
     using Guard   = std::lock_guard<std::mutex>;
-    using GArray  = std::map<ObjID, GOH>;
+    using GArray  = std::unordered_map<ObjID, GOH>;
     using PrimitiveCache = cfeg::Primitive::Cache;
 
     //TODO: bind game object.
