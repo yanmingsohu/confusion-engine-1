@@ -6,6 +6,7 @@
 #include <string>
 #include <cassert>
 #include <vector>
+#include <mutex>
 #include "core/fs.h"
 
 
@@ -30,9 +31,10 @@ namespace cfeg {
   template<class T> class ResCache {
   public:
     struct Wrap;
-    typedef std::string Key;
-    typedef T* PValue;
-    typedef std::unordered_map<Key, Wrap> Cache;
+    using Key     = std::string;
+    using PValue  = T*;
+    using Cache   = std::unordered_map<Key, Wrap>;
+    using Guard   = std::lock_guard<std::mutex>;
 
   private:
     struct Clearer {
@@ -42,7 +44,7 @@ namespace cfeg {
       Clearer(ResCache& _rc, PValue _v) : rc(_rc), v(_v) {}
 
       ~Clearer() {
-        rc.cache.erase(v->indexKey());
+        rc.erase(v);
         delete v;
         v = 0;
       }
@@ -87,6 +89,12 @@ namespace cfeg {
 
   private:
     Cache cache;
+    std::mutex lock;
+
+    void erase(PValue v) {
+      Guard guard(lock);
+      cache.erase(v->indexKey());
+    }
 
   public:
     ResCache() {}
@@ -102,6 +110,7 @@ namespace cfeg {
         throw std::exception("Is exists index of Value in Cache");
       }
 
+      Guard guard(lock);
       Wrap w(pc, v);
       typename Cache::value_type pair(v->indexKey(), w);
       auto res = cache.insert(pair);
@@ -116,6 +125,7 @@ namespace cfeg {
     }
 
     Handle get(const Key k) {
+      Guard guard(lock);
       typename Cache::iterator pos = cache.find(k);
       if (pos == cache.end()) {
         return Handle();
@@ -126,12 +136,13 @@ namespace cfeg {
 
 
   /**
-   * 缓存友好的对象池, 线程不安全
+   * 缓存友好的对象池,
    * 需要对 block_size 各种情况进行性能测试
    */
   template<class T, int BlockSize = 1024> class ObjectPool {
   private:
-    using This = ObjectPool<T>*;
+    using This  = ObjectPool<T>*;
+    using Guard = std::lock_guard<std::mutex>;
     struct Free;
 
     struct Item {
@@ -152,7 +163,10 @@ namespace cfeg {
 
     void recycle(Item* i) {
       i->_free();
-      this->push(i->pos);
+      {
+        Guard guard(lock);
+        this->push(i->pos);
+      }
     }
 
   public:
@@ -185,6 +199,7 @@ namespace cfeg {
     };
 
     using Frees = std::vector<Free>;
+    std::mutex lock;
     Frees frees;
 
     struct Block {
@@ -204,15 +219,19 @@ namespace cfeg {
     Blocks blocks;
 
     Handle findFree() {
-      if (frees.size() <= 0) {
-        int bi = blocks.size();
-        blocks.push_back(std::move(Block(this, bi)));
-      }
+      Item *i = 0;
+      {
+        Guard guard(lock);
+        if (frees.size() <= 0) {
+          int bi = blocks.size();
+          blocks.push_back(std::move(Block(this, bi)));
+        }
 
-      Free &f = frees.back();
-      Item &i = blocks[f.block_index].items[f.array_index];
-      Handle h(this, &i);
-      frees.pop_back();
+        Free &f = frees.back();
+        i = &(blocks[f.block_index].items[f.array_index]);
+        frees.pop_back();
+      }
+      Handle h(this, i);
       return h;
     }
 

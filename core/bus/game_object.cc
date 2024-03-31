@@ -68,7 +68,7 @@ namespace cfeg::bus {
     gameObjects.insert(GArray::value_type(id, wk));
         
     //TODO: fix fail
-    // graphManager()->push(GraphManager::Req([=](GraphManager* gm){
+    // graphManager()->push(GraphManager::Req([gh, wk](GraphManager* gm){
       gh->buildRenderable();
       
       scriptWorks()->push(

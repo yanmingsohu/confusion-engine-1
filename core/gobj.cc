@@ -5,6 +5,8 @@
 #include "core/singleton.h"
 #include "core/script/script.h"
 #include "core/log.h"
+#include "core/bus/bus.h"
+#include "core/bus/graph.h"
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 #include "filament/Scene.h"
@@ -114,10 +116,14 @@ namespace cfeg {
 
   void Renderable::release() {
     if (e) {
-      removeScreen();
-      singleton::getEngine().getTransformManager().destroy(e);
-      utils::EntityManager::get().destroy(e);
-      singleton::getEngine().destroy(e);
+      using GM = bus::GraphManager;
+      utils::Entity t = e;
+      bus::graphManager()->push(GM::Req([t](GM* gm){
+        singleton::getScreen().getScene()->remove(t);
+        singleton::getEngine().getTransformManager().destroy(t);
+        utils::EntityManager::get().destroy(t);
+        singleton::getEngine().destroy(t);
+      }));
     }
   }
 
