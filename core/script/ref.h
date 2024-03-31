@@ -6,14 +6,14 @@ class asIScriptModule;
 class asIScriptContext;
 
 namespace cfeg {
-  
+
+
   template<class So> class SoRefConstructor {
   public:
     inline void operator()(So* p) {
       p->AddRef();
     }
   };
-
 
   template<class So> class SoRefAddRef {
   public:
@@ -22,7 +22,6 @@ namespace cfeg {
     }
   };
 
-
   template<class So> class SoRefRelease {
   public:
     inline void operator()(So* p) {
@@ -30,18 +29,32 @@ namespace cfeg {
     }
   };
 
+  template<class So> class SoRefCloneCheck {
+  public:
+    enum { Clone = true };
+    static constexpr  inline char Msg[] = "ok";
+  };
+
 
   template<> class SoRefAddRef<asIScriptModule> {
   public:
     inline void operator()(asIScriptModule* p) {}
   };
+
   template<> class SoRefRelease<asIScriptModule> {
   public:
     void operator()(asIScriptModule* p);
   };
+
   template<> class SoRefConstructor<asIScriptModule> {
   public:
     inline void operator()(asIScriptModule* p) {}
+  };
+
+  template<> class SoRefCloneCheck<asIScriptModule> {
+  public:
+    enum { Clone = false };
+    static constexpr  inline char Msg[] = "Cannot clone asIScriptModule ref.";
   };
 
 
@@ -57,25 +70,34 @@ namespace cfeg {
   };
 
 
-  template<class So> 
-  class SoRef {
+  template<class So> class SoRef {
   private:
     So *p;
+
   public:
-    SoRef() : p(0) {}
+    SoRef() : p(0) {
+    }
+
     SoRef(So *so) : p(so) {
       if (p) SoRefConstructor<So>()(p);
     }
+
     ~SoRef() {
       reset();
     }
+
     SoRef(SoRef& o) : p(o.p) {
-      // p->AddRef();
+      // SoRefCloneCheck<So>::Msg, error C1001
+      static_assert(SoRefCloneCheck<So>::Clone);
       if (p) SoRefAddRef<So>()(p);
     }
+
     SoRef(SoRef&& o) : p(o.p) {
+      o.p = 0;
     }
-    SoRef& operator=(SoRef& o) {
+
+    inline SoRef& operator=(SoRef& o) {
+      static_assert(SoRefCloneCheck<So>::Clone);
       if (o.p != p) {
         reset();
         p = o.p;
@@ -83,23 +105,30 @@ namespace cfeg {
       }
       return *this;
     }
-    SoRef& operator=(SoRef&& o) {
+
+    inline SoRef& operator=(SoRef&& o) {
       p = o.p;
       o.p = 0;
       return *this;
     }
+
     inline void reset() {
       if (p) {
-        // p->Release();
         SoRefRelease<So>()(p);
         p = 0;
       }
     }
+
     inline So* operator->() {
       return p;
     }
+
     inline So* get() {
       return p;
+    }
+
+    inline explicit operator bool() {
+      return p != 0;
     }
   };
 
