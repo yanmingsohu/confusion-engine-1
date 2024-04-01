@@ -107,7 +107,7 @@ add_subdirectory(bullet3)
 set(BULLET_LIBRARIES # copy from bullet3/CMakeLists.txt
     LinearMath Bullet3Common BulletInverseDynamics 
     BulletCollision BulletDynamics BulletSoftBody)
-target_link_libraries(coreLib PUBLIC ${BULLET_LIBRARIES}) 
+target_link_libraries(coreLib PRIVATE ${BULLET_LIBRARIES}) 
 target_include_directories(coreLib PUBLIC bullet3/src) 
 
 
@@ -116,7 +116,7 @@ file(GLOB_RECURSE filamentLib
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
 target_include_directories(coreLib PUBLIC 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
-target_link_libraries(coreLib PUBLIC ${filamentLib})
+target_link_libraries(coreLib PRIVATE ${filamentLib})
 
 
 # daScript [not used]

@@ -289,7 +289,6 @@ namespace cfeg {
     const char* name = aimat->GetName().C_Str();
     auto mat = mf.getMat(name, true, false);
     if (mat) {
-      // rb.material(index, mat);
       pri->set(index, mat);
     } else {
       Debug("    Cannot bind material '{}'", name);
