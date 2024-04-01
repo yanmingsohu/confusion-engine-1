@@ -2,7 +2,7 @@
 #include "core/game.h"
 #include "core/fs.h"
 #include "core/screen.h"
-#include "core/guio.h"
+#include "core/gui/guio.h"
 #include "core/script/script.h"
 #include "core/bus/bus.h"
 #include "core/resource.h"

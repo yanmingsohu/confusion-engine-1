@@ -20,6 +20,7 @@
 #include "core/singleton.h"
 #include "core/log.h"
 #include "core/fs.h"
+#include "core/gui/guio.h"
 
 #include "SDL3/SDL.h"
 #include <assert.h>
@@ -85,8 +86,11 @@ namespace cfeg {
   }
 
 
-  Screen::Screen() : run(false), title(APP_NAME) {
-    event = new SDL_Event;
+  Screen::Screen() 
+  : run(false)
+  , title(APP_NAME)
+  , event(std::make_unique<SDL_Event>())
+  , gui(std::make_unique<Gui>()) {
   }
 
 
@@ -133,6 +137,7 @@ namespace cfeg {
     view->setScene(scene);
     view->setViewport({ 0, 0, 800, 600 });
     
+    gui->init(sdl_win, native_win);
     run = true;
     return true;
   }
@@ -167,7 +172,6 @@ namespace cfeg {
 
 
   void Screen::releaseSDL() {
-    delete event;
     if (sdl_win) {
       SDL_DestroyWindow(sdl_win);
     }
@@ -176,7 +180,7 @@ namespace cfeg {
 
 
   void Screen::oneFrame() {
-    if (SDL_PollEvent(event)) {
+    if (SDL_PollEvent(event.get())) {
       if (event->type == SDL_EVENT_QUIT) {
         Info("Quit event");
         run = false;
@@ -187,6 +191,7 @@ namespace cfeg {
       renderer->render(view);
       renderer->endFrame();
     }
+    gui->oneFrame(event.get());
   }
 
 

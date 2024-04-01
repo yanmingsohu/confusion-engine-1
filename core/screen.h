@@ -9,7 +9,7 @@
 #include "core/singleton.h"
 #include "filament/Engine.h"
 
-class SDL_Window;
+struct SDL_Window;
 union SDL_Event;
 
 namespace filament {
@@ -33,6 +33,7 @@ namespace cfeg {
   class Mat;
   class Screen;
   class Skybox;
+  class Gui;
 
 
   // 保持一个 Filament 对象, 不能复制, 不能释放所有权.
@@ -112,8 +113,9 @@ namespace cfeg {
 
   class Screen : NoCopy {
   private:
+    std::unique_ptr<SDL_Event> event;
+    std::unique_ptr<Gui> gui;
     SDL_Window *sdl_win = 0;
-    SDL_Event *event = 0;
     filament::Renderer* renderer = 0;
     filament::SwapChain* swapChain = 0;
     filament::Camera* camera = 0;

@@ -83,10 +83,14 @@ set(imguiSrc
     ${imguiDir}/imgui.cpp 
     ${imguiDir}/imgui_draw.cpp 
     ${imguiDir}/imgui_tables.cpp
-    ${imguiDir}/imgui_widgets.cpp)
+    ${imguiDir}/imgui_widgets.cpp
+    ${imguiDir}/backends/imgui_impl_sdl3.cpp
+    ${imguiDir}/backends/imgui_impl_win32.cpp
+    )
 add_library(imguiLib OBJECT ${imguiSrc})
 target_include_directories(imguiLib PUBLIC ${imguiDir})
 target_link_libraries(coreLib PUBLIC imguiLib)
+target_link_libraries(imguiLib PUBLIC SDL3::SDL3-static)
 
 
 # SDL

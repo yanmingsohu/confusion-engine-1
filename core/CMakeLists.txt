@@ -3,7 +3,6 @@ set(coreSrc
   core/fs.cc
   core/screen.cc
   core/frame.cc
-  core/guio.cc
   core/game.cc
   core/resource.cc
   core/singleton.cc
@@ -13,6 +12,8 @@ set(coreSrc
 
   core/primitive/primitive_builder.cc
   core/primitive/primitive.cc
+
+  core/gui/guio.cc
   
   core/bus/bus.cc
   core/bus/file_loader.cc
