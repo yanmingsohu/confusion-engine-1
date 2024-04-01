@@ -163,7 +163,7 @@ namespace cfeg {
   bool FileSystem::readFile(string filename, char **buf, fileLength &size) {
     auto file = PHYSFS_openRead(filename.c_str());
     if (!file) {
-      Error("cannot open file {} {}", filename, PHYSFS_getLastError());
+      Error("Cannot open file `{}`, {}", filename, PHYSFS_getLastError());
       return false;
     }
     size = PHYSFS_fileLength(file);

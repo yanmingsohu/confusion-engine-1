@@ -86,7 +86,7 @@ namespace cfeg {
 
 
   static asIScriptFunction* findFunction(
-      SoRef<asIScriptModule>& mod, const char* name) 
+      SoRef<asIScriptModule>& mod, const char* name, bool optionFound = false) 
   {
     if (!mod) {
       Error("findFunction: Module is null");
@@ -95,7 +95,11 @@ namespace cfeg {
     // 此时 fn 引用计数为 0
     asIScriptFunction* fn = mod->GetFunctionByName(name);
     if (!fn) {
-      Error("findFunction: Not found `{}`", name);
+      if (optionFound) {
+        Debug("findFunction: skip function `{}`", name);
+      } else {
+        Error("findFunction: Not found `{}`", name);
+      }
     }
     return fn;
   }
@@ -109,7 +113,7 @@ namespace cfeg {
     InternalFunctions(asIScriptModule* _mod) {
       mod = _mod;
       s_init = findFunction(mod, "init");
-      s_loop = findFunction(mod, "loop");
+      s_loop = findFunction(mod, "loop", true);
     }
   };
 

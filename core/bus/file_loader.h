@@ -14,7 +14,9 @@ namespace cfeg::bus {
       Callback callback;
 
       Req() = default;
-      Req(std::string& f, Callback c) : filename(f), callback(c) {}
+      Req(std::string& f, Callback c) : filename(trim(f)), callback(c) {}
+
+      static std::string trim(std::string&i);
     };
 
     using Queue = cfeg::bus::Queue<Req>;

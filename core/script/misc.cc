@@ -31,6 +31,7 @@ namespace cfeg {
    * load_material("material/bakedColor.filamat", "DefaultMaterial");
    * load_script("script/testEveryThread.as", false);
    * double randd();
+   * void loadScriptList("script/script_list.txt")
    */
   void script_misc_functions() {
     glb_func("void log(const string &in)", log);
@@ -40,6 +41,7 @@ namespace cfeg {
     glb_func("void load_script(const string &in, bool et=false)",
       bus::load_script);
     glb_func("double randd()", randd);
+    glb_func("void loadScriptList(string &in)", bus::loadScriptList);
   }
 
 }

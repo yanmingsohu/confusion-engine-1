@@ -2,6 +2,7 @@
 #include "core/bus/includs.h"
 #include "core/bus/file_loader.h"
 #include "core/frame.h"
+#include <sstream>
 
 namespace cfeg::bus {
 
@@ -273,4 +274,19 @@ namespace cfeg::bus {
     fileLoader()->push(FileLoaderManager::Req(filename, fcb));
   }
   
+
+  void loadScriptList(std::string path) {
+    auto fcb = [](std::string& fn, FixBuffer buf) {
+      Info("Load scripts from `{}`", fn);
+      std::istringstream ibuf(buf.string());
+      std::string line;
+
+      while (std::getline(ibuf, line)) {
+        if (line[0] == '#') continue;
+        load_script(line, false);
+      }
+    };
+    
+    fileLoader()->push(FileLoaderManager::Req(path, fcb));
+  }
 }

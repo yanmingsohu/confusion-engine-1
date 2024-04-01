@@ -1,6 +1,7 @@
 #include "core/bus/bus.h"
 #include "core/bus/file_loader.h"
 #include "core/bus/includs.h"
+#include <cctype>
 
 namespace cfeg::bus {
 
@@ -42,6 +43,17 @@ namespace cfeg::bus {
     };
 
     fileLoader()->push(FileLoaderManager::Req(filename, fcb));
+  }
+
+
+  std::string FileLoaderManager::Req::trim(std::string& s) {
+    int st = 0;
+    int ed = s.size()-1;
+
+    while (std::isspace(s[st])) ++st;
+    while (std::isspace(s[ed])) --ed;
+
+    return s.substr(st, ed+1);
   }
 
 }

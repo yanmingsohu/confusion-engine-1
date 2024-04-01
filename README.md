@@ -15,6 +15,12 @@ clen: `make clean`
 
 ~~ add `add_compile_options("/MT$<$<CONFIG:Debug>:d>")` to `physfs` projects. ~~
 
+# Design
+
+## Mod
+
+mod 目录: `/mods/[modename]/modinfo.txt`
+引擎扫描 `/mods/` 目录中的所有子目录并尝试读取 modinfo.txt 文件.
 
 # Reference
 
