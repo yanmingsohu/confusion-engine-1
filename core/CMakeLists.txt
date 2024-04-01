@@ -6,12 +6,13 @@ set(coreSrc
   core/guio.cc
   core/game.cc
   core/resource.cc
-  core/primitive_builder.cc
   core/singleton.cc
   core/helper.cc
   core/gobj.cc
-  core/primitive.cc
   core/log.cc
+
+  core/primitive/primitive_builder.cc
+  core/primitive/primitive.cc
   
   core/bus/bus.cc
   core/bus/file_loader.cc

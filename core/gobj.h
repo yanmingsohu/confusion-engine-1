@@ -1,6 +1,6 @@
 #pragma once
 #include "core/config.h"
-#include "core/primitive.h"
+#include "core/primitive/primitive.h"
 #include "core/types.h"
 #include "core/frame.h"
 #include "core/script/ref.h"

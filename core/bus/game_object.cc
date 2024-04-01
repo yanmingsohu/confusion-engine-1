@@ -1,7 +1,7 @@
 #include "core/bus/game_object.h"
 #include "core/bus/includs.h"
 #include "core/bus/graph.h"
-#include "core/primitive.h"
+#include "core/primitive/primitive.h"
 #include "core/script/script.h"
 #include "core/singleton.h"
 #include "angelscript.h"

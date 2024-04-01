@@ -8,7 +8,7 @@
 #include "core/resource.h"
 #include "core/singleton.h"
 #include "core/helper.h"
-#include "core/primitive.h"
+#include "core/primitive/primitive.h"
 #include "core/log.h"
 #include "core/frame.h"
 

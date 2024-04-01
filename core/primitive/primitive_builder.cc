@@ -21,7 +21,7 @@
 #include "core/screen.h"
 #include "core/resource.h"
 #include "core/singleton.h"
-#include "core/primitive.h"
+#include "core/primitive/primitive.h"
 #include "core/log.h"
 
 using namespace filament;
@@ -314,7 +314,6 @@ namespace cfeg {
   }
 
 
-  //TODO: 创建游戏实体
   Primitive::Ref build_3d_model(ModelData &s, std::string &key) {
     Debug("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
