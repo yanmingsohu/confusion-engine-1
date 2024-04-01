@@ -22,7 +22,7 @@ namespace cfeg {
   using RealVec3 = filament::math::vec3<RealNum>;
   static StatePool state_pool;
   
-  static_assert(sizeof(RealMat4) == sizeof(Mat4), "bat mat size");
+  static_assert(sizeof(RealMat4) == sizeof(Mat4), "bad mat size");
 
 
   HGameObject createGameObject(GameObject::PrimitiveHandle h,
@@ -47,11 +47,13 @@ namespace cfeg {
 
   void GameObject::show() {
     renderable.addtoScreen();
+    is_display = true;
   }
 
 
   void GameObject::hide() {
     renderable.removeScreen();
+    is_display = false;
   }
 
 
@@ -70,11 +72,17 @@ namespace cfeg {
   }
 
 
-  void GameObject::updateTransform(filament::TransformManager& tm) {
-    if (!changedTransform) return;
-    auto& mat = reinterpret_cast<RealMat4&>(state->mat);
-    tm.setTransform(tm.getInstance(renderable.e), mat);
-    changedTransform = false;
+  bool GameObject::needUpdateDisplay() {
+    return changedTransform && is_display;
+  }
+
+
+  void GameObject::updateDisplay(filament::TransformManager& tm) {
+    if (changedTransform) {
+      auto& mat = reinterpret_cast<RealMat4&>(state->mat);
+      tm.setTransform(tm.getInstance(renderable.e), mat);
+      changedTransform = false;
+    }
   }
 
 
@@ -96,6 +104,16 @@ namespace cfeg {
     auto& mat = reinterpret_cast<RealMat4&>(state->mat);
     mat *= RealMat4::scaling(reinterpret_cast<RealVec3&>(vec));
     changedTransform = true;
+  }
+
+
+  void GameObject::getPosition(Vec3arg& vec) {
+    state->mat.getPosition(vec);
+  }
+    
+    
+  void GameObject::getDirection(Vec3arg& vec) {
+    state->mat.getDirection(vec);
   }
 
 

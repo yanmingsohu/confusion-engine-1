@@ -35,6 +35,8 @@ namespace cfeg {
    * ...
    * put_object_meta(t1);
    * uint id = make_game_object("camera");
+   * put_object_meta(GameObjectMeta &in)
+   * remove_game_object(uint)
    */
   static void func_inf() {
     glb_func("uint make_game_object(string &in)", bus::make_game_object);
@@ -45,7 +47,14 @@ namespace cfeg {
 
   /**
    * GameObject@ a;
-   * a.show();
+   * a.show()
+   * a.hide()
+   * a.getId()
+   * a.rotation(double, Vec3d &in)
+   * a.translation(Vec3d &in)
+   * a.scaling(Vec3d &in)
+   * a.getPosition(Vec3d &out)
+   * a.getDirection(Vec3d &out)
    */
   static void game_obj_inf() {
     using O = GameObject;
@@ -57,6 +66,8 @@ namespace cfeg {
     gobj.method("void rotation(double, Vec3d &in)", asMETHOD(O, rotation));
     gobj.method("void translation(Vec3d &in)", asMETHOD(O, translation));
     gobj.method("void scaling(Vec3d &in)", asMETHOD(O, scaling));
+    gobj.method("void getPosition(Vec3d &out)", asMETHOD(O, getPosition));
+    gobj.method("void getDirection(Vec3d &out)", asMETHOD(O, getDirection));
   }
 
 

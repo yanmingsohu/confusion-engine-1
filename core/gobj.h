@@ -20,8 +20,6 @@ namespace cfeg {
 
 
   struct ObjState {
-    Vec4d loc;
-    Vec4d dir;
     Mat4 mat;
     double speed;
     // 测量速度的最后时间(秒)
@@ -57,6 +55,7 @@ namespace cfeg {
     Logic logic;
     const ObjID id;
     bool changedTransform;
+    bool is_display;
 
   public:
     GameObject(PrimitiveHandle, ObjID, Logic&&);
@@ -68,10 +67,13 @@ namespace cfeg {
     void rotation(RealNum radian, Vec3arg&);
     void translation(Vec3arg&);
     void scaling(Vec3arg&);
+    void getPosition(Vec3arg& vec);
+    void getDirection(Vec3arg& vec);
 
     void onFrame(double);
     void bind(SoRef<asIScriptContext>&);
-    void updateTransform(filament::TransformManager& tm);
+    bool needUpdateDisplay();
+    void updateDisplay(filament::TransformManager& tm);
     // 在显示线程中调用
     void buildRenderable();
   };

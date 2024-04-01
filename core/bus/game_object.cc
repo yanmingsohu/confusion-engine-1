@@ -136,4 +136,17 @@ namespace cfeg::bus {
       }));
   }
 
+
+  bool GameObjectManager::Work::loop(double sec) {
+    gameObj->onFrame(sec);
+
+    if (gameObj->needUpdateDisplay()) {
+      GOH go = gameObj;
+      graphManager()->push(GraphManager::Req([go](GraphManager* gm){
+        go->updateDisplay(gm->getTransformManager());
+      }));
+    }
+    return flag->load() == Flag::Running;
+  }
+
 }

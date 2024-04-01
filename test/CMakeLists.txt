@@ -8,6 +8,9 @@
 # add_executable(tres test/res.cc)
 # target_link_libraries(tres PRIVATE ${allLib})
 
+add_executable(tmat test/mat.cc)
+target_link_libraries(tmat PRIVATE ${allLib})
+
 # add_executable(tDa test/da.cc ${allLib})
 # add_executable(tfilament test/filamentdemo.cc ${allLib} $<TARGET_OBJECTS:filamentRs>)
 # add_executable(tScreen test/screen.cc ${allLib})

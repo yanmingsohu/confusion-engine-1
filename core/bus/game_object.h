@@ -53,17 +53,9 @@ namespace cfeg::bus {
       : gameObj(g)
       , flag(std::make_shared<FlagT>(Flag::Running)) {}
 
+      bool loop(double sec) override;
       bool init() override {
         return true;
-      }
-      bool loop(double sec) override {
-        gameObj->onFrame(sec);
-
-        GOH go = gameObj;
-        graphManager()->push(GraphManager::Req([go](GraphManager* gm){
-          go->updateTransform(gm->getTransformManager());
-        }));
-        return flag->load() == Flag::Running;
       }
       Action* copy() override {
         return 0;

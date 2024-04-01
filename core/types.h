@@ -119,6 +119,30 @@ namespace cfeg {
       buf += '}';
       return buf;
     }
+
+    inline void getPosition(Vec3<T>& vec) {
+      vec.x = v[12];
+      vec.y = v[13];
+      vec.z = v[14];
+    }
+
+    inline void getDirection(Vec3<T>& vec) {
+      vec.x = v[8];
+      vec.y = v[9];
+      vec.z = v[10];
+    }
+
+    inline void getUpDirection(Vec3<T>& vec) {
+      vec.x = v[4];
+      vec.y = v[5];
+      vec.z = v[6];
+    }
+
+    inline void getXDirection(Vec3<T>& vec) {
+      vec.x = v[0];
+      vec.y = v[1];
+      vec.z = v[2];
+    }
   };
 
   using Mat4f = Mat44<float>;
