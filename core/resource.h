@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <string>
 #include <cassert>
-#include <vector>
+#include <deque>
 #include <mutex>
 #include "core/fs.h"
 
@@ -143,31 +143,39 @@ namespace cfeg {
   private:
     using This  = ObjectPool<T>*;
     using Guard = std::lock_guard<std::mutex>;
-    struct Free;
+    using Index = unsigned short;
+    struct Pos;
+
+    static_assert(sizeof(Index) >= 2);
+    static_assert(BlockSize < 0xFFFF);
 
     struct Item {
-      bool isFree;
-      Free pos;
+      Pos pos;
       char obj[sizeof(T)];
 
       Item() {}
-      void _new() {
+
+      inline void _new() {
         new (obj) T();
-        isFree = false;
       }
-      void _free() {
+      inline void _free() {
         ((T*)(obj))->~T();
-        isFree = true;
       }
     };
 
-    void recycle(Item* i) {
-      i->_free();
-      {
-        Guard guard(lock);
-        this->push(i->pos);
+    struct ItemDeleter {
+      This root;
+      
+      ItemDeleter(This r) : root(r) {}
+
+      void operator()(Item* i) const {
+        i->_free();
+        {
+          Guard guard(root->lock);
+          root->push(i->pos);
+        }
       }
-    }
+    };
 
   public:
     static const int block_size = BlockSize;
@@ -177,65 +185,68 @@ namespace cfeg {
     private:
       std::shared_ptr<Item> item;
 
-      Handle(This r, Item *i) 
-      : item(i, [=](Item* i) { r->recycle(i); }) 
-      {
+      Handle(Item *i, ItemDeleter idel) 
+      : item(i, idel) {
         i->_new();
       }
       
     public:
       Handle() {}
       virtual ~Handle() {}
-      T* operator->() {
+      inline T* operator->() {
         return reinterpret_cast<T*>(&item->obj);
       }
       explicit operator bool() const { return static_cast<bool>(item); }
     };
 
   private:
-    struct Free {
-      int block_index = 0;
-      int array_index = 0;
+    struct Block;
+    struct Pos {
+      Block* block_index = 0;
+      Index array_index = 0;
+
+      inline Item *get() {
+        return block_index->get(array_index);
+      }
     };
 
-    using Frees = std::vector<Free>;
+    using Frees = std::deque<Pos>;
     std::mutex lock;
     Frees frees;
 
     struct Block {
       Item items[block_size];
-      int block_index;
 
-      Block(This root, int bi) : block_index(bi) {
-        for (int i=0; i<block_size; ++i) {
-          items[i].pos = Free{block_index, i};
-          items[i].isFree = true;
+      Block(This root) {
+        for (Index i=0; i<block_size; ++i) {
+          items[i].pos = Pos{this, i};
           root->push(items[i].pos);
         }
       }
+
+      inline Item* get(Index i) {
+        return &items[i];
+      }
     };
 
-    using Blocks = std::vector<Block>;
+    using Blocks = std::deque<Block>;
     Blocks blocks;
 
     Handle findFree() {
-      Item *i = 0;
+      Item *item = 0;
       {
         Guard guard(lock);
         if (frees.size() <= 0) {
-          int bi = blocks.size();
-          blocks.push_back(std::move(Block(this, bi)));
+          blocks.emplace_back(this);
         }
 
-        Free &f = frees.back();
-        i = &(blocks[f.block_index].items[f.array_index]);
+        item = frees.back().get();
         frees.pop_back();
       }
-      Handle h(this, i);
-      return h;
+      return Handle(item, ItemDeleter(this));
     }
 
-    void push(Free& f) {
+    inline void push(Pos& f) {
       frees.push_back(std::move(f));
     }
 
@@ -251,5 +262,6 @@ namespace cfeg {
       printf("%d blocks, %d free\n", blocks.size(), frees.size());
     }
   };
+
   
 }

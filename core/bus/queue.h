@@ -1,11 +1,14 @@
 #pragma once
 #include "concurrentqueue/blockingconcurrentqueue.h"
 #include "core/bus/bus.h"
+#include "core/log.h"
 #include <atomic>
 #include <chrono>
 
 namespace cfeg::bus {
 
+  // 带有计数器的队列, 在退出时阻止对象进入队列. 
+  // 防止释放时阻塞线程.
   template<class T> class Queue {
   public:
     using Real = moodycamel::BlockingConcurrentQueue<T>;
@@ -17,8 +20,10 @@ namespace cfeg::bus {
 
     void clean() {
       T tmp;
-      while (c > 0) {
-        if (!tryPop(tmp)) break;
+      if (c > 0) {
+        cfeg::Debug("Clean queue {}", c);
+      }
+      while (c > 0 && tryPop(tmp)) {
       }
     }
 
