@@ -118,9 +118,11 @@ target_include_directories(coreLib PUBLIC bullet3/src)
 # filament - a real-time physically based rendering engine for ...
 file(GLOB_RECURSE filamentLib 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
-target_include_directories(coreLib PUBLIC 
+add_library(filament STATIC core/filament.cc)
+target_link_libraries(filament PUBLIC ${filamentLib})
+target_include_directories(filament PUBLIC 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
-target_link_libraries(coreLib PRIVATE ${filamentLib})
+target_link_libraries(coreLib PRIVATE filament)
 
 
 # daScript [not used]

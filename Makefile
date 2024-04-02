@@ -1,6 +1,7 @@
 mkfile_path := $(abspath $(lastword $(MAKEFILE_LIST)))
 current_dir := $(patsubst %/,%,$(dir $(mkfile_path)))
-build := ${current_dir}/_build
+build_dir := _build
+build := ${current_dir}/$(build_dir)
 
 debug ?= 1
 
@@ -8,9 +9,10 @@ debug ?= 1
 ifeq ($(OS),Windows_NT)
 	CMOPT := -G "Visual Studio 17 2022"
 	exefile := confusion-engine.exe
-	objfile := .obj
+	objfile := -e .obj -e .pch -e .ifc -e .pdb -e .ilk 
 	MSVCR_DBG := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDebug
 	MSVCR_REL := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+	Find := cmd /C dir /S /B 
 else
 	UNAME_S := $(shell uname -s)
 	ifeq ($(UNAME_S),Darwin)
@@ -21,6 +23,7 @@ else
 	
 	exefile := confusion-engine
 	objfile := .o
+	Find := find
 endif
 
 ifeq (${debug},1) 
@@ -34,24 +37,35 @@ endif
 LIBS=$(build)/libs
 
 
-.PHONY: all clean init cleanObj deps allwaydo
+.PHONY: all clean init cleanall deps allwaydo
 .DEFAULT_GOAL := all
 
 init:
 	@echo "OS = $(OS), $(UNAME_S)"
 
+# format: [N : D1 D2]
+# $@ = N, $< = D1, $^ = D1 D2
+#
+# Define variables in the target: `target: A:=1`
+# Variables can only be valid in the current target and dependent targets.
+#
+configuration.% : %
+	cmake $</. -B $(build)/$<.conf $(CMOPT) $(CM_DEF)
 
-$(build)/filament.$(TC): $(build)/filament.tmp/CMakeCache.txt allwaydo
-	cmake --install $(build)/filament.tmp --config $(TC) \
-		--prefix $(build)/filament.$(TC)
+build.% : % configuration.%
+	cmake --build $(build)/$<.conf --config $(TC) --parallel
 
-$(build)/filament.tmp/CMakeCache.txt: filament allwaydo
-	cmake filament/. -B $(build)/filament.tmp $(CMOPT) \
-    -DFILAMENT_SKIP_SAMPLES=ON -DFILAMENT_SUPPORTS_VULKAN=ON \
-    -DFILAMENT_SKIP_SDL2=ON 
-	cmake --build $(build)/filament.tmp --config $(TC) --parallel
+install.% : % build.%
+	cmake --install $(build)/$<.conf --config $(TC) --prefix $(build)/$<.$(TC)
 
-deps: init $(build)/filament.$(TC)
+lib.% : % install.%
+	@echo ">>" Build library %<
+
+
+lib.filament : CM_DEF := -DFILAMENT_SKIP_SAMPLES=ON 
+lib.filament : CM_DEF += -DFILAMENT_SUPPORTS_VULKAN=ON 
+lib.filament : CM_DEF += -DFILAMENT_SKIP_SDL2=ON 
+deps: init lib.filament
 
  
 $(build)/CMakeCache.txt: CMakeLists.txt
@@ -71,9 +85,15 @@ main: init $(build)/$(TC)/$(exefile)
 all: main 
 
 allwaydo:
-	
-cleanObj:
-	find "$(build)/filament.tmp" | grep $(objfile) | xargs rm
 
-clean:
-	rm -rf $(build)
+# find big file:
+# du -a _build | sort -n -r | head -n 20
+clean.%: $(build)/%.conf
+	find "$<" | grep $(objfile) | xargs rm
+	@echo ">>" remove  $<
+	
+clean: clean.filament
+	@echo ">>" Clean library over.
+
+cleanall:
+	rm -rf $(build) 
