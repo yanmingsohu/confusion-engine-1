@@ -154,7 +154,7 @@ namespace cfeg {
 
 
   void Gui::updateFps(float last) {
-    lastUsedtime = last * 1000;
+    lastUsedtime = last;
     ++tframe;
   }
 

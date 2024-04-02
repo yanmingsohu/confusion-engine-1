@@ -47,7 +47,8 @@ namespace cfeg::bus {
     const Uint64 end = SDL_GetPerformanceCounter() + max;
 
     for (;;) {
-      graphManager()->runOnce(maxMS);
+      frame.end();
+      graphManager()->runOnce(frame.frameTime() - frame.usedTime());
 
       auto now = SDL_GetPerformanceCounter();
       if (now >= end) {

@@ -189,14 +189,15 @@ namespace cfeg {
     static auto freq = SDL_GetPerformanceFrequency();
 
     if (renderer->beginFrame(swapChain)) {
-      float used = (SDL_GetPerformanceCounter() - last) / freq;
+      float used = (SDL_GetPerformanceCounter() - last) / freq * 1000;
+      last = SDL_GetPerformanceCounter();
       gui->oneFrame(event.get(), frame);
       gui->updateFps(used);
       renderer->render(view);
       renderer->render(gui->guiView());
       bus::doing_graph_processor(frame);
       renderer->endFrame();
-      last = SDL_GetPerformanceCounter();
+      // singleton::getEngine().flushAndWait();
     }
     
   }
