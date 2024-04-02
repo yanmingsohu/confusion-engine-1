@@ -47,6 +47,7 @@ namespace cfeg {
     Info("Game closing...");
     cfeg::bus::destruction();
     cfeg::singleton::destruction();
+    delete frame;
   }
 
 
@@ -93,7 +94,7 @@ namespace cfeg {
       frame->begin();
       screen.oneFrame(*frame);
       frame->end();
-      frame->print(); //demo
+      // printf("wait %4d\r", (int)frame->waitTime());
       frame->wait();
       sync.nextFrame();
     }

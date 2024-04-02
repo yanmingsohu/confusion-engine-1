@@ -7,6 +7,9 @@
 
 namespace cfeg::bus {
 
+  constexpr int BUSY_COUNT = 30;
+
+
   GraphManager::GraphManager()
   : tm(singleton::getEngine().getTransformManager()) {
   }
@@ -17,9 +20,9 @@ namespace cfeg::bus {
   }
 
 
-  bool GraphManager::runOnce() {
+  bool GraphManager::runOnce(int waittime) {
     Req gr;
-    if (!q.tryPop(gr))
+    if (!q.popTimeout(gr, waittime))
       return false;
     
     gr.callback(this);
@@ -31,19 +34,23 @@ namespace cfeg::bus {
     q.push(std::forward<Req>(g));
   }
 
+
+  bool GraphManager::notBusy() {
+    return q.count() < BUSY_COUNT;
+  }
+
   
   void doing_graph_processor(Frame& frame) {
+    frame.end();
     const int maxMS = frame.frameTime() - frame.usedTime();
     const Uint64 max = maxMS / 1000.0f * SDL_GetPerformanceFrequency();
-    const Uint64 now = SDL_GetPerformanceCounter();
-    const Uint64 end = now + max;
+    const Uint64 end = SDL_GetPerformanceCounter() + max;
 
     for (;;) {
-      if (!graphManager()->runOnce()) {
-        break;
-      }
+      graphManager()->runOnce(maxMS);
 
-      if (SDL_GetPerformanceCounter() >= end) {
+      auto now = SDL_GetPerformanceCounter();
+      if (now >= end) {
         break;
       }
     }

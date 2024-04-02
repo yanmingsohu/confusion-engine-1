@@ -68,7 +68,7 @@ namespace cfeg::bus {
     gameObjects.insert(GArray::value_type(id, wk));
         
     std::mutex& lock = forTypes;
-    //TODO: fix fail
+
     graphManager()->push(GraphManager::Req([gh, wk, &lock](GraphManager* gm){
       Guard guard(lock);
       gh->buildRenderable();
@@ -140,7 +140,7 @@ namespace cfeg::bus {
   bool GameObjectManager::Work::loop(double sec) {
     gameObj->onFrame(sec);
 
-    if (gameObj->needUpdateDisplay()) {
+    if (gameObj->needUpdateDisplay() && graphManager()->notBusy()) {
       GOH go = gameObj;
       graphManager()->push(GraphManager::Req([go](GraphManager* gm){
         go->updateDisplay(gm->getTransformManager());

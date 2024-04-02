@@ -123,7 +123,7 @@ namespace cfeg {
     auto& engine = singleton::getEngine();
     renderer = engine.createRenderer();
     swapChain = engine.createSwapChain(native_win, 
-      filament::SwapChain::CONFIG_HAS_STENCIL_BUFFER);
+        filament::SwapChain::CONFIG_HAS_STENCIL_BUFFER);
 
     cameraEnt = utils::EntityManager::get().create();
     camera = engine.createCamera(cameraEnt);
@@ -177,6 +177,8 @@ namespace cfeg {
 
 
   void Screen::oneFrame(Frame& frame) {
+    static float last = 0;
+
     if (SDL_PollEvent(event.get())) {
       if (event->type == SDL_EVENT_QUIT) {
         Info("Quit event");
@@ -184,13 +186,19 @@ namespace cfeg {
       }
     }
 
+    static auto freq = SDL_GetPerformanceFrequency();
+
     if (renderer->beginFrame(swapChain)) {
-      gui->oneFrame(event.get());
+      float used = (SDL_GetPerformanceCounter() - last) / freq;
+      gui->oneFrame(event.get(), frame);
+      gui->updateFps(used);
       renderer->render(view);
       renderer->render(gui->guiView());
       bus::doing_graph_processor(frame);
       renderer->endFrame();
+      last = SDL_GetPerformanceCounter();
     }
+    
   }
 
 

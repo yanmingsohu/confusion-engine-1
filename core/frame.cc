@@ -26,7 +26,7 @@ namespace cfeg {
 
   void Frame::wait() {
     auto w = waitTime();
-    if (w >= 0) {
+    if (w > 0) {
       SDL_Delay(w);
     }
   }

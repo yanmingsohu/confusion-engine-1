@@ -35,8 +35,8 @@ namespace cfeg::bus {
       if (r) ++c;
     }
 
-    bool popTimeout(T& out) {
-      bool r = q.wait_dequeue_timed(out, std::chrono::seconds(1));
+    bool popTimeout(T& out, int ms = 1000) {
+      bool r = q.wait_dequeue_timed(out, std::chrono::milliseconds(ms));
       if (r) --c;
       return r;
     }
@@ -49,6 +49,10 @@ namespace cfeg::bus {
 
     ~Queue() {
       clean();
+    }
+
+    uint32_t count() {
+      return c;
     }
   };
 

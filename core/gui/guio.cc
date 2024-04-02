@@ -4,6 +4,7 @@
 #include "core/log.h"
 #include "core/gui/guio.h"
 #include "core/singleton.h"
+#include "core/frame.h"
 
 #include <filament/Camera.h>
 #include <filament/Fence.h>
@@ -127,12 +128,13 @@ namespace cfeg {
   }
 
 
-  bool Gui::oneFrame(SDL_Event* event) {
+  bool Gui::oneFrame(SDL_Event* event, Frame& f) {
     // if (!success) return false;
     ImGui_ImplSDL3_ProcessEvent(event);
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
     demo();
+    fps();
     ImGui::Render();
     renderDrawData(ImGui::GetDrawData());
     return true;
@@ -147,6 +149,24 @@ namespace cfeg {
       if (ImGui::Button("Save")) Info("save button click");
       ImGui::InputText("string", buf, IM_ARRAYSIZE(buf));
       ImGui::SliderFloat("float", &f, 0.0f, 1.0f);
+    ImGui::End();
+  }
+
+
+  void Gui::updateFps(float last) {
+    lastUsedtime = last * 1000;
+    ++tframe;
+  }
+
+
+  void Gui::fps() {
+    uint32_t fps = 1000 / lastUsedtime;
+    if (fps > 9999) fps = 9999;
+
+    ImGui::Begin("FPS");
+      ImGui::Text("%8lld", tframe);
+      ImGui::Text("%8.2fms", lastUsedtime);
+      ImGui::Text("%8dfps", fps);
     ImGui::End();
   }
 

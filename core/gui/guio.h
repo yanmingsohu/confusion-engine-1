@@ -22,6 +22,8 @@ namespace cfeg {
     // uint32_t mRenderable = 0;
     // uint32_t mCameraEntity = 0;
     Entitys* es;
+    float lastUsedtime = 0;
+    uint32_t tframe = 0;
 
     void createBuffers(int numRequiredBuffers);
     void populateVertexData(
@@ -35,9 +37,11 @@ namespace cfeg {
     Gui();
     void init(SDL_Window*);
     virtual ~Gui();
-    bool oneFrame(SDL_Event* event);
+    bool oneFrame(SDL_Event* event, Frame& f);
     void renderDrawData(ImDrawData*);
     void demo();
+    void fps();
+    void updateFps(float);
     filament::View* guiView();
   };
   

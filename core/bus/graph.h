@@ -28,8 +28,10 @@ namespace cfeg::bus {
 
   public:
     GraphManager();
-    inline bool runOnce();
+    inline bool runOnce(int waittime);
     void push(Req&& g);
+    // Push tasks that can be ignored
+    bool notBusy();
     filament::TransformManager& getTransformManager();
   };
 
