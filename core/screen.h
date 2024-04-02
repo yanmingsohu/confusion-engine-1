@@ -7,34 +7,14 @@
 #include "core/fs.h"
 #include "core/types.h"
 #include "core/singleton.h"
+#include "core/fila_helper.h"
+#include "core/extdecl.h"
 #include "filament/Engine.h"
-
-struct SDL_Window;
-union SDL_Event;
-
-namespace filament {
-  class Engine;
-  class Renderer;
-  class SwapChain;
-  class Camera;
-  class View;
-  class Scene;
-  class MaterialInstance;
-  class Skybox;
-  class Texture;
-}
 
 
 namespace cfeg {
 
   static const char APP_NAME[] = "Confusion Game Engine";
-
-  class FileSystem;
-  class Mat;
-  class Screen;
-  class Skybox;
-  class Gui;
-
 
   // 保持一个 Filament 对象, 不能复制, 不能释放所有权.
   template<class T>

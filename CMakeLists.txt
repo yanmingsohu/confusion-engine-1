@@ -85,12 +85,12 @@ set(imguiSrc
     ${imguiDir}/imgui_tables.cpp
     ${imguiDir}/imgui_widgets.cpp
     ${imguiDir}/backends/imgui_impl_sdl3.cpp
-    ${imguiDir}/backends/imgui_impl_win32.cpp
+    ${imguiDir}/backends/imgui_impl_sdlrenderer3.cpp
     )
 add_library(imguiLib OBJECT ${imguiSrc})
+target_link_libraries(imguiLib PUBLIC SDL3::SDL3-static)
 target_include_directories(imguiLib PUBLIC ${imguiDir})
 target_link_libraries(coreLib PUBLIC imguiLib)
-target_link_libraries(imguiLib PUBLIC SDL3::SDL3-static)
 
 
 # SDL
@@ -123,6 +123,22 @@ target_link_libraries(filament PUBLIC ${filamentLib})
 target_include_directories(filament PUBLIC 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
 target_link_libraries(coreLib PRIVATE filament)
+
+function(find_filalib libname) 
+    find_library(${libname}_LIB ${libname} 
+        PATHS ${bdp}/filament.conf/libs/${libname}/${CMAKE_BUILD_TYPE}/ 
+        REQUIRED)
+    target_link_libraries(filament PUBLIC ${${libname}_LIB})
+    message(Load ${${libname}_LIB})
+endfunction()
+
+# Compiled filagui uses inconsistent ImGui context
+# target_include_directories(filament PUBLIC filament/libs/filagui/include)
+# find_filalib(filagui)
+# find_filalib(utils)
+# IF (WIN32)
+#     target_link_libraries(filament PRIVATE Shlwapi.lib)
+# endif()
 
 
 # daScript [not used]

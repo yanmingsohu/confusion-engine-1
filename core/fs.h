@@ -1,13 +1,8 @@
 #pragma once
 #include "core/config.h"
+#include "core/extdecl.h"
 #include <string>
 #include <memory>
-
-struct aiScene;
-
-namespace Assimp {
-  class Importer;
-}
 
 
 namespace cfeg {

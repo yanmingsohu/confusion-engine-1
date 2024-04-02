@@ -1,42 +1,43 @@
-#include "guio.h"
 #include "backends/imgui_impl_sdl3.h"
-// #include "backends/imgui_impl_win32.h"
-// #include "filagui/ImGuiHelper.h"
 #include "imgui.h"
+#include "SDL3/SDL.h"
 #include "core/log.h"
+#include "core/gui/guio.h"
+#include "core/singleton.h"
 
 namespace cfeg {
   
+  // see: filament/libs/filagui/src/ImGuiHelper.cpp
   Gui::Gui() {
   }
 
-  void Gui::init(SDL_Window* window, void* nativeWin) {
+  void Gui::init(filament::View* view, SDL_Window* window) {
     IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
+    ImGuiContext* ctx = ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     // ImFont* font = io.Fonts->AddFontDefault();
     io.Fonts->Build();
-    // io.Fonts->GetTexDataAsRGBA32();
+
     // ImGui::PushFont(font);
     ImGui::StyleColorsDark();
 
-    // ImGui_ImplWin32_Init(nativeWin);
-    success = ImGui_ImplSDL3_InitForVulkan(window);
+    success = ImGui_ImplSDL3_InitForSDLRenderer(window, nullptr);
     if (!success) {
-      Error("Init ImGui fail");
+      Error("Init ImGui ImGui_ImplSDL3_InitForSDLRenderer fail");
+      abort();
     }
   }
 
   Gui::~Gui() {
     if (success) {
       ImGui_ImplSDL3_Shutdown();
-      // ImGui_ImplWin32_Shutdown();
       ImGui::DestroyContext();
       success = false;
     }
   }
 
   bool Gui::oneFrame(SDL_Event* event) {
+    return false;
     ImGui_ImplSDL3_ProcessEvent(event);
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();

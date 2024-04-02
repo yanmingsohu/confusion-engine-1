@@ -1,0 +1,45 @@
+#pragma once
+
+struct aiScene;
+struct aiAABB;
+class asIScriptContext;
+
+struct SDL_Window;
+struct SDL_Renderer;
+union SDL_Event;
+
+class ImGuiIO;
+struct ImDrawData;
+
+struct SDL_Window;
+union SDL_Event;
+
+namespace Assimp {
+  class Importer;
+}
+
+namespace filament {
+  class Engine;
+  class VertexBuffer;
+  class IndexBuffer;
+  class Box;
+  class RenderableManager;
+  class MaterialInstance;
+  class Renderer;
+  class SwapChain;
+  class Camera;
+  class View;
+  class Scene;
+  class Skybox;
+  class Texture;
+}
+
+namespace cfeg {
+  class Screen;
+  class MaterialFactory;
+  class FileSystem;
+  class Mat;
+  class Screen;
+  class Skybox;
+  class Gui;
+}

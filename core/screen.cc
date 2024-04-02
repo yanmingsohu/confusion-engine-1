@@ -21,6 +21,7 @@
 #include "core/log.h"
 #include "core/fs.h"
 #include "core/gui/guio.h"
+#include "core/fila_helper.inc"
 
 #include "SDL3/SDL.h"
 #include <assert.h>
@@ -29,14 +30,6 @@
 namespace cfeg {
 
   using string = std::string;
-
-
-  inline filament::math::float4 from(Vec4f v) {
-    return { v.r, v.g, v.b, v.a };
-  }
-  inline filament::math::float3 from(Vec3f v) {
-    return { v.r, v.g, v.b };
-  }
 
 
   bool Texture::build(Texture::Inf& inf) {
@@ -137,7 +130,7 @@ namespace cfeg {
     view->setScene(scene);
     view->setViewport({ 0, 0, 800, 600 });
     
-    gui->init(sdl_win, native_win);
+    gui->init(view, sdl_win);
     run = true;
     return true;
   }

@@ -8,27 +8,12 @@
 
 #include "utils/Entity.h"
 #include "core/resource.h"
-
-struct aiScene;
-struct aiAABB;
-
-
-namespace filament {
-  class Engine;
-  class VertexBuffer;
-  class IndexBuffer;
-  class Box;
-  class RenderableManager;
-  class MaterialInstance;
-}
+#include "core/extdecl.h"
 
 
 namespace cfeg {
 
-  class Screen;
-  class MaterialFactory;
-  
-  
+
   class Primitive : public Res {
   public:
     using Ref = std::unique_ptr<Primitive>;
