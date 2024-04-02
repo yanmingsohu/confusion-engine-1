@@ -49,7 +49,9 @@ namespace cfeg {
 
 
   void Frame::print() {
-    printf(" [ %5lld %5.2fms %5.2fms ] \r", fc++, usedTime(), waitTime());
+    int fps = 1000/usedTime();
+    printf(" [ %5lld %5.2fms %5.2fms %5dfps] \r", 
+      fc++, usedTime(), waitTime(), fps > 9999 ? 9999 : fps);
   }
 
 

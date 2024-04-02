@@ -12,6 +12,7 @@ namespace filament  {
 
 namespace cfeg {
   class Screen;
+  class Frame;
 }
 
 namespace cfeg::bus {
@@ -21,6 +22,7 @@ namespace cfeg::bus {
   class FileLoaderManager;
   class GraphManager;
   class GameObjectManager;
+
 
   struct GameObjectMeta {
     std::string name;
@@ -40,7 +42,7 @@ namespace cfeg::bus {
 
   // 在主线程的渲染循环中调用, 函数应该在执行了 maxMS 指定的毫秒后返回
   // 并在下一次执行时继续未完成的任务.
-  void doing_graph_processor(int maxMS);
+  void doing_graph_processor(Frame&);
 
   void load_script(std::string& filename, bool everyThread=false);
   void load_material(std::string& filename, std::string& mName);

@@ -2,6 +2,7 @@
 #include "core/bus/graph.h"
 #include "core/bus/includs.h"
 #include "core/singleton.h"
+#include "core/frame.h"
 #include "filament/TransformManager.h"
 
 namespace cfeg::bus {
@@ -31,7 +32,8 @@ namespace cfeg::bus {
   }
 
   
-  void doing_graph_processor(int maxMS) {
+  void doing_graph_processor(Frame& frame) {
+    const int maxMS = frame.frameTime() - frame.usedTime();
     const Uint64 max = maxMS / 1000.0f * SDL_GetPerformanceFrequency();
     const Uint64 now = SDL_GetPerformanceCounter();
     const Uint64 end = now + max;

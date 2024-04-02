@@ -91,12 +91,9 @@ namespace cfeg {
     FrameSync& sync = cfeg::singleton::globalSync();
     while (screen.run) {
       frame->begin();
-      screen.oneFrame();
+      screen.oneFrame(*frame);
       frame->end();
       frame->print(); //demo
-      
-      bus::doing_graph_processor(frame->frameTime() - frame->usedTime());
-      frame->end();
       frame->wait();
       sync.nextFrame();
     }

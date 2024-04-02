@@ -22,6 +22,7 @@
 #include "core/fs.h"
 #include "core/gui/guio.h"
 #include "core/fila_helper.inc"
+#include "core/bus/bus.h"
 
 #include "SDL3/SDL.h"
 #include <assert.h>
@@ -98,8 +99,11 @@ namespace cfeg {
       return false;
     }
 
+    const int width = 800;
+    const int height = 600;
+
     sdl_win = SDL_CreateWindow(
-      title.c_str(), 800, 600, SDL_WINDOW_VULKAN);
+      title.c_str(), width, height, SDL_WINDOW_VULKAN);
 
     if (sdl_win == NULL) {
       Error("Error window creation");
@@ -128,9 +132,9 @@ namespace cfeg {
 
     view->setCamera(camera);
     view->setScene(scene);
-    view->setViewport({ 0, 0, 800, 600 });
+    view->setViewport({ 0, 0, width, height });
     
-    gui->init(view, sdl_win);
+    gui->init(sdl_win);
     run = true;
     return true;
   }
@@ -172,7 +176,7 @@ namespace cfeg {
   }
 
 
-  void Screen::oneFrame() {
+  void Screen::oneFrame(Frame& frame) {
     if (SDL_PollEvent(event.get())) {
       if (event->type == SDL_EVENT_QUIT) {
         Info("Quit event");
@@ -181,10 +185,12 @@ namespace cfeg {
     }
 
     if (renderer->beginFrame(swapChain)) {
+      gui->oneFrame(event.get());
       renderer->render(view);
+      renderer->render(gui->guiView());
+      bus::doing_graph_processor(frame);
       renderer->endFrame();
     }
-    gui->oneFrame(event.get());
   }
 
 

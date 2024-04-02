@@ -114,7 +114,7 @@ namespace cfeg {
     virtual ~Screen();
 
     bool init();
-    void oneFrame();
+    void oneFrame(Frame&);
     void addEntity(utils::Entity);
     void setCamera(CameraInf &inf);
     void updateCamera(Vec3f& eye, Vec3f& center, Vec3f& up);

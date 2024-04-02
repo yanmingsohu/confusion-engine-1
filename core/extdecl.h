@@ -18,6 +18,10 @@ namespace Assimp {
   class Importer;
 }
 
+namespace utils {
+  class Entity;
+}
+
 namespace filament {
   class Engine;
   class VertexBuffer;
@@ -25,6 +29,7 @@ namespace filament {
   class Box;
   class RenderableManager;
   class MaterialInstance;
+  class Material;
   class Renderer;
   class SwapChain;
   class Camera;
@@ -32,6 +37,7 @@ namespace filament {
   class Scene;
   class Skybox;
   class Texture;
+  class TextureSampler;
 }
 
 namespace cfeg {
@@ -42,4 +48,5 @@ namespace cfeg {
   class Screen;
   class Skybox;
   class Gui;
+  class Frame;
 }
