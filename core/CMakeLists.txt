@@ -14,7 +14,6 @@ set(coreSrc
   core/primitive/primitive.cc
 
   core/gui/guio.cc
-  core/gui/filagui_resources.c
   
   core/bus/bus.cc
   core/bus/file_loader.cc

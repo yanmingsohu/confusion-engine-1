@@ -18,7 +18,7 @@
 #include <filament/TransformManager.h>
 #include <filament/VertexBuffer.h>
 #include <filament/View.h>
-#include "filament/Viewport.h"
+#include <filament/Viewport.h>
 #include <utils/EntityManager.h>
 
 namespace cfeg {
@@ -52,7 +52,7 @@ namespace cfeg {
     GuiInternal(SDL_Window* window) {
       mEngine = &(singleton::getEngine());
       mScene = mEngine->createScene();
-      mView = mEngine->createView();;
+      mView = mEngine->createView();
 
       // Create a simple alpha-blended 2D blitting material.
       mMaterial = Material::Builder()

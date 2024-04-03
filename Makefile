@@ -59,10 +59,10 @@ install.% : % build.%
 	cmake --install $(build)/$<.conf --config $(TC) --prefix $(build)/$<.$(TC)
 
 lib.% : % install.%
-	@echo ">>" Build library %<
+	@echo ">>" Build library $<
 
 
-lib.filament : CM_DEF := -DFILAMENT_SKIP_SAMPLES=ON 
+lib.filament : CM_DEF := -DFILAMENT_SKIP_SAMPLES=ON
 lib.filament : CM_DEF += -DFILAMENT_SUPPORTS_VULKAN=ON 
 lib.filament : CM_DEF += -DFILAMENT_SKIP_SDL2=ON 
 deps: init lib.filament
