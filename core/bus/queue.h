@@ -36,7 +36,7 @@ namespace cfeg::bus {
     }
 
     bool popTimeout(T& out, int ms = 1000) {
-      bool r = q.wait_dequeue_timed(out, std::chrono::milliseconds(ms));
+      bool r = q.wait_dequeue_timed(out, std::chrono::milliseconds(ms < 0 ? 0 : ms));
       if (r) --c;
       return r;
     }
