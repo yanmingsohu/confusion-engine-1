@@ -93,7 +93,7 @@ namespace cfeg {
     Namespace ns("math");
 
     typeDiv<std::div_t>("div_t", "int");
-    typeDiv<std::ldiv_t>("ldiv_t", "int");
+    typeDiv<std::ldiv_t>("ldiv_t", "int64");
 
     il1s(abs);
     dtlt2(div);
