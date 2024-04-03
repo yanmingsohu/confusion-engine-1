@@ -32,6 +32,8 @@ namespace cfeg {
     Num frameTime();
     // Current timer time (seconds)
     Num now();
+    // There is idle time between frames (auto end())
+    bool hasFreeTime();
   };
 
 

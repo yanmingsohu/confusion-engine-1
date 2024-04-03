@@ -79,11 +79,9 @@ namespace cfeg {
 
 
   void GameObject::updateDisplay(filament::TransformManager& tm) {
-    if (changedTransform) {
-      auto& mat = reinterpret_cast<RealMat4&>(state->mat);
-      tm.setTransform(tm.getInstance(*renderable), mat);
-      changedTransform = false;
-    }
+    auto& mat = reinterpret_cast<RealMat4&>(state->mat);
+    tm.setTransform(tm.getInstance(*renderable), mat);
+    changedTransform = false;
   }
 
 

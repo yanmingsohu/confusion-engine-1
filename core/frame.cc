@@ -42,6 +42,12 @@ namespace cfeg {
   }
 
 
+  bool Frame::hasFreeTime() {
+    end();
+    return usedTime() < frameTime();
+  }
+
+
   Frame::Frame(uint64_t _f) : fps(_f), fpsms(1000.0 / _f) {
     pff = SDL_GetPerformanceFrequency();
     pffms = 1/ (pff / 1000.0);

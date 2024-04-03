@@ -30,9 +30,11 @@ namespace cfeg {
 
   private:
     bool success;
+    std::string configPath;
     IntefnalRef gi;
     RenderQueue q;
     std::mutex lock;
+    ImGuiContext* ctx;
 
     bool isEmpty();
     void renderQueue(Frame& f);
@@ -41,7 +43,7 @@ namespace cfeg {
     Gui();
     ~Gui();
 
-    void init(SDL_Window*);
+    void init(SDL_Window*, std::string path = "");
     bool oneFrame(SDL_Event* event, Frame& f);
     void push(RenderRef& r);
     void push(RenderRef&& r);

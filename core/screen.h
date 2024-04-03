@@ -16,6 +16,7 @@ namespace cfeg {
 
   static const char APP_NAME[] = "Confusion Game Engine";
 
+
   // 保持一个 Filament 对象, 不能复制, 不能释放所有权.
   template<class T>
   class FilamentHandle : NoCopy {
@@ -95,6 +96,7 @@ namespace cfeg {
   private:
     std::unique_ptr<SDL_Event> event;
     std::unique_ptr<Gui> gui;
+    std::shared_ptr<IGuiRender> skipCounter;
     SDL_Window *sdl_win = 0;
     filament::Renderer* renderer = 0;
     filament::SwapChain* swapChain = 0;
@@ -103,7 +105,8 @@ namespace cfeg {
     filament::View* view = 0;
     filament::Scene* scene = 0;
 
-    int width, height;
+    int width = 800;
+    int height = 600;
     std::string title;
     Skybox skybox;
 
@@ -113,12 +116,11 @@ namespace cfeg {
     Screen();
     virtual ~Screen();
 
-    bool init();
+    bool init(SystemConf& conf);
     void oneFrame(Frame&);
     void addEntity(utils::Entity);
     void setCamera(CameraInf &inf);
     void updateCamera(Vec3f& eye, Vec3f& center, Vec3f& up);
-    void setTitle(std::string);
     filament::Scene* getScene();
     void setSkybox(Skybox::Inf&);
     

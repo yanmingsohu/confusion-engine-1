@@ -16,8 +16,9 @@
 #include "SDL3/SDL.h"
 #include "assimp/scene.h"
 #include "filament/Scene.h"
-
+#include "physfs.h"
 #include "btBulletCollisionCommon.h" 
+#include <filesystem>
 
 #ifdef _WIN32
 #include "windows.h"
@@ -36,7 +37,7 @@ namespace cfeg {
 
   Game::Game() {
     Info("Game start");
-    frame = new Frame();
+    frame = std::make_unique<Frame>();
     frame->begin();
     cfeg::singleton::initialization();
     cfeg::bus::initialization();
@@ -47,15 +48,14 @@ namespace cfeg {
     Info("Game closing...");
     cfeg::bus::destruction();
     cfeg::singleton::destruction();
-    delete frame;
   }
 
 
   static void _hideConsole() {
-  #ifdef _WIN32
-    HWND hwnd = GetConsoleWindow();
-    ShowWindow(hwnd, 0);
-  #endif
+    #ifdef _WIN32
+      HWND hwnd = GetConsoleWindow();
+      ShowWindow(hwnd, 0);
+    #endif
   }
 
 
@@ -77,15 +77,15 @@ namespace cfeg {
   void Game::run() {
     cfeg::FileSystem& fs = cfeg::singleton::getFilesystem();
     mount_game_data_dir(fs);
-    loadConfig(fs);
+    conf.loadConfig(fs);
     preProcessing();
 
     cfeg::Screen& screen = cfeg::singleton::getScreen();
-    screen.setTitle(name);
-    screen.init();
+    screen.init(conf);
 
+    std::string initscript = conf.getInitScript();
     cfeg::initScriptEngine();
-    cfeg::bus::load_script(initScript);
+    cfeg::bus::load_script(initscript);
     frame->end();
     Info("Initialization used {}ms", frame->usedTime());
 
@@ -103,7 +103,16 @@ namespace cfeg {
   }
 
 
-  void Game::loadConfig(cfeg::FileSystem &fs) {
+  void Game::preProcessing() {
+    conf.print();
+    conf.makeSaveDir();
+    if (conf.isHideConsole()) {
+      _hideConsole();
+    }
+  }
+
+
+  void SystemConf::loadConfig(cfeg::FileSystem &fs) {
     FixBuffer conf;
     fs.readFile(CONFIG_FILE, conf);
     Info("{}", conf.string());
@@ -116,10 +125,32 @@ namespace cfeg {
   }
 
 
-  void Game::preProcessing() {
-    Info("Game: {}, Boot: {}, Hide: {}", name, initScript, hideConsole);
-    if (hideConsole) {
-      _hideConsole();
+  void SystemConf::print() {
+    Info("Game: {}", name);
+    Info("Boot: {}", initScript);
+    Info("Hide console: {}", hideConsole);
+    Info("Save dir: {}", gameSaveDir());
+  }
+
+
+  std::string SystemConf::gameSaveDir() {
+    if (saveDir.empty()) {
+      const char* sep = PHYSFS_getDirSeparator();
+      std::string path(PHYSFS_getUserDir());
+      if (path.back() != *sep) {
+        path += sep;
+      }
+      path += "confusion-engine-game";
+      path += sep;
+      path += name;
+      path += sep;
+      saveDir = path;
     }
+    return saveDir;
+  }
+
+
+  bool SystemConf::makeSaveDir() {
+    std::filesystem::create_directories(gameSaveDir());
   }
 }

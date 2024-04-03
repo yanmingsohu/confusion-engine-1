@@ -107,9 +107,6 @@ namespace cfeg {
       utils::EntityManager& em = utils::EntityManager::get();
       em.destroy(mRenderable);
       em.destroy(mCameraEntity);
-
-      ImGui_ImplSDL3_Shutdown();
-      ImGui::DestroyContext();
     }
 
     filament::View* getView() {
@@ -342,6 +339,11 @@ namespace cfeg {
         ImGui::Text("%8.1ffps", fps);
         ImGui::Text("%8.1ffps", averagefps/averagec);
         if (ImGui::Button("close")) remove();
+        if (ImGui::Button("Quit game")) {
+          SDL_Event quit;
+          quit.type = SDL_EVENT_QUIT;
+          SDL_PushEvent(&quit);
+        }
       }
       ImGui::End();
     }
@@ -378,13 +380,20 @@ namespace cfeg {
   }
 
 
-  void Gui::init(SDL_Window* window) {
+  void Gui::init(SDL_Window* window, std::string path) {
     IMGUI_CHECKVERSION();
-    ImGuiContext* ctx = ImGui::CreateContext();
+    ctx = ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     // ImFont* font = io.Fonts->AddFontDefault();
     // ImGui::PushFont(font);
     io.Fonts->Build();
+
+    if (!path.empty()) {
+      io.IniFilename = nullptr;
+      configPath = path + "gui.ini";
+      ImGui::LoadIniSettingsFromDisk(configPath.c_str());
+      Debug("gui config {}", configPath);
+    }
 
     success = ImGui_ImplSDL3_InitForSDLRenderer(window, nullptr);
     if (!success) {
@@ -399,6 +408,9 @@ namespace cfeg {
 
 
   Gui::~Gui() {
+    gi.release();
+    ImGui_ImplSDL3_Shutdown();
+    ImGui::DestroyContext(ctx);
   }
 
 
@@ -413,6 +425,14 @@ namespace cfeg {
 
     ImGui::Render();
     gi->renderDrawData(ImGui::GetDrawData());
+
+    if (!configPath.empty()) {
+      ImGuiIO& io = ImGui::GetIO();
+      if (io.WantSaveIniSettings) {
+        ImGui::SaveIniSettingsToDisk(configPath.c_str());
+        io.WantSaveIniSettings = false;
+      }
+    }
     return true;
   }
 

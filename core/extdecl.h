@@ -10,6 +10,7 @@ union SDL_Event;
 
 class ImGuiIO;
 struct ImDrawData;
+struct ImGuiContext;
 
 struct SDL_Window;
 union SDL_Event;
@@ -49,4 +50,6 @@ namespace cfeg {
   class Skybox;
   class Gui;
   class Frame;
+  class IGuiRender;
+  class SystemConf;
 }

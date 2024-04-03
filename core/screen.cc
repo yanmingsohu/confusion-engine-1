@@ -24,14 +24,38 @@
 #include "core/fila_helper.inc"
 #include "core/bus/bus.h"
 #include "core/bus/game_object.h"
+#include "core/game.h"
 
 #include "SDL3/SDL.h"
+#include "imgui.h"
 #include <assert.h>
 
 
 namespace cfeg {
 
   using string = std::string;
+  
+
+  class FrameSkip : public IGuiRender {
+  private:
+    int tskip = 0;
+    int sskip = 0;
+  public:
+    FrameSkip() {}
+    void render(Num now) override {
+      ImGui::Begin("Skip frame");
+      ImGui::Text("Total: %d", tskip);
+      ImGui::Text("Continuous: %d", sskip);
+      ImGui::End();
+    }
+    inline void add() {
+      ++tskip;
+      ++sskip;
+    }
+    inline void reset() {
+      sskip = 0;
+    }
+  };
 
 
   bool Texture::build(Texture::Inf& inf) {
@@ -89,19 +113,13 @@ namespace cfeg {
   }
 
 
-  void Screen::setTitle(string t) {
-    title = t +" - "+ APP_NAME;
-  }
+  bool Screen::init(SystemConf& conf) {
+    title = conf.getName() +" - "+ APP_NAME;
 
-
-  bool Screen::init() {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
       Error("Error SDL2 Initialization: {}", SDL_GetError());
       return false;
     }
-
-    const int width = 800;
-    const int height = 600;
 
     sdl_win = SDL_CreateWindow(
       title.c_str(), width, height, SDL_WINDOW_VULKAN);
@@ -114,8 +132,8 @@ namespace cfeg {
     sdl_version();
 
     auto native_win = SDL_GetProperty(
-      SDL_GetWindowProperties(sdl_win), 
-        SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+          SDL_GetWindowProperties(sdl_win), 
+          SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
     if (!native_win) {
       Error("Error window HWND");
       return false;
@@ -133,16 +151,18 @@ namespace cfeg {
 
     view->setCamera(camera);
     view->setScene(scene);
-    view->setViewport({ 0, 0, width, height });
+    view->setViewport({ 0, 0, uint32_t(width), uint32_t(height) });
     
-    gui->init(sdl_win);
+    skipCounter = std::make_shared<FrameSkip>();
+    gui->push(skipCounter);
+    gui->init(sdl_win, conf.gameSaveDir());
     run = true;
     return true;
   }
+  
 
-#undef near
-#undef far
-
+  #undef near
+  #undef far
   void Screen::setCamera(CameraInf &inf) {
     using Fov = filament::Camera::Fov;
     camera->setProjection(inf.fov, inf.aspect, inf.near, inf.far,
@@ -164,6 +184,7 @@ namespace cfeg {
     engine.destroy(scene);
     engine.destroyCameraComponent(cameraEnt);
     utils::EntityManager::get().destroy(cameraEnt);
+    singleton::getEngine().flushAndWait();
 
     releaseSDL();
   }
@@ -178,7 +199,8 @@ namespace cfeg {
 
 
   void Screen::oneFrame(Frame& frame) {
-    static float last = 0;
+    static int skip = 0;
+    static int sskip = 0;
 
     if (SDL_PollEvent(event.get())) {
       if (event->type == SDL_EVENT_QUIT) {
@@ -188,13 +210,17 @@ namespace cfeg {
     }
 
     if (renderer->beginFrame(swapChain)) {
-      gui->oneFrame(event.get(), frame);
-      renderer->render(view);
-      renderer->render(gui->guiView());
       bus::goManager()->updateAll(bus::graphManager(), frame);
+      renderer->render(view);
+      gui->oneFrame(event.get(), frame);
+      renderer->render(gui->guiView());
       bus::doing_graph_processor(frame);
       renderer->endFrame();
-      // singleton::getEngine().flushAndWait();
+      static_cast<FrameSkip*>(skipCounter.get())->reset();
+    } else {
+      // When the gpu is busy, perform cpu tasks first
+      bus::doing_graph_processor(frame);
+      static_cast<FrameSkip*>(skipCounter.get())->add();
     }
   }
 
