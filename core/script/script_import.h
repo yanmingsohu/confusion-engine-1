@@ -1,5 +1,6 @@
 #pragma once
 #include "core/singleton.h"
+#include "core/log.h"
 #include "angelscript.h"
 #include <stdio.h>
 #include <new>
@@ -40,6 +41,10 @@ namespace cfeg {
       genCounter();
     }
 
+    void podValue() {
+      engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE | asGetTypeTraits<T>());
+    }
+
     void objValue(uint64_t o = BEV_CONSTRUCT|BEV_DESTRUCT|ASSIGN_CONSTRUCT) {
       engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE);
       if (o & BEV_CONSTRUCT) {
@@ -74,7 +79,7 @@ namespace cfeg {
 
     void opAssignConstruct() {
       char def[255];
-      sprintf(def, "%s& opAssign(%s &in)", name, name);
+      snprintf(def, sizeof(def), "%s& opAssign(%s &in)", name, name);
       // 默认赋值构造函数
       engine.RegisterObjectMethod(
         name, def, asMETHODPR(T, operator=, (const T&), T&), asCALL_THISCALL);
@@ -85,8 +90,8 @@ namespace cfeg {
     }
 
     void prop(const char* type, const char* var, int byteOffset) {
-      char declaration[99];
-      sprintf(declaration, "%s %s", type, var);
+      char declaration[256];
+      snprintf(declaration, sizeof(declaration), "%s %s", type, var);
       engine.RegisterObjectProperty(name, declaration, byteOffset);
     }
 
@@ -111,6 +116,24 @@ namespace cfeg {
 
     asITypeInfo* getType() {
       return engine.GetTypeInfoByName(name);
+    }
+  };
+
+
+  class Namespace {
+  private:
+    asIScriptEngine &engine;
+    const char* old;
+  public:
+    Namespace(const char* name) 
+    : engine(singleton::getScriptEngine())
+    , old(engine.GetDefaultNamespace()) 
+    {
+      engine.SetDefaultNamespace(name);
+    }
+
+    ~Namespace() {
+      engine.SetDefaultNamespace(old);
     }
   };
 

@@ -38,6 +38,7 @@ namespace cfeg {
   void script_game_object();
   void script_screen();
   void script_misc_functions();
+  void script_math_module();
 
 
   void initScriptEngine() {
@@ -49,6 +50,7 @@ namespace cfeg {
     script_screen();
     script_game_object();
     script_misc_functions();
+    script_math_module();
   }
 
 }

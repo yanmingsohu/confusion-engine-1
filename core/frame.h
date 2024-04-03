@@ -18,7 +18,7 @@ namespace cfeg {
     Int pff = 0;
     Num pffms;
   public:
-    Frame(uint64_t fps=60);
+    Frame(Int fps=60);
     void begin();
     void end();
     void wait();

@@ -12,6 +12,7 @@ namespace cfeg {
     std::string initScript;
     std::string saveDir;
     bool hideConsole;
+    int fpslimit;
 
   public:
     SystemConf() = default;
@@ -23,6 +24,7 @@ namespace cfeg {
     std::string gameSaveDir();
     bool isHideConsole() { return hideConsole; }
     bool makeSaveDir();
+    int fpsLimit() { return fpslimit; }
   };
 
 
@@ -33,7 +35,7 @@ namespace cfeg {
     void run();
 
   private:
-    std::unique_ptr<Frame> frame;
+    std::unique_ptr<Frame> sysframe;
     SystemConf conf;
 
     void preProcessing();

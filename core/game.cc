@@ -37,10 +37,11 @@ namespace cfeg {
 
   Game::Game() {
     Info("Game start");
-    frame = std::make_unique<Frame>();
-    frame->begin();
+    sysframe = std::make_unique<Frame>();
+    sysframe->begin();
     cfeg::singleton::initialization();
     cfeg::bus::initialization();
+    Debug("Initialization used {}ms", sysframe->usedTime());
   }
 
 
@@ -48,6 +49,8 @@ namespace cfeg {
     Info("Game closing...");
     cfeg::bus::destruction();
     cfeg::singleton::destruction();
+    sysframe->end();
+    Debug("Destruction used {}ms", sysframe->usedTime());
   }
 
 
@@ -86,19 +89,21 @@ namespace cfeg {
     std::string initscript = conf.getInitScript();
     cfeg::initScriptEngine();
     cfeg::bus::load_script(initscript);
-    frame->end();
-    Info("Initialization used {}ms", frame->usedTime());
 
+    sysframe->end();
+    Info("Initialization used {}ms", sysframe->usedTime());
+
+    Frame fps(conf.fpsLimit());
     FrameSync& sync = cfeg::singleton::globalSync();
     while (screen.run) {
-      frame->begin();
-      screen.oneFrame(*frame);
-      frame->end();
-      // printf("wait %4d\r", (int)frame->waitTime());
-      frame->wait();
+      fps.begin();
+      screen.oneFrame(fps);
+      fps.end();
+      fps.wait();
       sync.nextFrame();
     }
 
+    sysframe->begin();
     sync.quit();
   }
 
@@ -118,9 +123,10 @@ namespace cfeg {
     Info("{}", conf.string());
     auto node = YAML::Load(conf.string());
 
-    name = node["name"].as<string>();
-    initScript = node["initScript"].as<string>();
-    hideConsole = node["hideConsole"].as<bool>();
+    name = node["name"].as<string>("Unknow");
+    initScript = node["initScript"].as<string>("script/game.as");
+    hideConsole = node["hideConsole"].as<bool>(false);
+    fpslimit = node["fpslimit"].as<int>(60);
     set_log_level(node["logLevel"].as<spdlog::level::level_enum>());
   }
 

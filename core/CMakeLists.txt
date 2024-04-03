@@ -30,4 +30,5 @@ set(coreSrc
   core/script/vec.cc
   core/script/ref.cc
   core/script/interface_def.cc
+  core/script/math.cc
 )
