@@ -1,47 +1,50 @@
 #pragma once
 #include <memory>
 #include <vector>
+#include <forward_list>
+#include <mutex>
+#include "core/config.h"
 #include "core/extdecl.h"
 
 namespace cfeg {
 
-  struct Entitys;
+  struct GuiInternal;
 
-  class Gui {
+  class IGuiRender {
+  private:
+    bool remove_flag = false;
+  public:
+    using Num = double;
+    virtual ~IGuiRender() {}
+    virtual void render(Num now) = 0;
+    virtual void remove() final { remove_flag = true; }
+    virtual bool isRemove() final { return remove_flag; }
+  };
+
+
+  class Gui : NoCopy {
+  public:
+    using RenderRef = std::shared_ptr<IGuiRender>;
+    using RenderQueue = std::forward_list<RenderRef>;
+    using IntefnalRef = std::unique_ptr<GuiInternal>;
+
   private:
     bool success;
-    filament::Engine* mEngine = nullptr;
-    filament::View* mView = nullptr;
-    filament::Scene* mScene = nullptr;
-    filament::Material* mMaterial = nullptr;
-    filament::Camera* mCamera = nullptr;
-    filament::Texture* mTexture = nullptr;
-    std::vector<filament::VertexBuffer*> mVertexBuffers;
-    std::vector<filament::IndexBuffer*> mIndexBuffers;
-    std::vector<filament::MaterialInstance*> mMaterialInstances;
-    // uint32_t mRenderable = 0;
-    // uint32_t mCameraEntity = 0;
-    Entitys* es;
-    float lastUsedtime = 0;
-    uint32_t tframe = 0;
+    IntefnalRef gi;
+    RenderQueue q;
+    std::mutex lock;
 
-    void createBuffers(int numRequiredBuffers);
-    void populateVertexData(
-            size_t bufferIndex, size_t vbSizeInBytes, void* vbData,
-            size_t ibSizeInBytes, void* ibData);
-    void createVertexBuffer(size_t bufferIndex, size_t capacity);
-    void createIndexBuffer(size_t bufferIndex, size_t capacity);
-    void createAtlasTexture();
+    bool isEmpty();
+    void renderQueue(Frame& f);
     
   public:
     Gui();
+    ~Gui();
+
     void init(SDL_Window*);
-    virtual ~Gui();
     bool oneFrame(SDL_Event* event, Frame& f);
-    void renderDrawData(ImDrawData*);
-    void demo();
-    void fps();
-    void updateFps(float);
+    void push(RenderRef& r);
+    void push(RenderRef&& r);
     filament::View* guiView();
   };
   
