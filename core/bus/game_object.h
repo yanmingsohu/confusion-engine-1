@@ -44,6 +44,7 @@ namespace cfeg::bus {
     using PCache  = cfeg::Primitive::Cache;
 
     class Work : public ScriptWorkThread::Action { 
+      friend class GameObjectManager;
     private:
       GOH gameObj;
       std::shared_ptr<FlagT> flag;
@@ -60,9 +61,7 @@ namespace cfeg::bus {
       Action* copy() override {
         return 0;
       }
-      void bind(SoRef<asIScriptContext> c) override {
-        gameObj->bind(c);
-      }
+      void bind(SoRef<asIScriptContext> c) override;
       bool hasLoop() override {
         return static_cast<bool>(gameObj);
       }
@@ -96,6 +95,7 @@ namespace cfeg::bus {
     bool findType(std::string type, Types::iterator &i);
     void makeInstance(GameObjectMeta &meta, ObjID id);
     bool deleteInstance(ObjID id);
+    void updateAll(GraphManager* gm, Frame& frame);
   };
 
 }

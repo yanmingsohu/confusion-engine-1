@@ -104,6 +104,39 @@ namespace cfeg::bus {
   void GameObjectManager::push(Req &&r) {
     q.push(std::forward<Req>(r));
   }
+
+
+  bool GameObjectManager::Work::loop(double sec) {
+    gameObj->onFrame(sec);
+
+    // if (gameObj->needUpdateDisplay() && graphManager()->notBusy()) {
+    //   GOH go = gameObj;
+    //   graphManager()->push(GraphManager::Req([go](GraphManager* gm){
+    //     go->updateDisplay(gm->getTransformManager());
+    //   }));
+    // }
+    return flag->load() == Flag::Running;
+  }
+
+
+  void GameObjectManager::Work::bind(SoRef<asIScriptContext> c) {
+    gameObj->bind(c);
+  }
+
+
+  void GameObjectManager::updateAll(GraphManager* gm, Frame& frame) {
+    Guard guard(forTypes);
+    auto itr = gameObjects.begin();
+    auto& tfm = gm->getTransformManager();
+
+    while (itr != gameObjects.end()) {
+      GOH& go = itr->second.gameObj;
+      if (go->needUpdateDisplay()) {
+        go->updateDisplay(tfm);
+      }
+      ++itr;
+    }
+  }
   
 
   void put_object_meta(GameObjectMeta& m) {
@@ -134,19 +167,6 @@ namespace cfeg::bus {
           Error("Cannot delete game object `{}`", id);
         }
       }));
-  }
-
-
-  bool GameObjectManager::Work::loop(double sec) {
-    gameObj->onFrame(sec);
-
-    if (gameObj->needUpdateDisplay() && graphManager()->notBusy()) {
-      GOH go = gameObj;
-      graphManager()->push(GraphManager::Req([go](GraphManager* gm){
-        go->updateDisplay(gm->getTransformManager());
-      }));
-    }
-    return flag->load() == Flag::Running;
   }
 
 }
