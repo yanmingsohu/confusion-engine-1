@@ -37,7 +37,14 @@ endif
 LIBS=$(build)/libs
 
 
-.PHONY: all clean init cleanall deps allwaydo
+VF := core/version_auto.h
+VA := `cat $(VF) | cut -d' ' -f1`
+VA += `cat $(VF) | cut -d' ' -f2`
+Vx := `cat $(VF) | cut -d' ' -f3`
+VA += $(shell echo $$(($(Vx)+1)) )
+
+
+.PHONY: all clean init cleanall deps allwaydo inc_version
 .DEFAULT_GOAL := all
 
 init:
@@ -67,6 +74,10 @@ lib.filament : CM_DEF += -DFILAMENT_SUPPORTS_VULKAN=ON
 lib.filament : CM_DEF += -DFILAMENT_SKIP_SDL2=ON 
 deps: init lib.filament
 
+
+inc_version: $(VF)
+	@echo $(VA) > $(VF)
+
  
 $(build)/CMakeCache.txt: CMakeLists.txt
 	cmake -B $(build)/ $(CMOPT) -DCMAKE_PREFIX_PATH="$(LIBS)"
@@ -82,7 +93,7 @@ main: init $(build)/$(TC)/$(exefile)
 	@ls --block-size=M -l "$(build)/$(TC)/$(exefile)"
 	@echo ">>" OK
 
-all: main 
+all: main inc_version
 
 allwaydo:
 
