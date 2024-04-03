@@ -24,7 +24,7 @@ namespace cfeg::bus {
     Req gr;
     if (!q.popTimeout(gr, waittime))
       return false;
-    
+      
     gr.callback(this);
     return true;
   }

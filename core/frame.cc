@@ -14,13 +14,13 @@ namespace cfeg {
   }
 
 
-  float Frame::usedTime() {
+  Frame::Num Frame::usedTime() {
     return ((e - b) * pffms);
   }
 
 
-  double Frame::now() {
-    return SDL_GetPerformanceCounter() / double(pff);
+  Frame::Num Frame::now() {
+    return SDL_GetPerformanceCounter() / Frame::Num(pff);
   }
 
 
@@ -32,12 +32,12 @@ namespace cfeg {
   }
 
 
-  float Frame::waitTime() {
+  Frame::Num Frame::waitTime() {
     return fpsms - usedTime();
   }
 
 
-  float Frame::frameTime() {
+  Frame::Num Frame::frameTime() {
     return fpsms;
   }
 

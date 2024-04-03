@@ -23,6 +23,7 @@
 #include "core/gui/guio.h"
 #include "core/fila_helper.inc"
 #include "core/bus/bus.h"
+#include "core/bus/game_object.h"
 
 #include "SDL3/SDL.h"
 #include <assert.h>
@@ -186,20 +187,15 @@ namespace cfeg {
       }
     }
 
-    static auto freq = SDL_GetPerformanceFrequency();
-
     if (renderer->beginFrame(swapChain)) {
-      float used = (SDL_GetPerformanceCounter() - last) / freq * 1000;
-      last = SDL_GetPerformanceCounter();
       gui->oneFrame(event.get(), frame);
-      gui->updateFps(used);
       renderer->render(view);
       renderer->render(gui->guiView());
+      bus::goManager()->updateAll(bus::graphManager(), frame);
       bus::doing_graph_processor(frame);
       renderer->endFrame();
       // singleton::getEngine().flushAndWait();
     }
-    
   }
 
 
