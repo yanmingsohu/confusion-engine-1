@@ -36,7 +36,8 @@ namespace cfeg {
   : primitive(ph)
   , id(i)
   , logic(std::move(l))
-  , state(state_pool.malloc()) {
+  , state(state_pool.malloc())
+  , renderable(ph) {
   }
 
 
@@ -73,14 +74,14 @@ namespace cfeg {
 
 
   bool GameObject::needUpdateDisplay() {
-    return changedTransform && is_display;
+    return changedTransform && is_display && renderable;
   }
 
 
   void GameObject::updateDisplay(filament::TransformManager& tm) {
     if (changedTransform) {
       auto& mat = reinterpret_cast<RealMat4&>(state->mat);
-      tm.setTransform(tm.getInstance(renderable.e), mat);
+      tm.setTransform(tm.getInstance(*renderable), mat);
       changedTransform = false;
     }
   }
@@ -127,8 +128,17 @@ namespace cfeg {
   }
 
 
+  Renderable::Renderable(PrimitiveHandle& p) : priref(p) {
+  }
+
+
   Renderable::~Renderable() {
     release();
+  }
+
+
+  Renderable::operator bool() {
+    return static_cast<bool>(e);
   }
 
 
@@ -136,7 +146,11 @@ namespace cfeg {
     if (e) {
       using GM = bus::GraphManager;
       utils::Entity t = e;
-      bus::graphManager()->push(GM::Req([t](GM* gm){
+      // Prevent PrimitiveHandle from being accidentally 
+      // released without destroying the displayable object
+      PrimitiveHandle ph = priref;
+      bus::graphManager()->push(GM::Req([t, ph](GM* gm) {
+        PrimitiveHandle pref = ph;
         singleton::getScreen().getScene()->remove(t);
         singleton::getEngine().getTransformManager().destroy(t);
         utils::EntityManager::get().destroy(t);

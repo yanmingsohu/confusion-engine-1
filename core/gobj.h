@@ -12,11 +12,16 @@ class asIScriptContext;
 
 namespace cfeg {
 
+  class Screen;
+  class GameLogicProxy;
+  class ObjState;
+
+  using PrimitiveHandle = Primitive::Cache::Handle;
   using RealNum = double;
   using Mat4 = Mat44<RealNum>;
   using Vec3arg = Vec3<RealNum>;
-  class Screen;
-  class GameLogicProxy;
+  using ObjID = uint32_t;
+  using StatePool = ObjectPool<ObjState>;
 
 
   struct ObjState {
@@ -27,19 +32,23 @@ namespace cfeg {
     // 负值表示正在减速
     double acceleration;
   };
-  
-  using StatePool = ObjectPool<ObjState>;
-  using ObjID = uint32_t;
 
 
-  struct Renderable {
+  class Renderable {
+  private:
+    PrimitiveHandle priref;
     utils::Entity e;
+
+  public:
     ~Renderable();
+    Renderable(PrimitiveHandle&);
     void operator=(utils::Entity &&other);
     void addtoScreen();
     void removeScreen();
     bool isNull();
     void release();
+    explicit operator bool();
+    inline utils::Entity& operator*() { return e; }
   };
 
 
