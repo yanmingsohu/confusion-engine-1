@@ -86,7 +86,7 @@ namespace cfeg {
 
 
   static asIScriptFunction* findFunction(
-      SoRef<asIScriptModule>& mod, const char* name, bool optionFound = false) 
+    asIScriptModule* mod, const char* name, bool optionFound = false)
   {
     if (!mod) {
       Error("findFunction: Module is null");
@@ -108,10 +108,10 @@ namespace cfeg {
   struct InternalFunctions {
     SoRef<asIScriptFunction> s_init;
     SoRef<asIScriptFunction> s_loop;
-    SoRef<asIScriptModule> mod;
+    //asIScriptModule* m_mod;
 
-    InternalFunctions(asIScriptModule* _mod) {
-      mod = _mod;
+    InternalFunctions(asIScriptModule* mod) {
+      //m_mod = mod;
       s_init = findFunction(mod, "init");
       s_loop = findFunction(mod, "loop", true);
     }

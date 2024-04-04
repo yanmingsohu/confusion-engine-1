@@ -37,18 +37,18 @@ namespace cfeg::bus {
   }
 
 
-  bool ScriptWorkThread::makeWorks(ScriptWorkThread::Queue& rq, Works& wq) {
+  bool ScriptWorkThread::makeWorks() {
     ScriptWorkThread::Req sr;
     bool workChanged = false;
     
-    while (rq.tryPop(sr)) {
+    while (q.tryPop(sr)) {
       WorkPtr work = sr.moveWork();
       work->bind(ctx);
       // 每个脚本都有 init() 
       if (work->init()) {
         // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
         if (work->hasLoop()) {
-          wq.push_back(std::move(work));
+          works.push_back(std::move(work));
           workChanged = true;
         }
       }
@@ -65,7 +65,7 @@ namespace cfeg::bus {
     asIScriptEngine& engine = singleton::getScriptEngine();
     // 此时 ctx 引用计数为 1
     ctx = engine.CreateContext();
-    Works works;
+    
     Works::iterator nowWork = works.end();
     FrameSync& sync = cfeg::singleton::globalSync();
     FrameSync::Flag syncFlag = 0;
@@ -73,7 +73,7 @@ namespace cfeg::bus {
     while (running()) {
       frame.begin();
 
-      if (makeWorks(q, works)) {
+      if (makeWorks()) {
         nowWork = works.begin();
       }
 

@@ -63,19 +63,21 @@ namespace cfeg::bus {
     using Works = std::vector<WorkPtr>;
 
   private:
-    Queue q;
+    cfeg::Frame frame;
     std::thread t;
     int id;
-    cfeg::Frame frame;
-    SoRef<asIScriptContext> ctx;
     float lastUsedTime = 0;
+    SoRef<asIScriptContext> ctx;
+    Works works;
+    Queue q;
+
+    bool makeWorks();
 
   public:
     ScriptWorkThread(int _id);
     ~ScriptWorkThread();
 
     void run();
-    bool makeWorks(Queue& rq, Works& wq);
     void push(Req&& s);
     float utime();
     bool isTimeout();
@@ -86,6 +88,7 @@ namespace cfeg::bus {
   public:
     using Req = ScriptWorkThread::Req;
     using Queue = ScriptWorkThread::Queue;
+    using AMods = std::unordered_map<std::string, SoRef<asIScriptModule>>;
 
   private:
     const int sc;
