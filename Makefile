@@ -3,7 +3,8 @@ current_dir := $(patsubst %/,%,$(dir $(mkfile_path)))
 build_dir := _build
 build := ${current_dir}/$(build_dir)
 
-debug ?= 1
+d ?= 1
+debug ?= $(d)
 
 
 ifeq ($(OS),Windows_NT)
@@ -44,14 +45,25 @@ Vx := `cat $(VF) | cut -d' ' -f3`
 VA += $(shell echo $$(($(Vx)+1)) )
 
 
-.PHONY: all clean init cleanall deps allwaydo inc_version
+.PHONY: all clean init cleanall deps allwaydo inc_version help
 .DEFAULT_GOAL := all
+
+help:
+	@echo " make main     -- (default) build engine"
+	@echo " make deps     -- build dependent libraries"	
+	@echo " make clean    -- delete dependent libraries not used file"	
+	@echo " make cleanAll -- delete all generated files"	
+	@echo " make d=0 <T>  -- target with release"
+	@echo " make d=1 <T>  -- target with debug(default)"
+	@echo " make help"
+
 
 init:
 	@echo "OS = $(OS), $(UNAME_S)"
 
 # format: [N : D1 D2]
 # $@ = N, $< = D1, $^ = D1 D2
+# see: https://www.gnu.org/software/make/manual/html_node/Automatic-Variables.html
 #
 # Define variables in the target: `target: A:=1`
 # Variables can only be valid in the current target and dependent targets.
@@ -101,7 +113,7 @@ allwaydo:
 # du -a _build | sort -n -r | head -n 20
 clean.%: $(build)/%.conf
 	find "$<" | grep $(objfile) | xargs rm
-	@echo ">>" remove  $<
+	@echo ">>" scan over: $<
 	
 clean: clean.filament
 	@echo ">>" Clean library over.
