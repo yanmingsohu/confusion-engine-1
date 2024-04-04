@@ -7,6 +7,7 @@
 #include "core/screen.h"
 #include "core/log.h"
 #include "core/frame.h"
+#include "core/backend.h"
 
 namespace cfeg::singleton {
 
@@ -14,7 +15,7 @@ namespace cfeg::singleton {
     filament::Engine *engine;
 
     EngineRef() {
-      engine = filament::Engine::create(filament::Engine::Backend::VULKAN);
+      engine = filament::Engine::create(FILAMENT_DRIVER_N);
     }
     ~EngineRef() {
       filament::Engine::destroy(&engine);

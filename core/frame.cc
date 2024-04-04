@@ -33,7 +33,7 @@ namespace cfeg {
 
 
   Frame::Num Frame::waitTime() {
-    return fpsms - usedTime();
+    return frameTime() - usedTime();
   }
 
 
@@ -45,6 +45,12 @@ namespace cfeg {
   bool Frame::hasFreeTime() {
     end();
     return usedTime() < frameTime();
+  }
+
+
+  Frame::Num Frame::idleTime() {
+    end();
+    return frameTime() - usedTime();
   }
 
 

@@ -41,17 +41,12 @@ namespace cfeg::bus {
 
   
   void doing_graph_processor(Frame& frame) {
-    frame.end();
-    const int maxMS = frame.frameTime() - frame.usedTime();
-    const Uint64 max = maxMS / 1000.0f * SDL_GetPerformanceFrequency();
-    const Uint64 end = SDL_GetPerformanceCounter() + max;
-
     for (;;) {
-      frame.end();
-      graphManager()->runOnce(frame.frameTime() - frame.usedTime());
+      if (!graphManager()->runOnce(frame.idleTime())) {
+        break;
+      }
 
-      auto now = SDL_GetPerformanceCounter();
-      if (now >= end) {
+      if (!frame.hasFreeTime()) {
         break;
       }
     }

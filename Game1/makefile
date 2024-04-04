@@ -34,9 +34,9 @@ MATC_FLAGS := -PstereoscopicType=instanced
 
 help:
 	@echo $(OS)
-	@echo " make mat      -- make material"
-	@echo " make dpk      -- build game data package 'game.1'"
-	@echo " make gpk      -- build debug game package 'game.7z'"
+	@echo " make mat      -- Build material"
+	@echo " make dpk      -- Build game data package 'game.1'"
+	@echo " make gpk      -- Build debug game package 'game1.tgz'"
 	@echo " make run      -- run "
 	@echo " make clean    -- delete generated files"
 	@echo " make d=0 <T>  -- target with release"
@@ -56,6 +56,7 @@ $(MATP):
 
 mat: $(MATP) waitmsg $(BUILD_MAT)
 	cp -fuv ../_build/filament.conf/filament/generated/material/* $(MATP)
+	@echo Build material OK
 
 
 dpk:

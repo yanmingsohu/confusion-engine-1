@@ -110,7 +110,9 @@ namespace cfeg {
 
   void Game::preProcessing() {
     conf.print();
-    conf.makeSaveDir();
+    if (!conf.makeSaveDir()) {
+      Warn("Cannot create game save `{}`", conf.gameSaveDir());
+    }
     if (conf.isHideConsole()) {
       _hideConsole();
     }
@@ -157,6 +159,6 @@ namespace cfeg {
 
 
   bool SystemConf::makeSaveDir() {
-    std::filesystem::create_directories(gameSaveDir());
+    return std::filesystem::create_directories(gameSaveDir());
   }
 }

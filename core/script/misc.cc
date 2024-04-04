@@ -28,7 +28,8 @@ namespace cfeg {
   /**
    * log("hello");
    * dbg("debug");
-   * load_material("material/bakedColor.filamat", "DefaultMaterial");
+   * //Name "default" is set to default material
+   * load_material("material/bakedColor.filamat", "default");
    * load_script("script/testEveryThread.as", false);
    * double randd();
    * void loadScriptList("script/script_list.txt")
@@ -36,7 +37,7 @@ namespace cfeg {
   void script_misc_functions() {
     glb_func("void log(const string &in)", log);
     glb_func("void dbg(const string &in)", dbg);
-    glb_func("void load_material(const string &in, const string &in)", 
+    glb_func("void load_material(const string &in, const string &in, bool def=false)", 
       bus::load_material);
     glb_func("void load_script(const string &in, bool et=false)",
       bus::load_script);

@@ -25,6 +25,7 @@
 #include "core/bus/bus.h"
 #include "core/bus/game_object.h"
 #include "core/game.h"
+#include "core/backend.h"
 
 #include "SDL3/SDL.h"
 #include "imgui.h"
@@ -122,7 +123,7 @@ namespace cfeg {
     }
 
     sdl_win = SDL_CreateWindow(
-      title.c_str(), width, height, SDL_WINDOW_VULKAN);
+      title.c_str(), width, height, SDL_DRIVER_N);
 
     if (sdl_win == NULL) {
       Error("Error window creation");
@@ -209,19 +210,32 @@ namespace cfeg {
       }
     }
 
-    if (renderer->beginFrame(swapChain)) {
-      bus::goManager()->updateAll(bus::graphManager(), frame);
-      renderer->render(view);
-      gui->oneFrame(event.get(), frame);
-      renderer->render(gui->guiView());
-      bus::doing_graph_processor(frame);
-      renderer->endFrame();
-      static_cast<FrameSkip*>(skipCounter.get())->reset();
-    } else {
-      // When the gpu is busy, perform cpu tasks first
-      bus::doing_graph_processor(frame);
+    // if (renderer->beginFrame(swapChain)) {
+    //   bus::goManager()->updateAll(bus::graphManager(), frame);
+    //   renderer->render(view);
+    //   gui->oneFrame(event.get(), frame);
+    //   renderer->render(gui->guiView());
+    //   bus::doing_graph_processor(frame);
+    //   renderer->endFrame();
+    //   static_cast<FrameSkip*>(skipCounter.get())->reset();
+    // } else {
+    //   // When the gpu is busy, perform cpu tasks first
+    //   bus::doing_graph_processor(frame);
+    //   static_cast<FrameSkip*>(skipCounter.get())->add();
+    // }
+
+    while (!renderer->beginFrame(swapChain)) {
       static_cast<FrameSkip*>(skipCounter.get())->add();
+      SDL_Delay(1);
     }
+
+    bus::goManager()->updateAll(bus::graphManager(), frame);
+    renderer->render(view);
+    gui->oneFrame(event.get(), frame);
+    renderer->render(gui->guiView());
+    bus::doing_graph_processor(frame);
+    renderer->endFrame();
+    static_cast<FrameSkip*>(skipCounter.get())->reset();
   }
 
 

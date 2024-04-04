@@ -34,12 +34,11 @@ namespace cfeg::bus {
   }
 
 
-  void load_material(std::string& filename, std::string& mName) {
-    auto fcb = [&](std::string& fn, FixBuffer buf) {
+  void load_material(std::string& filename, std::string& mName, bool def) {
+    auto fcb = [mName, def](std::string& fn, FixBuffer buf) {
       cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
-      int size = mf.size();
-      mf.loadMaterial(mName, buf, size == 0);
-      Debug("Load meterial [{}]=`{}`", mName, filename);
+      mf.loadMaterial(mName, buf, def);
+      Debug("Load{}meterial [{}]=`{}`", def?" DEFAULT ":" ", mName, fn);
     };
 
     fileLoader()->push(FileLoaderManager::Req(filename, fcb));

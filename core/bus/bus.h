@@ -45,7 +45,7 @@ namespace cfeg::bus {
   void doing_graph_processor(Frame&);
 
   void load_script(std::string& filename, bool everyThread=false);
-  void load_material(std::string& filename, std::string& mName);
+  void load_material(std::string& filename, std::string& mName, bool def=false);
   void put_object_meta(GameObjectMeta& m);
   ObjID make_game_object(std::string& filename);
   void remove_game_object(ObjID id);
