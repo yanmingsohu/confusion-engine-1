@@ -31,13 +31,13 @@ namespace cfeg {
       PHYSFS_close(fh);
     }
 
-    size_t Read( void* pvBuffer, size_t pSize, size_t pCount) { 
-      return PHYSFS_readBytes(fh, pvBuffer, pSize * pCount);  
+    size_t Read( void* pvBuffer, size_t pSize, size_t pCount) {
+      return PHYSFS_readBytes(fh, pvBuffer, pSize * pCount) / pSize;
     }
 
     size_t Write( const void* pvBuffer, size_t pSize, size_t pCount) { 
       Warn("readonly fs");
-      return -1;
+      return 0;
     }
 
     aiReturn Seek(size_t pOffset, aiOrigin pOrigin) { 
@@ -91,11 +91,7 @@ namespace cfeg {
     FSIOSystem(FileSystem *fs) {}
     ~FSIOSystem() {}
 
-    bool Exists( const string& pFile) const {
-      return PHYSFS_exists(pFile.c_str());
-    }
-
-    bool Exists( const char* pFile) const {
+    bool Exists( const char* pFile) const override {
       return PHYSFS_exists(pFile);
     }
 
@@ -104,11 +100,7 @@ namespace cfeg {
       return '/';
     }
 
-    Assimp::IOStream* Open( const string& pFile, const string& pMode) {
-      return Open(pFile.c_str(), pMode.c_str());
-    }
-
-    Assimp::IOStream* Open(const char* pFile, const char* pMode = "rb") {
+    Assimp::IOStream* Open(const char* pFile, const char* pMode = "rb") override {
       auto file = PHYSFS_openRead(pFile);
       if (!file) {
         return 0;
@@ -116,7 +108,7 @@ namespace cfeg {
       return new FSIOStream(pFile, file);
     }
 
-    void Close(Assimp::IOStream* pFile) { 
+    void Close(Assimp::IOStream* pFile) override { 
       delete pFile; 
     }
   };

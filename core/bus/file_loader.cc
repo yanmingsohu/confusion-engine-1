@@ -49,8 +49,8 @@ namespace cfeg::bus {
     int st = 0;
     int ed = s.size()-1;
 
-    while (std::isspace(s[st])) ++st;
-    while (std::isspace(s[ed])) --ed;
+    while ((st < s.size()) && std::isspace(s[st])) ++st;
+    while ((ed > 0) && std::isspace(s[ed])) --ed;
 
     return s.substr(st, ed+1);
   }
