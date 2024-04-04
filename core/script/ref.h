@@ -107,8 +107,9 @@ namespace cfeg {
     }
 
     inline SoRef& operator=(SoRef&& o) {
+      So *save = p;
       p = o.p;
-      o.p = 0;
+      o.p = save;
       return *this;
     }
 

@@ -3,8 +3,9 @@
 
 namespace cfeg {
 
+  // Never release a module
   void SoRefRelease<asIScriptModule>::operator()(asIScriptModule* p) {
-    p->Discard();
+    // p->Discard();
   }
   
 }
