@@ -55,18 +55,18 @@ namespace cfeg {
 
     switch (p->mType) {
       case aiPTI_Float:
-        sprintf(msg, "%f", *static_cast<float*>(d));
+        snprintf(msg, sizeof(msg), "%f", *static_cast<float*>(d));
         break;
       case aiPTI_Double:
-        sprintf(msg, "%lf", *static_cast<double*>(d));
+        snprintf(msg, sizeof(msg), "%lf", *static_cast<double*>(d));
         break;
       case aiPTI_String:
         return static_cast<aiString*>(d)->C_Str();
       case aiPTI_Integer:
-        sprintf(msg, "%d", *static_cast<int32_t*>(d));
+        snprintf(msg, sizeof(msg), "%d", *static_cast<int32_t*>(d));
         break;
       case aiPTI_Buffer:
-        sprintf(msg, "[ %d %d %d %d %d ...]", p->mData[0], 
+        snprintf(msg, sizeof(msg), "[ %d %d %d %d %d ...]", p->mData[0], 
           p->mData[1], p->mData[2], p->mData[3], p->mData[4]);
         break;
     }
@@ -80,22 +80,22 @@ namespace cfeg {
       case AI_BOOL:
         return e.mType ? "True" : "False";
       case AI_INT32:
-        sprintf(msg, "%d", *static_cast<int32_t*>(e.mData));
+        snprintf(msg, sizeof(msg), "%d", *static_cast<int32_t*>(e.mData));
         break;
       case AI_UINT64:
-        sprintf(msg, "%lld", *static_cast<uint64_t*>(e.mData));
+        snprintf(msg, sizeof(msg), "%lld", *static_cast<uint64_t*>(e.mData));
         break;
       case AI_FLOAT:
-        sprintf(msg, "%f", *static_cast<float*>(e.mData));
+        snprintf(msg, sizeof(msg), "%f", *static_cast<float*>(e.mData));
         break;
       case AI_DOUBLE:
-        sprintf(msg, "%lf", *static_cast<double*>(e.mData));
+        snprintf(msg, sizeof(msg), "%lf", *static_cast<double*>(e.mData));
         break;
       case AI_INT64:
-        sprintf(msg, "%lld", *static_cast<int64_t*>(e.mData));
+        snprintf(msg, sizeof(msg), "%lld", *static_cast<int64_t*>(e.mData));
         break;
       case AI_UINT32:
-        sprintf(msg, "%ld", *static_cast<uint32_t*>(e.mData));
+        snprintf(msg, sizeof(msg), "%ld", *static_cast<uint32_t*>(e.mData));
         break;
 
       case AI_AISTRING:
@@ -103,7 +103,7 @@ namespace cfeg {
         break;
       case AI_AIVECTOR3D: {
         auto v = static_cast<aiVector3D*>(e.mData);
-        sprintf(msg, "v(%f %f %f)", v->x, v->y, v->z);
+        snprintf(msg, sizeof(msg), "v(%f %f %f)", v->x, v->y, v->z);
         break;
       }
       case AI_AIMETADATA:
@@ -280,6 +280,7 @@ namespace cfeg {
           p->mKey.C_Str(), p->mDataLength, stringify(p));
       }
     }
+    // aiGetMaterialTexture()
   }
 
 
