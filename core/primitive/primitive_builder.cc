@@ -313,6 +313,34 @@ namespace cfeg {
   }
 
 
+  static void animations(ModelData& s) {
+    Debug("  Animations");
+    for (int i=0; i< s->mNumAnimations; ++i) {
+      aiAnimation* ani = s->mAnimations[i];
+      Debug("    {}) {}, Duration:{}, Ticks:{}/sec", i, 
+        ani->mName.C_Str(), ani->mDuration, ani->mTicksPerSecond);
+      
+      Debug("      aiNodeAnim ->");
+      for (int c=0; c < ani->mNumChannels; ++c) {
+        aiNodeAnim* ch = ani->mChannels[c];
+        Debug("        {}] {}", c, ch->mNodeName.C_Str());
+      }
+
+      Debug("      aiMeshAnim ->");
+      for (int m=0; m < ani->mNumMeshChannels; ++m) {
+        aiMeshAnim* mesh = ani->mMeshChannels[m];
+        Debug("        {}] {}", m, mesh->mName.C_Str());
+      }
+
+      Debug("      aiMeshMorphAnim ->");
+      for (int m=0; m < ani->mNumMorphMeshChannels; ++m) {
+        aiMeshMorphAnim* morph = ani->mMorphMeshChannels[m];
+        Debug("        {}] {}", m, morph->mName.C_Str());
+      }
+    }
+  }
+
+
   Primitive::Ref build_3d_model(ModelData &s, std::string &key) {
     Debug("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
       s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
@@ -325,6 +353,7 @@ namespace cfeg {
     print_meta_data(s->mMetaData);
     print_textures(s);
     print_materials(s);
+    animations(s);
     build_primitive(mf, s, pri);
     pri->set(s);
 
