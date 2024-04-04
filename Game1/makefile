@@ -64,7 +64,7 @@ dpk:
 	(cd ./$(GDATA) && zip -ru ../game.1 *)
 
 gpk:
-	tar -czf game1.tgz -C ./ $(GDATA) -C ../_build/$(TC)/ $(exefile)
+	tar -vczf game1.tgz -C ./ $(GDATA) -C ../_build/$(TC)/ $(exefile)
 
 run:
 	../_build/$(TC)/$(exefile)
