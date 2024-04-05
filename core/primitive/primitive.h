@@ -40,7 +40,7 @@ namespace cfeg {
     void set(uint16_t index, MI*);
     void merge(aiAABB*);
     // 调用之后 ModelData 为 NULL
-    void set(ModelData&);
+    void hold(ModelData&);
     uint16_t numMeshes();
     filament::Box& getAabb();
     std::string indexKey();

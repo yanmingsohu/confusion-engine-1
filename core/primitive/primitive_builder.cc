@@ -16,6 +16,7 @@
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 
+#include <filesystem>
 #include "assimp/scene.h"
 #include "core/config.h"
 #include "core/screen.h"
@@ -163,12 +164,73 @@ namespace cfeg {
   }
 
 
+  class AutoIndent {
+  private:
+    std::stringstream& log;
+    int sp;
+    char t[255];
+    int osp;
+
+  public:
+    AutoIndent(std::stringstream& s) : log(s), sp(0), osp(sizeof(t)-2) {
+      memset(t, ' ', sizeof(t));
+      t[0] = '\n';
+      t[osp+1] = 0;
+    }
+    const char* end() {
+      if (osp != sp) {
+        if (sp >= sizeof(t)-1) return "\n";
+        t[osp+1] = ' ';
+        t[sp+1] = 0;
+        osp = sp;
+      }
+      return t;
+    }
+    AutoIndent& operator++(int) {
+      sp += 2;
+      return *this;
+    }
+    AutoIndent& operator--(int) {
+      sp -= 2;
+      if (sp < 0) sp = 0;
+      return *this;
+    }
+    std::stringstream& operator++() {
+       sp += 2;
+       log << end();
+       return log;
+    }
+    std::stringstream& operator--() {
+       sp -= 2;
+       if (sp < 0) sp = 0;
+       log << end();
+       return log;
+    }
+    std::stringstream& operator*() {
+      log << end();
+      return log;
+    }
+
+    class Scope {
+      AutoIndent& a;
+    public:
+      Scope(AutoIndent& b) : a(b) {
+        a++;
+      }
+      ~Scope() {
+        a--;
+      }
+    };
+  };
+
+
   struct ConvertBuilder {
-    std::stringstream log;
     filament::Engine& engine;
     MaterialFactory &mf;
     ModelData &md;
     
+    std::stringstream buf;
+    AutoIndent log;
     Primitive::Ref pri;
     std::string filename;
 
@@ -178,14 +240,22 @@ namespace cfeg {
       , filename(fn)
       , md(m)
       , pri(std::make_unique<Primitive>(m->mNumMeshes, fn))
+      , log(buf)
     {
-      Debug("3D Module from:{} `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
-      fn, m->mName.C_Str(), m->mNumAnimations, m->mNumLights, m->mNumCameras,
-      m->mNumSkeletons);
     }
 
     Primitive::Ref&& release() {
-      pri->set(md);
+      // Debug("Primitive: \n{}", buf.str());
+      auto &fs = singleton::getFilesystem();
+      if (!fs.isReadonly()) {
+        std::filesystem::path file(filename);
+        auto outfilename = file.filename().string() + ".info.txt";
+        auto outpath = file.parent_path().string() +"/"+ outfilename;
+        fs.writeFile(outpath, buf.str());
+        Debug("write info {} {}", outpath, fs.isReadonly());
+      }
+
+      pri->hold(md);
       return std::move(pri);
     }
 
@@ -193,11 +263,23 @@ namespace cfeg {
     void build_material(const int index);
     void build_primitive();
 
+    void print_header();
     void print_textures();
     void print_materials();
     void print_meta_data();
     void print_animations();
   };
+
+
+  void ConvertBuilder::print_header() {
+    *log 
+      << "3D Module from:" << filename
+      << ", Anim:" << md->mNumAnimations
+      << ", Light:" << md->mNumLights
+      << ", Camera:" << md->mNumCameras
+      << ", Skeleton:" << md->mNumSkeletons;
+    log++;
+  }
 
 
   void ConvertBuilder::build_mesh(const int mindex) {
@@ -211,29 +293,37 @@ namespace cfeg {
 
     int16_t i=0;
 
-    Debug("  Build Mesh({}) `{}`, Vertices:{}, Faces:{}, Bones:{}, Anim:{}", 
-      mindex, m->mName.C_Str(), m->mNumVertices, m->mNumFaces, 
-      m->mNumBones, m->mNumAnimMeshes);
-    Debug("    Material Index <{}>", m->mMaterialIndex);
+    *log 
+      << "Build Mesh(" << mindex << ") `" << m->mName.C_Str() << "`"
+      << ", Vertices:" << m->mNumVertices
+      << ", Faces:" << m->mNumFaces
+      << ", Bones:" << m->mNumBones
+      << ", Anim:" << m->mNumAnimMeshes;
+
+    AutoIndent::Scope _stitle(log);
+    *log << "Material Index <" << m->mMaterialIndex << '>';
     
     auto vbb = VertexBuffer::Builder().vertexCount(m->mNumVertices);
 
     if (m->mNormals) {
-      Debug("    Normals");
+      AutoIndent::Scope _sitem(log);
+      *log << "Normals ";
       normalBufIndex = _bufIndex++;
       vbb.attribute(VertexAttribute::TANGENTS, normalBufIndex, 
           VertexBuffer::AttributeType::FLOAT3, 0, 0);
     }
 
     if (m->mColors[0]) {
-      Debug("    Colors {}", flag(m->mColors, AI_MAX_NUMBER_OF_COLOR_SETS));
+      AutoIndent::Scope _sitem(log);
+      *log << "Colors " << flag(m->mColors, AI_MAX_NUMBER_OF_COLOR_SETS);
       colorBufIndex = _bufIndex++;
       vbb.attribute(VertexAttribute::COLOR, colorBufIndex, 
           VertexBuffer::AttributeType::FLOAT4, 0, 0);
     }
 
     if (m->mTextureCoords[0]) {
-      Debug("    Texture Coords");
+      AutoIndent::Scope _sitem(log);
+      *log << "Texture Coords";
       tcBufIndex = _bufIndex++;
       vbb.attribute(VertexAttribute::UV0, tcBufIndex, 
           VertexBuffer::AttributeType::FLOAT3, 0, 0);
@@ -293,29 +383,35 @@ namespace cfeg {
 
 
   void ConvertBuilder::print_textures() {
-    Debug("  Textures");
+    *log << "Textures";
     // if (s->GetEmbeddedTexture()) {
     //   Debug("    (Embedded)");
     // }
 
     for (int i=0; i< md->mNumTextures; ++i) {
+      AutoIndent::Scope _mt(log);
       aiTexture *t = md->mTextures[i];
-      Debug("    {}) {} - {} {}x{}", i, t->mFilename.C_Str(), 
-        t->achFormatHint, t->mWidth, t->mHeight);
+      *log 
+        << i << ") " << t->mFilename.C_Str()
+        << " - " << t->achFormatHint << ", "
+        <<  t->mWidth << 'x' << t->mHeight;
     }
   }
 
 
   void ConvertBuilder::print_materials() {
-    Debug("  Materials");
+    *log << "Materials";
     for (int i=0; i< md->mNumMaterials; ++i) {
+      AutoIndent::Scope _mt(log);
       aiMaterial *m = md->mMaterials[i];
-      Debug("    {}) {}", i, m->GetName().C_Str());
+      *log << i << ") "<< m->GetName().C_Str();
 
       for (int j=0; j< m->mNumProperties; ++j) {
+        AutoIndent::Scope _prop(log);
         aiMaterialProperty *p = m->mProperties[j];
-        Debug("      - {}({}) = {}", 
-          p->mKey.C_Str(), p->mDataLength, stringify(p));
+        *log 
+          << "- "<< p->mKey.C_Str() 
+          << '(' << p->mDataLength << ") = " << stringify(p);
       }
     }
     // aiGetMaterialTexture()
@@ -330,7 +426,7 @@ namespace cfeg {
     if (mat) {
       pri->set(index, mat);
     } else {
-      Debug("    Cannot bind material '{}'", name);
+      Debug(" Cannot bind material '{}'", name);
     }
   }
 
@@ -344,37 +440,47 @@ namespace cfeg {
 
 
   void ConvertBuilder::print_meta_data() {
-    Debug("  Meta Data");
+    *log << "Meta Data";
     aiMetadata *amd = md->mMetaData;
     for (int i=0; i< amd->mNumProperties; ++i) {
-      Debug("    {}) {} = {}", i, amd->mKeys[i].C_Str(), stringify(amd->mValues[i]));
+      AutoIndent::Scope item(log);
+      *log
+        << i << ") " << amd->mKeys[i].C_Str()
+        << ", " << stringify(amd->mValues[i]);
     }
   }
 
 
   void ConvertBuilder::print_animations() {
-    Debug("  Animations");
+    *log << "Animations";
     for (int i=0; i< md->mNumAnimations; ++i) {
       aiAnimation* ani = md->mAnimations[i];
-      Debug("    {}) {}, Duration:{}, Ticks:{}/sec", i, 
-        ani->mName.C_Str(), ani->mDuration, ani->mTicksPerSecond);
+      AutoIndent::Scope title(log);
+      *log
+        << i << ") " << ani->mName.C_Str()
+        << ", Duration:" << ani->mDuration
+        << ", Ticks:" << ani->mTicksPerSecond << "/sec";
       
-      Debug("      aiNodeAnim ->");
+      AutoIndent::Scope subtitle(log);
+      *log << "aiNodeAnim ->";
       for (int c=0; c < ani->mNumChannels; ++c) {
+        AutoIndent::Scope item(log);
         aiNodeAnim* ch = ani->mChannels[c];
-        Debug("        {}] {}", c, ch->mNodeName.C_Str());
+        *log << c << "] " << ch->mNodeName.C_Str();
       }
 
-      Debug("      aiMeshAnim ->");
+      *log << "aiMeshAnim ->";
       for (int m=0; m < ani->mNumMeshChannels; ++m) {
+        AutoIndent::Scope item(log);
         aiMeshAnim* mesh = ani->mMeshChannels[m];
-        Debug("        {}] {}", m, mesh->mName.C_Str());
+        *log << m << "] " << mesh->mName.C_Str();
       }
 
-      Debug("      aiMeshMorphAnim ->");
+      *log << "aiMeshMorphAnim ->";
       for (int m=0; m < ani->mNumMorphMeshChannels; ++m) {
+        AutoIndent::Scope item(log);
         aiMeshMorphAnim* morph = ani->mMorphMeshChannels[m];
-        Debug("        {}] {}", m, morph->mName.C_Str());
+        *log << m << "] " << morph->mName.C_Str();
       }
     }
   }
@@ -383,6 +489,7 @@ namespace cfeg {
   Primitive::Ref build_3d_model(ModelData &s, std::string &key) {
     ConvertBuilder cbuild(s, key);
 
+    cbuild.print_header();
     cbuild.print_meta_data();
     cbuild.print_textures();
     cbuild.print_materials();

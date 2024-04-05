@@ -36,6 +36,7 @@ namespace cfeg {
     }
 
     size_t Write( const void* pvBuffer, size_t pSize, size_t pCount) { 
+      // return PHYSFS_writeBytes(fh, pvBuffer, pSize * pCount) / pSize;
       Warn("readonly fs");
       return 0;
     }
@@ -172,6 +173,30 @@ namespace cfeg {
     bool r = readFile(filename, &buf, size);
     sbuf.set(buf, size);
     return r;
+  }
+
+
+  fileLength FileSystem::writeFile(string filename, const char *buf, fileLength size) {
+    auto file = PHYSFS_openWrite(filename.c_str());
+    if (!file) {
+      Error("Cannot open file `{}`, {}", filename, PHYSFS_getLastError());
+      return 0;
+    }
+    return PHYSFS_writeBytes(file, buf, size);
+  }
+
+
+  bool FileSystem::setWriteDir(std::string dir) {
+    if (PHYSFS_setWriteDir(dir.c_str())) {
+      readonly = false;
+      return true;
+    }
+    return false;
+  }
+
+
+  fileLength FileSystem::writeFile(string filename, string buf) {
+    return writeFile(filename, buf.c_str(), fileLength(buf.size()));
   }
 
 

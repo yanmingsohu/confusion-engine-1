@@ -51,16 +51,22 @@ namespace cfeg {
   private:
     static int count;
     Assimp::Importer *resImp;
+    bool readonly = true;
 
   public:
     FileSystem();
     virtual ~FileSystem();
+
+    bool isReadonly() { return readonly; }
+    bool setWriteDir(std::string dir);
 
     bool mount(std::string dir, bool optional=true) const;
     // Unsafe: User must delete <buf[]> memory.
     bool readFile(std::string filename, char **buf, fileLength &size);
     bool readFile(std::string filename, FixBuffer &sbuf);
     ModelData load3dres(std::string file);
+    fileLength writeFile(std::string filename, const char *buf, fileLength size);
+    fileLength writeFile(std::string filename, std::string buf);
   };
 
 }

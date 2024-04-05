@@ -71,7 +71,7 @@ namespace cfeg {
   }
 
 
-  void Primitive::set(ModelData& src) {
+  void Primitive::hold(ModelData& src) {
     md = std::move(src);
   }
 
