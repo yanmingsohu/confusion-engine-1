@@ -62,8 +62,16 @@ namespace cfeg {
   }
 
 
-  static void mount_game_data_dir(cfeg::FileSystem &fs) {
+  struct GameState {
+    bool realDirIsMounted = false;
+  };
+
+
+  static void mount_game_data_dir(cfeg::FileSystem &fs, GameState& s) {
     bool mc = fs.mount(DATA_DIR);
+    if (mc) {
+      s.realDirIsMounted = true;
+    }
 
     string dir(ZIP_PREFIX);
     for (int i=1; i<=ZIP_COUNT; ++i) {
@@ -78,10 +86,11 @@ namespace cfeg {
   
 
   void Game::run() {
+    GameState gs;
     cfeg::FileSystem& fs = cfeg::singleton::getFilesystem();
-    mount_game_data_dir(fs);
+    mount_game_data_dir(fs, gs);
     conf.loadConfig(fs);
-    preProcessing();
+    preProcessing(gs);
 
     cfeg::Screen& screen = cfeg::singleton::getScreen();
     screen.init(conf);
@@ -108,10 +117,16 @@ namespace cfeg {
   }
 
 
-  void Game::preProcessing() {
+  void Game::preProcessing(GameState& gs) {
     conf.print();
     if (!conf.makeSaveDir()) {
       Warn("Cannot create game save `{}`", conf.gameSaveDir());
+    }
+    if (conf.isWritablefs() && gs.realDirIsMounted) {
+      cfeg::FileSystem& fs = cfeg::singleton::getFilesystem();
+      if (!fs.setWriteDir(DATA_DIR)) {
+        Warn("Cannot set Writable dir");
+      }
     }
     if (conf.isHideConsole()) {
       _hideConsole();
@@ -129,6 +144,7 @@ namespace cfeg {
     initScript = node["initScript"].as<string>("script/game.as");
     hideConsole = node["hideConsole"].as<bool>(false);
     fpslimit = node["fpslimit"].as<int>(60);
+    writablefs = node["writablefs"].as<bool>(false);
     set_log_level(node["logLevel"].as<spdlog::level::level_enum>());
   }
 
@@ -159,6 +175,7 @@ namespace cfeg {
 
 
   bool SystemConf::makeSaveDir() {
+    if (std::filesystem::exists(gameSaveDir())) return true;
     return std::filesystem::create_directories(gameSaveDir());
   }
 }

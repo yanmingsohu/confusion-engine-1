@@ -273,17 +273,38 @@ namespace cfeg::bus {
 
     fileLoader()->push(FileLoaderManager::Req(filename, fcb));
   }
+
+
+  static bool getFilename(std::string& s, std::string& fn) {
+    if (s.size() <= 0) return false;
+    if (s[0] == '#') return false;
+    
+    int i = 0;
+    while (i < s.size()) {
+      if (!std::isspace(s[i])) break;
+      ++i;
+    }
+    if (i < s.size()) {
+      int j = i;
+      while (j < s.size() && s[j] != '#') ++j;
+      fn = s.substr(i, j);
+      return fn.size() > 0;
+    }
+    return false;
+  }
   
 
   void loadScriptList(std::string path) {
     auto fcb = [](std::string& fn, FixBuffer buf) {
-      Info("Load scripts from `{}`", fn);
+      Info("Load scripts list from `{}`", fn);
       std::istringstream ibuf(buf.string());
       std::string line;
 
       while (std::getline(ibuf, line)) {
-        if (line[0] == '#') continue;
-        load_script(line, false);
+        std::string filename;
+        if (getFilename(line, filename)) {
+          load_script(filename, false);
+        }
       }
     };
     

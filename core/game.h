@@ -12,6 +12,7 @@ namespace cfeg {
     std::string initScript;
     std::string saveDir;
     bool hideConsole;
+    bool writablefs;
     int fpslimit;
 
   public:
@@ -24,9 +25,12 @@ namespace cfeg {
     std::string gameSaveDir();
     bool isHideConsole() { return hideConsole; }
     bool makeSaveDir();
+    bool isWritablefs() { return writablefs; }
     int fpsLimit() { return fpslimit; }
   };
 
+
+  class GameState;
 
   class Game : NoCopy {
   public:
@@ -38,7 +42,7 @@ namespace cfeg {
     std::unique_ptr<Frame> sysframe;
     SystemConf conf;
 
-    void preProcessing();
+    void preProcessing(GameState&);
   };
 
 }
