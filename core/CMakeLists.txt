@@ -33,4 +33,5 @@ set(coreSrc
   core/script/math.cc
   core/script/material.cc
   core/script/enum_helper.cc
+  core/script/api_writer.cc
 )

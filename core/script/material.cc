@@ -23,6 +23,7 @@ namespace cfeg {
 
 
   void script_material() {
+    Namespace mat("material");
     regMaterialEnums();
   }
 
