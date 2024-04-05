@@ -13,13 +13,13 @@
 #include "filament/Camera.h"
 #include "filament/Skybox.h"
 #include "filament/Box.h"
-#include <filament/Texture.h>
-#include <filament/TextureSampler.h>
+#include "filament/Texture.h"
+#include "filament/TextureSampler.h"
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 
 #include <filesystem>
-#include <stb_image.h>
+#include "stb_image.h"
 #include "assimp/scene.h"
 
 #include "core/config.h"

@@ -138,6 +138,23 @@ namespace cfeg {
   };
 
 
+  class EnumInfo {
+  private:
+    asIScriptEngine &engine;
+    const char* n;
+  public:
+    EnumInfo(const char* name) 
+        : n(name), engine(singleton::getScriptEngine()) {
+      engine.RegisterEnum(name);
+    }
+
+    template<class T>
+    void add(const char* item, T v) {
+      engine.RegisterEnumValue(n, item, int(v));
+    }
+  };
+
+
   template<class F>
   inline void glb_func(const char* decl, F f, asDWORD callConv=asCALL_CDECL) {
     singleton::getScriptEngine()
