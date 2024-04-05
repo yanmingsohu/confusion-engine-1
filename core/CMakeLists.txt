@@ -9,6 +9,7 @@ set(coreSrc
   core/helper.cc
   core/gobj.cc
   core/log.cc
+  core/version.cc
 
   core/primitive/primitive_builder.cc
   core/primitive/primitive.cc
