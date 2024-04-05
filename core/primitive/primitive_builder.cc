@@ -163,9 +163,45 @@ namespace cfeg {
   }
 
 
-  static void build_mesh(aiMesh* m, const int mindex, Primitive::Ref &pri) {
-    auto& engine = singleton::getEngine();
-    auto vbb = VertexBuffer::Builder().vertexCount(m->mNumVertices);
+  struct ConvertBuilder {
+    std::stringstream log;
+    filament::Engine& engine;
+    MaterialFactory &mf;
+    ModelData &md;
+    
+    Primitive::Ref pri;
+    std::string filename;
+
+    ConvertBuilder(ModelData& m, std::string& fn) 
+      : engine(singleton::getEngine())
+      , mf(singleton::getMaterialFactory())
+      , filename(fn)
+      , md(m)
+      , pri(std::make_unique<Primitive>(m->mNumMeshes, fn))
+    {
+      Debug("3D Module from:{} `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
+      fn, m->mName.C_Str(), m->mNumAnimations, m->mNumLights, m->mNumCameras,
+      m->mNumSkeletons);
+    }
+
+    Primitive::Ref&& release() {
+      pri->set(md);
+      return std::move(pri);
+    }
+
+    void build_mesh(const int mindex);
+    void build_material(const int index);
+    void build_primitive();
+
+    void print_textures();
+    void print_materials();
+    void print_meta_data();
+    void print_animations();
+  };
+
+
+  void ConvertBuilder::build_mesh(const int mindex) {
+    aiMesh* m = md->mMeshes[mindex];
     int _bufIndex = 0;
     int normalBufIndex = -1;
     int colorBufIndex = -1;
@@ -180,6 +216,8 @@ namespace cfeg {
       m->mNumBones, m->mNumAnimMeshes);
     Debug("    Material Index <{}>", m->mMaterialIndex);
     
+    auto vbb = VertexBuffer::Builder().vertexCount(m->mNumVertices);
+
     if (m->mNormals) {
       Debug("    Normals");
       normalBufIndex = _bufIndex++;
@@ -254,24 +292,24 @@ namespace cfeg {
   }
 
 
-  static void print_textures(ModelData &s) {
+  void ConvertBuilder::print_textures() {
     Debug("  Textures");
     // if (s->GetEmbeddedTexture()) {
     //   Debug("    (Embedded)");
     // }
 
-    for (int i=0; i< s->mNumTextures; ++i) {
-      aiTexture *t = s->mTextures[i];
+    for (int i=0; i< md->mNumTextures; ++i) {
+      aiTexture *t = md->mTextures[i];
       Debug("    {}) {} - {} {}x{}", i, t->mFilename.C_Str(), 
         t->achFormatHint, t->mWidth, t->mHeight);
     }
   }
 
 
-  static void print_materials(ModelData &s) {
+  void ConvertBuilder::print_materials() {
     Debug("  Materials");
-    for (int i=0; i< s->mNumMaterials; ++i) {
-      aiMaterial *m = s->mMaterials[i];
+    for (int i=0; i< md->mNumMaterials; ++i) {
+      aiMaterial *m = md->mMaterials[i];
       Debug("    {}) {}", i, m->GetName().C_Str());
 
       for (int j=0; j< m->mNumProperties; ++j) {
@@ -284,9 +322,9 @@ namespace cfeg {
   }
 
 
-  static void build_material(MaterialFactory& mf, ModelData &s, int index, Primitive::Ref &pri) {
-    auto m = s->mMeshes[index];
-    aiMaterial *aimat = s->mMaterials[ m->mMaterialIndex ];
+  void ConvertBuilder::build_material(const int index) {
+    auto m = md->mMeshes[index];
+    aiMaterial *aimat = md->mMaterials[ m->mMaterialIndex ];
     const char* name = aimat->GetName().C_Str();
     auto mat = mf.getMat(name, true, false);
     if (mat) {
@@ -297,27 +335,27 @@ namespace cfeg {
   }
 
 
-  static void build_primitive(MaterialFactory& mf, ModelData &s, Primitive::Ref &pri) {
-    for (int i=0; i< s->mNumMeshes; ++i) {
-      auto m = s->mMeshes[i];
-      build_mesh(m, i, pri);
-      build_material(mf, s, i, pri);
+  void ConvertBuilder::build_primitive() {
+    for (int i=0; i< md->mNumMeshes; ++i) {
+      build_mesh(i);
+      build_material(i);
     }
   }
 
 
-  static void print_meta_data(aiMetadata *md) {
+  void ConvertBuilder::print_meta_data() {
     Debug("  Meta Data");
-    for (int i=0; i< md->mNumProperties; ++i) {
-      Debug("    {}) {} = {}", i, md->mKeys[i].C_Str(), stringify(md->mValues[i]));
+    aiMetadata *amd = md->mMetaData;
+    for (int i=0; i< amd->mNumProperties; ++i) {
+      Debug("    {}) {} = {}", i, amd->mKeys[i].C_Str(), stringify(amd->mValues[i]));
     }
   }
 
 
-  static void animations(ModelData& s) {
+  void ConvertBuilder::print_animations() {
     Debug("  Animations");
-    for (int i=0; i< s->mNumAnimations; ++i) {
-      aiAnimation* ani = s->mAnimations[i];
+    for (int i=0; i< md->mNumAnimations; ++i) {
+      aiAnimation* ani = md->mAnimations[i];
       Debug("    {}) {}, Duration:{}, Ticks:{}/sec", i, 
         ani->mName.C_Str(), ani->mDuration, ani->mTicksPerSecond);
       
@@ -343,22 +381,15 @@ namespace cfeg {
 
 
   Primitive::Ref build_3d_model(ModelData &s, std::string &key) {
-    Debug("3D Module `{}`, Anim:{}, Light:{}, Camera:{}, Skeleton:{}", 
-      s->mName.C_Str(), s->mNumAnimations, s->mNumLights, s->mNumCameras,
-      s->mNumSkeletons);
+    ConvertBuilder cbuild(s, key);
 
-    MaterialFactory &mf = singleton::getMaterialFactory();
-    auto& engine = singleton::getEngine();
-    Primitive::Ref pri(new Primitive(s->mNumMeshes, key));
+    cbuild.print_meta_data();
+    cbuild.print_textures();
+    cbuild.print_materials();
+    cbuild.print_animations();
+    cbuild.build_primitive();
 
-    print_meta_data(s->mMetaData);
-    print_textures(s);
-    print_materials(s);
-    animations(s);
-    build_primitive(mf, s, pri);
-    pri->set(s);
-
-    return pri;
+    return cbuild.release();
   }
 
 
