@@ -67,7 +67,7 @@ namespace cfeg {
         snprintf(msg, sizeof(msg), "%d", *static_cast<int32_t*>(d));
         break;
       case aiPTI_Buffer:
-        snprintf(msg, sizeof(msg), "[ %d %d %d %d %d ...]", p->mData[0], 
+        snprintf(msg, sizeof(msg), "[ %x %x %x %x %x ...]", p->mData[0], 
           p->mData[1], p->mData[2], p->mData[3], p->mData[4]);
         break;
     }
@@ -224,7 +224,8 @@ namespace cfeg {
   };
 
 
-  struct ConvertBuilder {
+  class ConvertBuilder {
+  private:
     filament::Engine& engine;
     MaterialFactory &mf;
     ModelData &md;
@@ -234,6 +235,7 @@ namespace cfeg {
     Primitive::Ref pri;
     std::string filename;
 
+  public:
     ConvertBuilder(ModelData& m, std::string& fn) 
       : engine(singleton::getEngine())
       , mf(singleton::getMaterialFactory())
@@ -252,7 +254,6 @@ namespace cfeg {
         auto outfilename = file.filename().string() + ".info.txt";
         auto outpath = file.parent_path().string() +"/"+ outfilename;
         fs.writeFile(outpath, buf.str());
-        Debug("write info {} {}", outpath, fs.isReadonly());
       }
 
       pri->hold(md);
@@ -422,7 +423,7 @@ namespace cfeg {
     auto m = md->mMeshes[index];
     aiMaterial *aimat = md->mMaterials[ m->mMaterialIndex ];
     const char* name = aimat->GetName().C_Str();
-    auto mat = mf.getMat(name, true, false);
+    auto mat = mf.getMat(name, true);
     if (mat) {
       pri->set(index, mat);
     } else {

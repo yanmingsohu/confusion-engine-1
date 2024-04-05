@@ -295,15 +295,15 @@ namespace cfeg {
   }
 
 
-  void MaterialFactory::loadMaterial(string filename, string resourceName, bool setDefault) {
+  void MaterialFactory::loadMaterial(string filename, string resourceName) {
     auto& fs = singleton::getFilesystem();
     FixBuffer buf;
     fs.readFile(filename, buf);
-    loadMaterial(resourceName, buf, setDefault);
+    loadMaterial(resourceName, buf);
   }
 
 
-  void MaterialFactory::loadMaterial(string resourceName, FixBuffer buf, bool setDefault) {
+  void MaterialFactory::loadMaterial(string resourceName, FixBuffer buf) {
     auto& engine = singleton::getEngine();
     auto mat = filament::Material::Builder()
               .package(buf.get(), buf.size())
@@ -311,10 +311,6 @@ namespace cfeg {
 
     Mat* handle = new Mat(buf, mat);
     materials.insert( std::pair(resourceName, handle) );
-
-    if (setDefault) {
-      defaultMat = handle;
-    }
   }
 
 
@@ -325,29 +321,16 @@ namespace cfeg {
       delete v;
     }
     materials.clear();
-    defaultMat = 0;
   }
 
 
-  filament::MaterialInstance* MaterialFactory::getMat(string name, 
-      bool independent, bool def) {
+  filament::MaterialInstance* MaterialFactory::getMat(string name, bool independent) {
     auto i = materials.find(name);
-    Mat* handle = NULL;
-
     if (i == materials.end()) {
-      if (defaultMat == NULL) {
-        return NULL;
-      }
-      handle = defaultMat;
-    } else {
-      handle = i->second;
+      return 0;
     }
-
-    if (def) {
-      return handle->defaultIns();
-    } else {
-      return handle->create(independent);
-    }
+    Mat* handle = i->second;
+    return handle->create(independent);
   }
 
 

@@ -133,7 +133,6 @@ namespace cfeg {
   class MaterialFactory : NoCopy {
   private:
     std::unordered_map<std::string, Mat*> materials;
-    Mat* defaultMat;
 
     void releaseMaterial();
 
@@ -143,12 +142,9 @@ namespace cfeg {
     int size();
 
     // return NULL cannot found.
-    filament::MaterialInstance* getMat(std::string resName, 
-      bool independent=false, bool defaultIns=true);
-    
-    void loadMaterial(std::string filename, 
-      std::string resName, bool setDefault=false);
-    void loadMaterial(std::string resName, FixBuffer buf, bool setDefault=false);
+    filament::MaterialInstance* getMat(std::string resName, bool independent=false);
+    void loadMaterial(std::string filename, std::string resName);
+    void loadMaterial(std::string resName, FixBuffer buf);
   };
 
 }

@@ -1,7 +1,6 @@
 #include "core/game.h"
 #include "core/config.h"
 #include "core/welcome.h"
-#include "core/singleton.h"
 #include "core/log.h"
 #include "core/version.h"
 
