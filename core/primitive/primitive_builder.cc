@@ -13,11 +13,15 @@
 #include "filament/Camera.h"
 #include "filament/Skybox.h"
 #include "filament/Box.h"
+#include <filament/Texture.h>
+#include <filament/TextureSampler.h>
 #include "utils/Entity.h"
 #include "utils/EntityManager.h"
 
 #include <filesystem>
+#include <stb_image.h>
 #include "assimp/scene.h"
+
 #include "core/config.h"
 #include "core/screen.h"
 #include "core/resource.h"
@@ -234,6 +238,7 @@ namespace cfeg {
     AutoIndent log;
     Primitive::Ref pri;
     std::string filename;
+    std::string tpath;
 
   public:
     ConvertBuilder(ModelData& m, std::string& fn) 
@@ -243,6 +248,7 @@ namespace cfeg {
       , md(m)
       , pri(std::make_unique<Primitive>(m->mNumMeshes, fn))
       , log(buf)
+      , tpath(std::filesystem::path(fn).parent_path().string())
     {
     }
 
@@ -250,15 +256,16 @@ namespace cfeg {
       // Debug("Primitive: \n{}", buf.str());
       auto &fs = singleton::getFilesystem();
       if (!fs.isReadonly()) {
-        std::filesystem::path file(filename);
-        auto outfilename = file.filename().string() + ".info.txt";
-        auto outpath = file.parent_path().string() +"/"+ outfilename;
+        std::filesystem::path file(filename +".info.txt");
+        auto outpath = tpath +"/"+ file.filename().string();
         fs.writeFile(outpath, buf.str());
       }
 
       pri->hold(md);
       return std::move(pri);
     }
+
+    void bind_texture(MaterialInstance* mat, aiMaterial *aimat);
 
     void build_mesh(const int mindex);
     void build_material(const int index);
@@ -419,15 +426,89 @@ namespace cfeg {
   }
 
 
+  static void free_image(void *buf, size_t size, void *user) {
+    stbi_image_free(buf);
+  }
+
+
+  void ConvertBuilder::bind_texture(MaterialInstance* mat, aiMaterial *aimat) {
+    using Tex = filament::Texture;
+
+    aiString path;
+    if (aimat->GetTexture(aiTextureType::aiTextureType_DIFFUSE, 0, &path)) {
+      Warn("No texture in material `{}`", aimat->GetName().C_Str());
+      Warn("  On Model {}", filename);
+      return;
+    }
+
+    std::string texpath = tpath +"/"+ path.C_Str();
+    FixBuffer texbuf;
+    if (!singleton::getFilesystem().readFile(texpath, texbuf)) {
+      Error("The texture {} could not be loaded", texpath);
+      Error("  On Model {}", filename);
+      return;
+    }
+
+    int w, h, n;
+    std::unique_ptr<stbi_uc> data(
+      stbi_load_from_memory((stbi_uc*)*texbuf, texbuf.size(), &w, &h, &n, 0)
+    );
+    if (!data) {
+      Error("The texture {} could not be build", texpath);
+      Error("  On Model {}", filename);
+      return;
+    }
+
+    Tex::Format format;
+    Tex::InternalFormat iformat;
+    switch (n) {
+      case 4: format = Tex::Format::RGBA; 
+        iformat = Tex::InternalFormat::RGBA8; break;
+      case 3: format = Tex::Format::RGB; 
+        iformat = Tex::InternalFormat::RGB8; break;
+      case 2: format = Tex::Format::RG; 
+        iformat = Tex::InternalFormat::RG8; break;
+      case 1: format = Tex::Format::R;
+        iformat = Tex::InternalFormat::R8; break;
+      default:
+        Error("Unknow texture format {}", n);
+        Error("  On Model {}", filename);
+        return;
+    }
+
+    Tex::PixelBufferDescriptor buffer(data.release(), size_t(w * h * n),
+               format, Tex::Type::UBYTE, free_image);
+
+    auto tex = Tex::Builder()
+              .width(uint32_t(w))
+              .height(uint32_t(h))
+              .levels(1)
+              .sampler(Tex::Sampler::SAMPLER_2D)
+              .format(iformat)
+              .build(engine);
+
+    tex->setImage(engine, 0, std::move(buffer));
+
+    using MinFilter = TextureSampler::MinFilter;
+    using MagFilter = TextureSampler::MagFilter;
+    TextureSampler sampler(MinFilter::LINEAR, MagFilter::LINEAR);
+
+    mat->setParameter("albedo", tex, sampler);
+  }
+
+
   void ConvertBuilder::build_material(const int index) {
     auto m = md->mMeshes[index];
     aiMaterial *aimat = md->mMaterials[ m->mMaterialIndex ];
-    const char* name = aimat->GetName().C_Str();
-    auto mat = mf.getMat(name, true);
+
+    // auto mat = mf.getMat(name, true);
+    auto mat = mf.getMat("bakedTexture", true);
+
     if (mat) {
+      bind_texture(mat, aimat);
       pri->set(index, mat);
     } else {
-      Debug(" Cannot bind material '{}'", name);
+      Warn("Build material cannot bind material '{}'", aimat->GetName().C_Str());
     }
   }
 

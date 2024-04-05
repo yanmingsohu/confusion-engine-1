@@ -167,3 +167,9 @@ set(USE_STATIC_CRT ON)
 add_subdirectory(assimp)
 target_link_libraries(coreLib PUBLIC assimp::assimp)
 
+
+# STB images loader
+set(STB_PATH filament/third_party/stb)
+add_library(stb_lib STATIC ${STB_PATH}/stb_image.cpp)
+target_include_directories(stb_lib PUBLIC ${STB_PATH})
+target_link_libraries(coreLib PRIVATE stb_lib)
