@@ -173,3 +173,7 @@ set(STB_PATH filament/third_party/stb)
 add_library(stb_lib STATIC ${STB_PATH}/stb_image.cpp)
 target_include_directories(stb_lib PUBLIC ${STB_PATH})
 target_link_libraries(coreLib PRIVATE stb_lib)
+
+
+# magic_enum
+target_include_directories(coreLib PUBLIC magic_enum/include)

@@ -32,4 +32,5 @@ set(coreSrc
   core/script/interface_def.cc
   core/script/math.cc
   core/script/material.cc
+  core/script/enum_helper.cc
 )
