@@ -44,4 +44,5 @@ _build/**
 build/**
 
 Game1/confusion-engine-data/**
+Game1/game.*
 !*.bat

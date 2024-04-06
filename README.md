@@ -43,6 +43,7 @@ mod 目录: `/mods/[modename]/modinfo.txt`
 * [assimp] https://github.com/assimp/assimp
 
 > https://github.com/jslee02/awesome-graphics-libraries
+> https://github.com/Gforcex/OpenGraphic?tab=readme-ov-file
 
 
 ## Abandoned
