@@ -64,6 +64,7 @@ namespace cfeg {
       }
     }
 
+    // see class: cfeg::ICounter
     void genCounter() {
       engine.RegisterObjectBehaviour(name, asBEHAVE_ADDREF, 
         "void f()", asMETHOD(T,AddRef), asCALL_THISCALL);
@@ -181,8 +182,7 @@ namespace cfeg {
     singleton::getScriptEngine()
       .RegisterGlobalFunction(decl, asFUNCTION(f), callConv);
 
-    api::Writer api("Function", "global");
-    api.add(decl);
+    api::globalWriter()->add(decl);
   }
 
 }

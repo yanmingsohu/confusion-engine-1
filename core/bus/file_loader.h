@@ -1,6 +1,7 @@
 #pragma once
 #include "core/bus/bus.h"
 #include "core/bus/queue.h"
+#include "core/fs.h"
 #include <thread>
 
 namespace cfeg::bus {

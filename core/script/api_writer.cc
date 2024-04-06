@@ -6,6 +6,25 @@
 
 namespace cfeg::api {
 
+  static Writer* _gWriter = 0;
+
+
+  Writer* globalWriter() {
+    return _gWriter;
+  }
+
+
+  GlobalWriterScope::GlobalWriterScope() {
+    _gWriter = new Writer("Function", "global");
+  }
+
+
+  GlobalWriterScope::~GlobalWriterScope() {
+    delete _gWriter;
+    _gWriter = 0;
+  }
+
+
   Writer::Writer(Str type, Str name) : filename(name) {
     filename = "__api/" + filename +"."+ type +".api.txt";
     auto ns = singleton::getScriptEngine().GetDefaultNamespace();

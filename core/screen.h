@@ -4,12 +4,13 @@
 #include <string>
 #include <unordered_map>
 #include <memory>
+#include "filament/Engine.h"
+
 #include "core/fs.h"
 #include "core/types.h"
 #include "core/singleton.h"
 #include "core/fila_helper.h"
 #include "core/extdecl.h"
-#include "filament/Engine.h"
 
 
 namespace cfeg {
@@ -104,6 +105,7 @@ namespace cfeg {
     utils::Entity cameraEnt;
     filament::View* view = 0;
     filament::Scene* scene = 0;
+    GameInput* ginput = 0;
 
     int width = 800;
     int height = 600;
@@ -123,6 +125,7 @@ namespace cfeg {
     void updateCamera(Vec3f& eye, Vec3f& center, Vec3f& up);
     filament::Scene* getScene();
     void setSkybox(Skybox::Inf&);
+    SDL_Event* getEvent();
     
   private:  
     void releaseMaterial();

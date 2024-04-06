@@ -22,4 +22,15 @@ namespace cfeg::api {
     void add(Str decl, Str value);
     void add(Str decl);
   };
+
+
+  class GlobalWriterScope {
+  public:
+    GlobalWriterScope();
+    ~GlobalWriterScope();
+  };
+
+
+  Writer* globalWriter();
+
 }

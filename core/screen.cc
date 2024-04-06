@@ -26,6 +26,7 @@
 #include "core/bus/game_object.h"
 #include "core/game.h"
 #include "core/backend.h"
+#include "core/input.h"
 
 #include "SDL3/SDL.h"
 #include "imgui.h"
@@ -110,7 +111,8 @@ namespace cfeg {
   : run(false)
   , title(APP_NAME)
   , event(std::make_unique<SDL_Event>())
-  , gui(std::make_unique<Gui>()) {
+  , gui(std::make_unique<Gui>()) 
+  {
   }
 
 
@@ -157,6 +159,7 @@ namespace cfeg {
     skipCounter = std::make_shared<FrameSkip>();
     gui->push(skipCounter);
     gui->init(sdl_win, conf.gameSaveDir());
+    ginput = &(singleton::getInput());
     run = true;
     return true;
   }
@@ -199,14 +202,46 @@ namespace cfeg {
   }
 
 
+  SDL_Event* Screen::getEvent() {
+    return event.get();
+  }
+
+
+  static inline void process_game_event(SDL_Event* e, GameInput* g) {
+    switch (e->type) {
+    case SDL_EVENT_KEY_DOWN:
+      g->setKey(e->key.keysym.sym);
+      break;
+
+    case SDL_EVENT_KEY_UP:
+      g->unsetKey(e->key.keysym.sym);
+      break;
+    }
+  }
+
+
   void Screen::oneFrame(Frame& frame) {
     static int skip = 0;
     static int sskip = 0;
 
     if (SDL_PollEvent(event.get())) {
-      if (event->type == SDL_EVENT_QUIT) {
+      switch (event->type) {
+      case SDL_EVENT_QUIT:
         Info("Quit event");
         run = false;
+        return;
+
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        SDL_SetWindowMouseGrab(sdl_win, SDL_TRUE);
+        break;
+
+      case SDL_EVENT_MOUSE_BUTTON_UP:
+        SDL_SetWindowMouseGrab(sdl_win, SDL_FALSE);
+        break;
+
+      default:
+        process_game_event(event.get(), ginput);
+        break;
       }
     }
 

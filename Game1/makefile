@@ -11,10 +11,12 @@ ifeq ($(OS),Windows_NT)
 	exefile := confusion-engine.exe
 else
 	UNAME_S := $(shell uname -s)
+  UNAME_P := $(shell uname -p)
+  OS := $(UNAME_S).$(UNAME_P)
 	ifeq ($(UNAME_S),Darwin)
-    OS := MacOS
+    @echo 
 	else
-		OS := Linux
+    @echo
   endif
 	exefile := confusion-engine
 endif
@@ -25,18 +27,24 @@ MATP := $(GDATA)/material
 MATC := ../_build/filament.$(TC)/bin/matc
 SRC_MAT := $(shell ls ../filament/samples/materials/)
 BUILD_MAT := $(patsubst %.mat, $(MATP)/%.filamat, $(SRC_MAT))
-#-PfeatureLevel=0 -t
-MATC_FLAGS := -PstereoscopicType=instanced 
+
+MATP2 := $(GDATA)/material2
+SRC_MAT2 := $(shell ls $(MATP2)/*.mat)
+BUILD_MAT2 := $(patsubst %.mat, %.filamat, $(SRC_MAT2))
+
+#-PfeatureLevel=0 -t 
+#--api [opengl(default), vulkan, metal, all]
+MATC_FLAGS := -PstereoscopicType=instanced --api vulkan
 
 
-.PHONY: help mat dpk gpk run clean waitmsg
+.PHONY: help mat dpk gpk run clean waitmsg helpc
 .DEFAULT_GOAL := help
 
 help:
 	@echo $(OS)
 	@echo " make mat      -- Build material"
 	@echo " make dpk      -- Build game data package 'game.1'"
-	@echo " make gpk      -- Build debug game package 'game1.tgz'"
+	@echo " make gpk      -- Build debug game package 'game1-$(OS).tgz'"
 	@echo " make run      -- run "
 	@echo " make clean    -- delete generated files"
 	@echo " make d=0 <T>  -- target with release"
@@ -46,6 +54,10 @@ help:
 
 waitmsg:
 	@echo It may take a long time...
+  
+$(MATP2)/%.filamat: $(MATP2)/%.mat
+	$(MATC) ${MATC_FLAGS} -o $@ $<
+	@echo Complie $< To $@ OK.
 
 $(MATP)/%.filamat: ../filament/samples/materials/%.mat
 	$(MATC) ${MATC_FLAGS} -o $@ $<
@@ -54,7 +66,7 @@ $(MATP)/%.filamat: ../filament/samples/materials/%.mat
 $(MATP):
 	mkdir -p $@
 
-mat: $(MATP) waitmsg $(BUILD_MAT)
+mat: $(MATP) waitmsg $(BUILD_MAT) $(BUILD_MAT2)
 	cp -fuv ../_build/filament.conf/filament/generated/material/* $(MATP)
 	@echo Build material OK
 
@@ -64,13 +76,13 @@ dpk:
 	(cd ./$(GDATA) && zip -ru ../game.1 *)
 
 gpk:
-	tar -vczf game1.tgz -C ./ $(GDATA) -C ../_build/$(TC)/ $(exefile)
+	tar -vczf game1-$(OS).tgz -C ./ $(GDATA) -C ../_build/$(TC)/ $(exefile)
 
 run:
 	../_build/$(TC)/$(exefile)
 
 clean:
-	rm -f game1.tgz game.1
+	rm -f game1-$(OS).tgz game.1
 
-t:
-	@echo $(BUILD_MAT)
+helpc:
+	$(MATC) --help

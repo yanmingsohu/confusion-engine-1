@@ -40,9 +40,11 @@ namespace cfeg {
   void script_misc_functions();
   void script_math_module();
   void script_material();
+  void script_input();
 
 
   void initScriptEngine() {
+    api::GlobalWriterScope __gw;
     asIScriptEngine &engine = singleton::getScriptEngine();
     engine.SetMessageCallback(asFUNCTION(onMsg), 0, asCALL_CDECL);
     RegisterStdString(&engine);
@@ -53,6 +55,7 @@ namespace cfeg {
     script_math_module();
     script_material();
     script_game_object();
+    script_input();
   }
 
 }

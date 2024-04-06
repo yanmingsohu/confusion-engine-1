@@ -103,6 +103,14 @@ namespace cfeg {
     void unbind();
     void onMaterial(MaterialBinding*);
   };
+
+
+  class ICounter {
+  public:
+    virtual ~ICounter() = default;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+  };
  
 
   void initScriptEngine();

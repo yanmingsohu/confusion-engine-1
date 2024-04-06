@@ -7,6 +7,7 @@ namespace cfeg {
   class MaterialFactory;
   class Screen;
   class FrameSync;
+  class GameInput;
 }
 
 class asIScriptEngine;
@@ -23,5 +24,6 @@ namespace cfeg::singleton {
   asIScriptEngine& getScriptEngine();
   cfeg::Screen& getScreen();
   cfeg::FrameSync& globalSync();
+  cfeg::GameInput& getInput();
 
 }

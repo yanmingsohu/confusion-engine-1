@@ -55,4 +55,5 @@ namespace cfeg {
   class IGuiRender;
   class SystemConf;
   class GameLogicProxy;
+  class GameInput;
 }

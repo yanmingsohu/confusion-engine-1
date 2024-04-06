@@ -10,6 +10,7 @@ set(coreSrc
   core/gobj.cc
   core/log.cc
   core/version.cc
+  core/input.cc
 
   core/primitive/primitive_builder.cc
   core/primitive/primitive.cc
@@ -35,4 +36,5 @@ set(coreSrc
   core/script/material.cc
   core/script/enum_helper.cc
   core/script/api_writer.cc
+  core/script/input.cc
 )

@@ -1,5 +1,5 @@
 #pragma once
-#include "core/gobj.h"
+// #include "core/gobj.h"
 #include <memory>
 #include <string>
 
@@ -22,6 +22,8 @@ namespace cfeg::bus {
   class FileLoaderManager;
   class GraphManager;
   class GameObjectManager;
+
+  using ObjID = uint32_t;
 
 
   struct GameObjectMeta {
