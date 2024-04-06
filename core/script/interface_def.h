@@ -8,13 +8,15 @@ namespace cfeg {
 
   struct GoLogicInf {
     static inline const char *Sname[] = {
-      "void onFrame(double)",
-      "void bind(GameObject@)",
-      "void unbind()",
+       "void onFrame(double)"
+      ,"void onMaterial(matr::Binding@)"
+      ,"void bind(GameObject@)"
+      ,"void unbind()"
     };
 
     enum Func {
       onFrame,
+      onMaterial,
       bind,
       unbind,
     };

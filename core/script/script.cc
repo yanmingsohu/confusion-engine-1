@@ -349,6 +349,7 @@ namespace cfeg {
     : type(t), instance(o), module(m) 
   {
     $onFrame = GoLogicInf::get(t, GoLogicInf::Func::onFrame);
+    $onMaterial = GoLogicInf::get(t, GoLogicInf::Func::onMaterial);
     $bind = GoLogicInf::get(t, GoLogicInf::Func::bind);
     $unbind = GoLogicInf::get(t, GoLogicInf::Func::unbind);
   }
@@ -383,6 +384,14 @@ namespace cfeg {
   void GameLogicProxy::unbind() {
     if ($unbind.get()) callf(ctx, $unbind, module, [=](FunctionArg& fa){
       fa.setObject(instance);
+    });
+  }
+
+
+  void GameLogicProxy::onMaterial(MaterialBinding* mb) {
+    callf(ctx, $onMaterial, module, [=](FunctionArg& fa){
+      fa.setObject(instance);
+      fa.pushObject(mb);
     });
   }
 

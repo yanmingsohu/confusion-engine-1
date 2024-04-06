@@ -49,10 +49,10 @@ namespace cfeg {
 
     script_vec_types();
     script_screen();
-    script_game_object();
     script_misc_functions();
     script_math_module();
     script_material();
+    script_game_object();
   }
 
 }

@@ -82,7 +82,7 @@ namespace cfeg::bus {
     std::thread t;
 
     void run();
-    PCache::Handle getPrimitive(GameObjectMeta &meta);
+    PCache::Handle getPrimitive(GameObjectMeta &meta, GameLogicProxy* logic);
     // GOH find(ObjID);
     // void waitMakeOver(ObjID);
 

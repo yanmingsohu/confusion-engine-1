@@ -12,7 +12,7 @@ namespace cfeg::Enum {
 
 
   NameFilter removePrefix(const char prefix[]) {
-    constexpr int size = sizeof(prefix);
+    const int size = strlen(prefix);
     return [size](std::string&& s) {
       return s.substr(size);
     };

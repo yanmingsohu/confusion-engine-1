@@ -81,6 +81,7 @@ namespace cfeg {
   static void game_logic_interface() {
     InterfaceInfo gl("IGameLogic");
     gl.method(GoLogicInf::get(GoLogicInf::Func::onFrame));
+    gl.method(GoLogicInf::get(GoLogicInf::Func::onMaterial));
     gl.method(GoLogicInf::get(GoLogicInf::Func::bind));
     // option function
     // gl.method(GoLogicInf::get(GoLogicInf::Func::unbind));

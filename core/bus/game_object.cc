@@ -42,13 +42,13 @@ namespace cfeg::bus {
   }
 
 
-  GPH GameObjectManager::getPrimitive(GameObjectMeta &meta) {
+  GPH GameObjectManager::getPrimitive(GameObjectMeta &meta, GameLogicProxy* logic) {
     if (priCache.has(meta.primitive)) {
       return priCache.get(meta.primitive);
     } else {
       auto &fs = cfeg::singleton::getFilesystem();
       auto model = fs.load3dres(meta.primitive);
-      auto ph = cfeg::build_3d_model(model, meta.primitive);
+      auto ph = cfeg::build_3d_model(model, meta.primitive, logic);
       return priCache.save(ph.release());
     }
   }
@@ -62,7 +62,7 @@ namespace cfeg::bus {
     }
     gl->bindContext(ctx);
 
-    GPH ph = getPrimitive(meta);
+    GPH ph = getPrimitive(meta, gl.get());
     GOH gh = createGameObject(ph, std::move(gl), id);
     Work wk(gh);
     gameObjects.insert(GArray::value_type(id, wk));

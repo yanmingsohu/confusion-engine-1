@@ -57,7 +57,7 @@ namespace cfeg {
   };
 
 
-  Primitive::Ref build_3d_model(ModelData&, std::string&);
+  Primitive::Ref build_3d_model(ModelData&, std::string&, GameLogicProxy*);
   std::string show_attributes(filament::MaterialInstance *m);
 
 }

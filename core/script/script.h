@@ -19,6 +19,7 @@ namespace cfeg {
   class SourceCode;
   class ModuleConfig;
   class GameObject;
+  class MaterialBinding;
   struct FunctionArg;
   struct InternalFunctions;
   
@@ -90,6 +91,7 @@ namespace cfeg {
     SoRef<asIScriptFunction> $onFrame;
     SoRef<asIScriptFunction> $bind;
     SoRef<asIScriptFunction> $unbind;
+    SoRef<asIScriptFunction> $onMaterial;
     std::string module;
 
   public:
@@ -99,6 +101,7 @@ namespace cfeg {
     void onFrame(double);
     void bind(GameObject*);
     void unbind();
+    void onMaterial(MaterialBinding*);
   };
  
 

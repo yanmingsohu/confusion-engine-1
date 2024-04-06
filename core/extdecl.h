@@ -2,7 +2,9 @@
 
 struct aiScene;
 struct aiAABB;
+struct aiMaterial;
 class asIScriptContext;
+enum aiTextureType;
 
 struct SDL_Window;
 struct SDL_Renderer;
@@ -52,4 +54,5 @@ namespace cfeg {
   class Frame;
   class IGuiRender;
   class SystemConf;
+  class GameLogicProxy;
 }

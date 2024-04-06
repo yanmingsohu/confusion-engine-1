@@ -13,6 +13,7 @@ set(coreSrc
 
   core/primitive/primitive_builder.cc
   core/primitive/primitive.cc
+  core/primitive/material.cc
 
   core/gui/guio.cc
   
