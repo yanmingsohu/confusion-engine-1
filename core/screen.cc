@@ -26,7 +26,6 @@
 #include "core/bus/game_object.h"
 #include "core/game.h"
 #include "core/backend.h"
-#include "core/input.h"
 
 #include "SDL3/SDL.h"
 #include "imgui.h"
@@ -159,7 +158,6 @@ namespace cfeg {
     skipCounter = std::make_shared<FrameSkip>();
     gui->push(skipCounter);
     gui->init(sdl_win, conf.gameSaveDir());
-    ginput = &(singleton::getInput());
     run = true;
     return true;
   }
@@ -207,19 +205,6 @@ namespace cfeg {
   }
 
 
-  static inline void process_game_event(SDL_Event* e, GameInput* g) {
-    switch (e->type) {
-    case SDL_EVENT_KEY_DOWN:
-      g->setKey(e->key.keysym.sym);
-      break;
-
-    case SDL_EVENT_KEY_UP:
-      g->unsetKey(e->key.keysym.sym);
-      break;
-    }
-  }
-
-
   void Screen::oneFrame(Frame& frame) {
     static int skip = 0;
     static int sskip = 0;
@@ -237,10 +222,6 @@ namespace cfeg {
 
       case SDL_EVENT_MOUSE_BUTTON_UP:
         SDL_SetWindowMouseGrab(sdl_win, SDL_FALSE);
-        break;
-
-      default:
-        process_game_event(event.get(), ginput);
         break;
       }
     }

@@ -8,7 +8,6 @@
 #include "core/log.h"
 #include "core/frame.h"
 #include "core/backend.h"
-#include "core/input.h"
 
 namespace cfeg::singleton {
 
@@ -41,7 +40,6 @@ namespace cfeg::singleton {
 
   struct Var {
     EngineRef er;
-    GameInput gi;
     cfeg::FileSystem fs;
     cfeg::MaterialFactory mf;
     ScriptEngineRef se;
@@ -95,11 +93,6 @@ namespace cfeg::singleton {
   cfeg::FrameSync& globalSync() {
     static FrameSync s;
     return s;
-  }
-
-
-  cfeg::GameInput& getInput() {
-    return var->gi;
   }
 
 }

@@ -105,7 +105,6 @@ namespace cfeg {
     utils::Entity cameraEnt;
     filament::View* view = 0;
     filament::Scene* scene = 0;
-    GameInput* ginput = 0;
 
     int width = 800;
     int height = 600;

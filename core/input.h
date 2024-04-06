@@ -1,21 +1,52 @@
 #pragma once
-#include <unordered_map>
 #include <stdint.h>
-#include "core/config.h"
 
-namespace cfeg {
+union SDL_Event;
 
-  class GameInput : NoCopy {
-  private:
-    using KeyCode = uint32_t;
-    std::unordered_map<uint32_t, bool> map;
 
-  public:
-    GameInput();
-    void setKey(KeyCode k);
-    void unsetKey(KeyCode k);
-    bool isPressKey(KeyCode);
-    bool isReleaseKey(KeyCode);
+namespace cfeg::input {
+
+  enum class Type : uint8_t {
+    Unknow,
+    Keyboard,
+    Mouse,
+    Joystick,
   };
+
+
+  enum class MouseKey : uint32_t {
+    L = 1, M, R,
+    X1, X2,
+  };
+
+
+  struct Key {
+    uint32_t v = 0;
+    Type t = Type::Unknow;
+    int device = -1;
+  };
+
+
+  struct Coord {
+    float x;
+    float y;
+    Type t = Type::Unknow;
+    int device = -1;
+    int Xaxis = -1;
+    int Yaxis = -1;
+  };
+
+
+  bool isPress(Key& k);
+  bool isRelease(Key& k);
+  bool getCoord(Coord& c);
+
+  int JoystickCount();
+  int JoystickNumAxes(int);
+  int openAllJoystick();
+
+  // for key mapping
+  Key whatKeyNow(SDL_Event*);
+  Coord whatCoordNow(SDL_Event*);
 
 }

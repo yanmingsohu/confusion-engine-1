@@ -24,6 +24,5 @@ namespace cfeg::singleton {
   asIScriptEngine& getScriptEngine();
   cfeg::Screen& getScreen();
   cfeg::FrameSync& globalSync();
-  cfeg::GameInput& getInput();
 
 }
