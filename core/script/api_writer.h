@@ -11,16 +11,16 @@ namespace cfeg::api {
     constexpr static const char End = '\n';
     constexpr static const char Tab = '\t';
 
-  private:
+  protected:
     std::stringstream buf;
     std::string filename;
 
   public:
     Writer(Str type, Str name);
-    ~Writer();
+    virtual ~Writer();
 
-    void add(Str decl, Str value);
-    void add(Str decl);
+    virtual void add(Str decl, Str value);
+    virtual void add(Str decl);
   };
 
 

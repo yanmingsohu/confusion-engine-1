@@ -9,13 +9,37 @@ namespace cfeg::api {
   static Writer* _gWriter = 0;
 
 
+  class GWriter : public Writer {
+  public:
+    GWriter(Str t, Str n) : Writer(t, n) {}
+
+    virtual void add(Str decl, Str value) {
+      auto ns = singleton::getScriptEngine().GetDefaultNamespace();
+      buf << Tab;
+      if (ns[0]) {
+        buf << '<' << ns << '>' << Tab;
+      }
+      buf << decl << Tab << value << End;
+    }
+
+    virtual void add(Str decl) {
+      auto ns = singleton::getScriptEngine().GetDefaultNamespace();
+      buf << Tab;
+      if (ns[0]) {
+        buf << '<' << ns << '>' << Tab;
+      }
+      buf << decl << End;
+    }
+  };
+
+
   Writer* globalWriter() {
     return _gWriter;
   }
 
 
   GlobalWriterScope::GlobalWriterScope() {
-    _gWriter = new Writer("Function", "global");
+    _gWriter = new GWriter("Function", "global");
   }
 
 
