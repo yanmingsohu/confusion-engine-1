@@ -83,6 +83,8 @@ run:
 
 clean:
 	rm -f game1-$(OS).tgz game.1
+	rm -f $(GDATA)/material/*.filamat 
+	rm -f $(GDATA)/material2/*.filamat 
 
 helpc:
 	$(MATC) --help

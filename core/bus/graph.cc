@@ -40,7 +40,12 @@ namespace cfeg::bus {
   }
 
   
-  void doing_graph_processor(Frame& frame) {
+  void doing_graph_processor(Frame& frame, bool once) {
+    if (once) {
+      graphManager()->runOnce(0);
+      return;
+    }
+
     for (;;) {
       if (!graphManager()->runOnce(frame.idleTime())) {
         break;

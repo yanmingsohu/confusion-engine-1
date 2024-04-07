@@ -93,11 +93,13 @@ namespace cfeg {
   };
 
 
+  class FrameSkip;
+
   class Screen : NoCopy {
   private:
     std::unique_ptr<SDL_Event> event;
     std::unique_ptr<Gui> gui;
-    std::shared_ptr<IGuiRender> skipCounter;
+    std::shared_ptr<FrameSkip> skipCounter;
     SDL_Window *sdl_win = 0;
     filament::Renderer* renderer = 0;
     filament::SwapChain* swapChain = 0;

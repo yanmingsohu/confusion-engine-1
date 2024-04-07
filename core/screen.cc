@@ -206,9 +206,6 @@ namespace cfeg {
 
 
   void Screen::oneFrame(Frame& frame) {
-    static int skip = 0;
-    static int sskip = 0;
-
     if (SDL_PollEvent(event.get())) {
       switch (event->type) {
       case SDL_EVENT_QUIT:
@@ -233,16 +230,16 @@ namespace cfeg {
     //   renderer->render(gui->guiView());
     //   bus::doing_graph_processor(frame);
     //   renderer->endFrame();
-    //   static_cast<FrameSkip*>(skipCounter.get())->reset();
+    //   skipCounter->reset();
     // } else {
     //   // When the gpu is busy, perform cpu tasks first
     //   bus::doing_graph_processor(frame);
-    //   static_cast<FrameSkip*>(skipCounter.get())->add();
+    //    skipCounter->add();
     // }
 
     while (!renderer->beginFrame(swapChain)) {
-      static_cast<FrameSkip*>(skipCounter.get())->add();
-      SDL_Delay(1);
+      skipCounter->add();
+      bus::doing_graph_processor(frame, true);
     }
 
     bus::goManager()->updateAll(bus::graphManager(), frame);
@@ -251,7 +248,7 @@ namespace cfeg {
     renderer->render(gui->guiView());
     bus::doing_graph_processor(frame);
     renderer->endFrame();
-    static_cast<FrameSkip*>(skipCounter.get())->reset();
+    skipCounter->reset();
   }
 
 
