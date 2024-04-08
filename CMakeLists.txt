@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15.0)
+cmake_minimum_required(VERSION 3.17.0)
 
 project (confusion-engine)
 
@@ -12,6 +12,10 @@ add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 message(STATUS "build dir: ${bdp}")
 find_package(OpenGL REQUIRED)
+
+if(APPLE)
+    enable_language(OBJC)
+endif()
 
 
 # Core
