@@ -31,13 +31,14 @@ namespace cfeg {
       PHYSFS_close(fh);
     }
 
-    size_t Read( void* pvBuffer, size_t pSize, size_t pCount) { 
-      return PHYSFS_readBytes(fh, pvBuffer, pSize * pCount);  
+    size_t Read( void* pvBuffer, size_t pSize, size_t pCount) {
+      return PHYSFS_readBytes(fh, pvBuffer, pSize * pCount) / pSize;
     }
 
     size_t Write( const void* pvBuffer, size_t pSize, size_t pCount) { 
+      // return PHYSFS_writeBytes(fh, pvBuffer, pSize * pCount) / pSize;
       Warn("readonly fs");
-      return -1;
+      return 0;
     }
 
     aiReturn Seek(size_t pOffset, aiOrigin pOrigin) { 
@@ -91,11 +92,7 @@ namespace cfeg {
     FSIOSystem(FileSystem *fs) {}
     ~FSIOSystem() {}
 
-    bool Exists( const string& pFile) const {
-      return PHYSFS_exists(pFile.c_str());
-    }
-
-    bool Exists( const char* pFile) const {
+    bool Exists( const char* pFile) const override {
       return PHYSFS_exists(pFile);
     }
 
@@ -104,11 +101,7 @@ namespace cfeg {
       return '/';
     }
 
-    Assimp::IOStream* Open( const string& pFile, const string& pMode) {
-      return Open(pFile.c_str(), pMode.c_str());
-    }
-
-    Assimp::IOStream* Open(const char* pFile, const char* pMode = "rb") {
+    Assimp::IOStream* Open(const char* pFile, const char* pMode = "rb") override {
       auto file = PHYSFS_openRead(pFile);
       if (!file) {
         return 0;
@@ -116,7 +109,7 @@ namespace cfeg {
       return new FSIOStream(pFile, file);
     }
 
-    void Close(Assimp::IOStream* pFile) { 
+    void Close(Assimp::IOStream* pFile) override { 
       delete pFile; 
     }
   };
@@ -163,7 +156,7 @@ namespace cfeg {
   bool FileSystem::readFile(string filename, char **buf, fileLength &size) {
     auto file = PHYSFS_openRead(filename.c_str());
     if (!file) {
-      Error("cannot open file {} {}", filename, PHYSFS_getLastError());
+      Error("Cannot open file `{}`, {}", filename, PHYSFS_getLastError());
       return false;
     }
     size = PHYSFS_fileLength(file);
@@ -180,6 +173,30 @@ namespace cfeg {
     bool r = readFile(filename, &buf, size);
     sbuf.set(buf, size);
     return r;
+  }
+
+
+  fileLength FileSystem::writeFile(string filename, const char *buf, fileLength size) {
+    auto file = PHYSFS_openWrite(filename.c_str());
+    if (!file) {
+      Error("Cannot open file `{}`, {}", filename, PHYSFS_getLastError());
+      return 0;
+    }
+    return PHYSFS_writeBytes(file, buf, size);
+  }
+
+
+  bool FileSystem::setWriteDir(std::string dir) {
+    if (PHYSFS_setWriteDir(dir.c_str())) {
+      readonly = false;
+      return true;
+    }
+    return false;
+  }
+
+
+  fileLength FileSystem::writeFile(string filename, string buf) {
+    return writeFile(filename, buf.c_str(), fileLength(buf.size()));
   }
 
 

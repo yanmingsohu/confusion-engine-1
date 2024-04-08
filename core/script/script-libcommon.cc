@@ -33,16 +33,29 @@ namespace cfeg {
     }
   }
 
+  
+  void script_vec_types();
+  void script_game_object();
+  void script_screen();
+  void script_misc_functions();
+  void script_math_module();
+  void script_material();
+  void script_input();
+
 
   void initScriptEngine() {
+    api::GlobalWriterScope __gw;
     asIScriptEngine &engine = singleton::getScriptEngine();
     engine.SetMessageCallback(asFUNCTION(onMsg), 0, asCALL_CDECL);
     RegisterStdString(&engine);
 
     script_vec_types();
-    script_game_object();
     script_screen();
     script_misc_functions();
+    script_math_module();
+    script_material();
+    script_game_object();
+    script_input();
   }
 
 }

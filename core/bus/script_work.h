@@ -4,7 +4,8 @@
 #include "core/script/script.h"
 #include "core/screen.h"
 #include "core/frame.h"
-#include "concurrentqueue/blockingconcurrentqueue.h"
+#include "core/script/ref.h"
+#include "core/bus/queue.h"
 #include <vector>
 
 namespace cfeg::bus {
@@ -12,30 +13,20 @@ namespace cfeg::bus {
   class ScriptWorkThread : NoCopy {
   public:
     class Req;
+
     // Action 会被频繁拷贝, 每个线程上都有一个实例
     // 如果希望多个线程访问同一个对象(比如队列), 则使用 std::shared_ptr
     class Action {
       friend class Req;
-    protected:
-      cfeg::Functions sfn;
     public:
       Action() = default;
-      // 用这个函数复制内部状态
-      Action(Action* other) {
-        sfn = other->sfn;
-      }
       virtual ~Action() = default;
-      void bind(asIScriptContext* c) {
-        sfn.bind(c);
-      }
-      bool hasLoop() {
-        return sfn.hasLoop();
-      }
-
+      virtual void bind(SoRef<asIScriptContext> c) = 0;
+      virtual bool hasLoop() = 0;
       virtual bool init() = 0;
       virtual bool loop(double sec) = 0;
-      // 构造并复制一个新对象, 别忘了 sfn
       virtual Action* copy() = 0;
+      virtual bool compile(Req& r) = 0;
     };
 
     using WorkPtr = std::unique_ptr<Action>;
@@ -51,6 +42,7 @@ namespace cfeg::bus {
     public:
       Req() = default;
       Req(std::string& fn, std::string& md, FixBuffer& b, bool et, Action* act);
+      Req(Action* act);
 
       uint32_t size() override { return buf.size(); }
       char* buffer() override { return buf.get(); }
@@ -59,7 +51,7 @@ namespace cfeg::bus {
 
       bool isEveryThread() { return everyThread; }
       WorkPtr&& moveWork() { return std::move(work); }
-      cfeg::Functions& funcRef() { return work->sfn; }
+      bool compile() { return work->compile(*this); }
 
       // 这里不能返回引用, 否则会生成一个临时 Req 并导致 work 指针被释放
       // 而返回的 work 仍然指向这个被释放的指针.
@@ -67,25 +59,28 @@ namespace cfeg::bus {
       void check();
     };
 
-    using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+    using Queue = cfeg::bus::Queue<Req>;
     using Works = std::vector<WorkPtr>;
 
   private:
-    Queue q;
+    cfeg::Frame frame;
     std::thread t;
     int id;
-    cfeg::Frame frame;
-    asIScriptContext* ctx = 0;
     float lastUsedTime = 0;
+    SoRef<asIScriptContext> ctx;
+    Works works;
+    Queue q;
+
+    bool makeWorks();
 
   public:
     ScriptWorkThread(int _id);
     ~ScriptWorkThread();
 
     void run();
-    bool makeWorks(Queue& rq, Works& wq);
     void push(Req&& s);
     float utime();
+    bool isTimeout();
   };
 
     
@@ -93,6 +88,7 @@ namespace cfeg::bus {
   public:
     using Req = ScriptWorkThread::Req;
     using Queue = ScriptWorkThread::Queue;
+    using AMods = std::unordered_map<std::string, SoRef<asIScriptModule>>;
 
   private:
     const int sc;
@@ -101,8 +97,8 @@ namespace cfeg::bus {
     Queue cq;
 
     void buildModuleVar(Req& req, ModuleConfig::Ptr& mc);
-    bool compile(Req& req);
-    ScriptWorkThread* findIdleThreads();
+    ScriptWorkThread* findIdleThread();
+    ScriptWorkThread* randomThread();
 
   public:
     ScriptWorkManager();

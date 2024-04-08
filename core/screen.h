@@ -2,37 +2,20 @@
 #include <stdint.h>
 #include <utils/Entity.h>
 #include <string>
-#include <map>
+#include <unordered_map>
 #include <memory>
+#include "filament/Engine.h"
+
 #include "core/fs.h"
 #include "core/types.h"
 #include "core/singleton.h"
-#include "filament/Engine.h"
-
-class SDL_Window;
-union SDL_Event;
-
-namespace filament {
-  class Engine;
-  class Renderer;
-  class SwapChain;
-  class Camera;
-  class View;
-  class Scene;
-  class MaterialInstance;
-  class Skybox;
-  class Texture;
-}
+#include "core/fila_helper.h"
+#include "core/extdecl.h"
 
 
 namespace cfeg {
 
   static const char APP_NAME[] = "Confusion Game Engine";
-
-  class FileSystem;
-  class Mat;
-  class Screen;
-  class Skybox;
 
 
   // 保持一个 Filament 对象, 不能复制, 不能释放所有权.
@@ -110,10 +93,14 @@ namespace cfeg {
   };
 
 
+  class FrameSkip;
+
   class Screen : NoCopy {
   private:
+    std::unique_ptr<SDL_Event> event;
+    std::unique_ptr<Gui> gui;
+    std::shared_ptr<FrameSkip> skipCounter;
     SDL_Window *sdl_win = 0;
-    SDL_Event *event = 0;
     filament::Renderer* renderer = 0;
     filament::SwapChain* swapChain = 0;
     filament::Camera* camera = 0;
@@ -121,7 +108,8 @@ namespace cfeg {
     filament::View* view = 0;
     filament::Scene* scene = 0;
 
-    int width, height;
+    int width = 800;
+    int height = 600;
     std::string title;
     Skybox skybox;
 
@@ -131,14 +119,14 @@ namespace cfeg {
     Screen();
     virtual ~Screen();
 
-    bool init();
-    void oneFrame();
+    bool init(SystemConf& conf);
+    void oneFrame(Frame&);
     void addEntity(utils::Entity);
     void setCamera(CameraInf &inf);
     void updateCamera(Vec3f& eye, Vec3f& center, Vec3f& up);
-    void setTitle(std::string);
     filament::Scene* getScene();
     void setSkybox(Skybox::Inf&);
+    SDL_Event* getEvent();
     
   private:  
     void releaseMaterial();
@@ -148,8 +136,7 @@ namespace cfeg {
 
   class MaterialFactory : NoCopy {
   private:
-    std::map<std::string, Mat*> materials;
-    Mat* defaultMat;
+    std::unordered_map<std::string, Mat*> materials;
 
     void releaseMaterial();
 
@@ -159,12 +146,9 @@ namespace cfeg {
     int size();
 
     // return NULL cannot found.
-    filament::MaterialInstance* getMat(std::string resName, 
-      bool independent=false, bool defaultIns=true);
-    
-    void loadMaterial(std::string filename, 
-      std::string resName, bool setDefault=false);
-    void loadMaterial(std::string resName, FixBuffer buf, bool setDefault=false);
+    filament::MaterialInstance* getMat(std::string resName, bool independent=false);
+    void loadMaterial(std::string filename, std::string resName);
+    void loadMaterial(std::string resName, FixBuffer buf);
   };
 
 }

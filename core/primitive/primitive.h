@@ -2,34 +2,18 @@
 #include <memory>
 #include <stdint.h>
 #include <functional>
-#include <map>
 #include <string>
 #include <cassert>
 #include <vector>
 
 #include "utils/Entity.h"
 #include "core/resource.h"
-
-struct aiScene;
-struct aiAABB;
-
-
-namespace filament {
-  class Engine;
-  class VertexBuffer;
-  class IndexBuffer;
-  class Box;
-  class RenderableManager;
-  class MaterialInstance;
-}
+#include "core/extdecl.h"
 
 
 namespace cfeg {
 
-  class Screen;
-  class MaterialFactory;
-  
-  
+
   class Primitive : public Res {
   public:
     using Ref = std::unique_ptr<Primitive>;
@@ -56,7 +40,7 @@ namespace cfeg {
     void set(uint16_t index, MI*);
     void merge(aiAABB*);
     // 调用之后 ModelData 为 NULL
-    void set(ModelData&);
+    void hold(ModelData&);
     uint16_t numMeshes();
     filament::Box& getAabb();
     std::string indexKey();
@@ -73,6 +57,7 @@ namespace cfeg {
   };
 
 
-  Primitive::Ref build_3d_model(ModelData&, std::string&);
+  Primitive::Ref build_3d_model(ModelData&, std::string&, GameLogicProxy*);
+  std::string show_attributes(filament::MaterialInstance *m);
 
 }

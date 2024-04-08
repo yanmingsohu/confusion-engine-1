@@ -4,11 +4,13 @@
 #include "filament/Material.h"
 #include "filament/MaterialInstance.h"
 #include "filament/Box.h"
+#include "filament/MaterialEnums.h"
 
-#include "core/primitive.h"
+#include "core/primitive/primitive.h"
 #include "core/singleton.h"
 #include "core/log.h"
 #include "assimp/scene.h"
+#include <sstream>
 
 namespace cfeg {
   
@@ -69,7 +71,7 @@ namespace cfeg {
   }
 
 
-  void Primitive::set(ModelData& src) {
+  void Primitive::hold(ModelData& src) {
     md = std::move(src);
   }
 
@@ -100,6 +102,48 @@ namespace cfeg {
         cb(i, vb[i], ib[i], mi[i]);
       }
     }
+  }
+
+
+  std::string show_attributes(Primitive::MI *m) {
+    using P = filament::Property;
+    const auto bitset = m->getMaterial()->getRequiredAttributes();
+    std::stringstream buf;
+
+    #define MP(n) \
+      if (bitset.getBitsAt(static_cast<uint8_t>(P::n))) \
+      buf << #n
+
+    buf << m->getName();
+    buf << "{";
+    MP(BASE_COLOR);
+    MP(ROUGHNESS);
+    MP(METALLIC);
+    MP(REFLECTANCE);
+    MP(AMBIENT_OCCLUSION);
+    MP(CLEAR_COAT);
+    MP(CLEAR_COAT_ROUGHNESS);
+    MP(CLEAR_COAT_NORMAL);
+    MP(ANISOTROPY);
+    MP(ANISOTROPY_DIRECTION);
+    MP(THICKNESS);
+    MP(SUBSURFACE_POWER);
+    MP(SUBSURFACE_COLOR);
+    MP(SHEEN_COLOR);
+    MP(SHEEN_ROUGHNESS);
+    MP(SPECULAR_COLOR);
+    MP(GLOSSINESS);
+    MP(EMISSIVE);
+    MP(NORMAL);
+    MP(POST_LIGHTING_COLOR);
+    MP(CLIP_SPACE_TRANSFORM);
+    MP(ABSORPTION);
+    MP(TRANSMISSION);
+    MP(IOR);
+    MP(MICRO_THICKNESS);
+    MP(BENT_NORMAL);
+    buf << "}";
+    return buf.str();
   }
 
 }

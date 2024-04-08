@@ -14,31 +14,43 @@ namespace cfeg {
   }
 
 
-  float Frame::usedTime() {
+  Frame::Num Frame::usedTime() {
     return ((e - b) * pffms);
   }
 
 
-  double Frame::now() {
-    return SDL_GetPerformanceCounter() / double(pff);
+  Frame::Num Frame::now() {
+    return SDL_GetPerformanceCounter() / Frame::Num(pff);
   }
 
 
   void Frame::wait() {
     auto w = waitTime();
-    if (w >= 0) {
+    if (w > 0) {
       SDL_Delay(w);
     }
   }
 
 
-  float Frame::waitTime() {
-    return fpsms - usedTime();
+  Frame::Num Frame::waitTime() {
+    return frameTime() - usedTime();
   }
 
 
-  float Frame::frameTime() {
+  Frame::Num Frame::frameTime() {
     return fpsms;
+  }
+
+
+  bool Frame::hasFreeTime() {
+    end();
+    return usedTime() < frameTime();
+  }
+
+
+  Frame::Num Frame::idleTime() {
+    end();
+    return frameTime() - usedTime();
   }
 
 
@@ -49,7 +61,9 @@ namespace cfeg {
 
 
   void Frame::print() {
-    printf(" [ %5lld %5.2fms %5.2fms ] \r", fc++, usedTime(), waitTime());
+    int fps = 1000/usedTime();
+    printf(" [ %5lld %5.2fms %5.2fms %5dfps] \r", 
+      fc++, usedTime(), waitTime(), fps > 9999 ? 9999 : fps);
   }
 
 

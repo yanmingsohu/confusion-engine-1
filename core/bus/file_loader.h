@@ -1,6 +1,7 @@
 #pragma once
 #include "core/bus/bus.h"
-#include "concurrentqueue/blockingconcurrentqueue.h"
+#include "core/bus/queue.h"
+#include "core/fs.h"
 #include <thread>
 
 namespace cfeg::bus {
@@ -14,10 +15,12 @@ namespace cfeg::bus {
       Callback callback;
 
       Req() = default;
-      Req(std::string& f, Callback c) : filename(f), callback(c) {}
+      Req(std::string& f, Callback c) : filename(trim(f)), callback(c) {}
+
+      static std::string trim(std::string&i);
     };
 
-    using Queue = moodycamel::BlockingConcurrentQueue<Req>;
+    using Queue = cfeg::bus::Queue<Req>;
 
   private:
     std::thread t;

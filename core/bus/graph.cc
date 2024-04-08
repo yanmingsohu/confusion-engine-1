@@ -1,36 +1,57 @@
 #include "core/bus/bus.h"
 #include "core/bus/graph.h"
 #include "core/bus/includs.h"
+#include "core/singleton.h"
+#include "core/frame.h"
+#include "filament/TransformManager.h"
 
 namespace cfeg::bus {
 
-  bool GraphManager::runOnce() {
+  constexpr int BUSY_COUNT = 30;
+
+
+  GraphManager::GraphManager()
+  : tm(singleton::getEngine().getTransformManager()) {
+  }
+
+
+  filament::TransformManager& GraphManager::getTransformManager() {
+    return tm;
+  }
+
+
+  bool GraphManager::runOnce(int waittime) {
     Req gr;
-    if (!q.try_dequeue(gr))
+    if (!q.popTimeout(gr, waittime))
       return false;
-    
-    gr.callback();
+      
+    gr.callback(this);
     return true;
   }
 
 
   void GraphManager::push(Req&& g) {
-    auto r = q.enqueue(g);
-    assert(r && "cannot enqueue");
+    q.push(std::forward<Req>(g));
+  }
+
+
+  bool GraphManager::notBusy() {
+    return q.count() < BUSY_COUNT;
   }
 
   
-  void doing_graph_processor(int maxMS) {
-    const Uint64 max = maxMS / 1000.0f * SDL_GetPerformanceFrequency();
-    const Uint64 now = SDL_GetPerformanceCounter();
-    const Uint64 end = now + max;
+  void doing_graph_processor(Frame& frame, bool once) {
+    if (once) {
+      graphManager()->runOnce(0);
+      return;
+    }
 
     for (;;) {
-      if (!graphManager()->runOnce()) {
+      if (!graphManager()->runOnce(frame.idleTime())) {
         break;
       }
 
-      if (SDL_GetPerformanceCounter() >= end) {
+      if (!frame.hasFreeTime()) {
         break;
       }
     }

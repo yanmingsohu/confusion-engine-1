@@ -20,22 +20,43 @@
 #include "core/singleton.h"
 #include "core/log.h"
 #include "core/fs.h"
+#include "core/gui/guio.h"
+#include "core/fila_helper.inc"
+#include "core/bus/bus.h"
+#include "core/bus/game_object.h"
+#include "core/game.h"
+#include "core/backend.h"
 
 #include "SDL3/SDL.h"
+#include "imgui.h"
 #include <assert.h>
 
 
 namespace cfeg {
 
   using string = std::string;
+  
 
-
-  inline filament::math::float4 from(Vec4f v) {
-    return { v.r, v.g, v.b, v.a };
-  }
-  inline filament::math::float3 from(Vec3f v) {
-    return { v.r, v.g, v.b };
-  }
+  class FrameSkip : public IGuiRender {
+  private:
+    int tskip = 0;
+    int sskip = 0;
+  public:
+    FrameSkip() {}
+    void render(Num now) override {
+      ImGui::Begin("Skip frame");
+      ImGui::Text("Total: %d", tskip);
+      ImGui::Text("Continuous: %d", sskip);
+      ImGui::End();
+    }
+    inline void add() {
+      ++tskip;
+      ++sskip;
+    }
+    inline void reset() {
+      sskip = 0;
+    }
+  };
 
 
   bool Texture::build(Texture::Inf& inf) {
@@ -85,24 +106,25 @@ namespace cfeg {
   }
 
 
-  Screen::Screen() : run(false), title(APP_NAME) {
-    event = new SDL_Event;
+  Screen::Screen() 
+  : run(false)
+  , title(APP_NAME)
+  , event(std::make_unique<SDL_Event>())
+  , gui(std::make_unique<Gui>()) 
+  {
   }
 
 
-  void Screen::setTitle(string t) {
-    title = t +" - "+ APP_NAME;
-  }
+  bool Screen::init(SystemConf& conf) {
+    title = conf.getName() +" - "+ APP_NAME;
 
-
-  bool Screen::init() {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
       Error("Error SDL2 Initialization: {}", SDL_GetError());
       return false;
     }
 
     sdl_win = SDL_CreateWindow(
-      title.c_str(), 800, 600, SDL_WINDOW_VULKAN);
+      title.c_str(), width, height, SDL_DRIVER_N);
 
     if (sdl_win == NULL) {
       Error("Error window creation");
@@ -112,8 +134,8 @@ namespace cfeg {
     sdl_version();
 
     auto native_win = SDL_GetProperty(
-      SDL_GetWindowProperties(sdl_win), 
-        SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+          SDL_GetWindowProperties(sdl_win), 
+          SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
     if (!native_win) {
       Error("Error window HWND");
       return false;
@@ -122,7 +144,7 @@ namespace cfeg {
     auto& engine = singleton::getEngine();
     renderer = engine.createRenderer();
     swapChain = engine.createSwapChain(native_win, 
-      filament::SwapChain::CONFIG_HAS_STENCIL_BUFFER);
+        filament::SwapChain::CONFIG_HAS_STENCIL_BUFFER);
 
     cameraEnt = utils::EntityManager::get().create();
     camera = engine.createCamera(cameraEnt);
@@ -131,15 +153,18 @@ namespace cfeg {
 
     view->setCamera(camera);
     view->setScene(scene);
-    view->setViewport({ 0, 0, 800, 600 });
+    view->setViewport({ 0, 0, uint32_t(width), uint32_t(height) });
     
+    skipCounter = std::make_shared<FrameSkip>();
+    gui->push(skipCounter);
+    gui->init(sdl_win, conf.gameSaveDir());
     run = true;
     return true;
   }
+  
 
-#undef near
-#undef far
-
+  #undef near
+  #undef far
   void Screen::setCamera(CameraInf &inf) {
     using Fov = filament::Camera::Fov;
     camera->setProjection(inf.fov, inf.aspect, inf.near, inf.far,
@@ -161,13 +186,13 @@ namespace cfeg {
     engine.destroy(scene);
     engine.destroyCameraComponent(cameraEnt);
     utils::EntityManager::get().destroy(cameraEnt);
+    singleton::getEngine().flushAndWait();
 
     releaseSDL();
   }
 
 
   void Screen::releaseSDL() {
-    delete event;
     if (sdl_win) {
       SDL_DestroyWindow(sdl_win);
     }
@@ -175,18 +200,55 @@ namespace cfeg {
   }
 
 
-  void Screen::oneFrame() {
-    if (SDL_PollEvent(event)) {
-      if (event->type == SDL_EVENT_QUIT) {
+  SDL_Event* Screen::getEvent() {
+    return event.get();
+  }
+
+
+  void Screen::oneFrame(Frame& frame) {
+    if (SDL_PollEvent(event.get())) {
+      switch (event->type) {
+      case SDL_EVENT_QUIT:
         Info("Quit event");
         run = false;
+        return;
+
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        SDL_SetWindowMouseGrab(sdl_win, SDL_TRUE);
+        break;
+
+      case SDL_EVENT_MOUSE_BUTTON_UP:
+        SDL_SetWindowMouseGrab(sdl_win, SDL_FALSE);
+        break;
       }
     }
 
-    if (renderer->beginFrame(swapChain)) {
-      renderer->render(view);
-      renderer->endFrame();
+    // if (renderer->beginFrame(swapChain)) {
+    //   bus::goManager()->updateAll(bus::graphManager(), frame);
+    //   renderer->render(view);
+    //   gui->oneFrame(event.get(), frame);
+    //   renderer->render(gui->guiView());
+    //   bus::doing_graph_processor(frame);
+    //   renderer->endFrame();
+    //   skipCounter->reset();
+    // } else {
+    //   // When the gpu is busy, perform cpu tasks first
+    //   bus::doing_graph_processor(frame);
+    //    skipCounter->add();
+    // }
+
+    while (!renderer->beginFrame(swapChain)) {
+      skipCounter->add();
+      bus::doing_graph_processor(frame, true);
     }
+
+    bus::goManager()->updateAll(bus::graphManager(), frame);
+    renderer->render(view);
+    gui->oneFrame(event.get(), frame);
+    renderer->render(gui->guiView());
+    bus::doing_graph_processor(frame);
+    renderer->endFrame();
+    skipCounter->reset();
   }
 
 
@@ -246,15 +308,15 @@ namespace cfeg {
   }
 
 
-  void MaterialFactory::loadMaterial(string filename, string resourceName, bool setDefault) {
+  void MaterialFactory::loadMaterial(string filename, string resourceName) {
     auto& fs = singleton::getFilesystem();
     FixBuffer buf;
     fs.readFile(filename, buf);
-    loadMaterial(resourceName, buf, setDefault);
+    loadMaterial(resourceName, buf);
   }
 
 
-  void MaterialFactory::loadMaterial(string resourceName, FixBuffer buf, bool setDefault) {
+  void MaterialFactory::loadMaterial(string resourceName, FixBuffer buf) {
     auto& engine = singleton::getEngine();
     auto mat = filament::Material::Builder()
               .package(buf.get(), buf.size())
@@ -262,10 +324,6 @@ namespace cfeg {
 
     Mat* handle = new Mat(buf, mat);
     materials.insert( std::pair(resourceName, handle) );
-
-    if (setDefault) {
-      defaultMat = handle;
-    }
   }
 
 
@@ -276,29 +334,16 @@ namespace cfeg {
       delete v;
     }
     materials.clear();
-    defaultMat = 0;
   }
 
 
-  filament::MaterialInstance* MaterialFactory::getMat(string name, 
-      bool independent, bool def) {
+  filament::MaterialInstance* MaterialFactory::getMat(string name, bool independent) {
     auto i = materials.find(name);
-    Mat* handle = NULL;
-
     if (i == materials.end()) {
-      if (defaultMat == NULL) {
-        return NULL;
-      }
-      handle = defaultMat;
-    } else {
-      handle = i->second;
+      return 0;
     }
-
-    if (def) {
-      return handle->defaultIns();
-    } else {
-      return handle->create(independent);
-    }
+    Mat* handle = i->second;
+    return handle->create(independent);
   }
 
 

@@ -7,6 +7,7 @@ namespace cfeg {
   class MaterialFactory;
   class Screen;
   class FrameSync;
+  class GameInput;
 }
 
 class asIScriptEngine;

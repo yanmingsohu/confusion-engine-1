@@ -2,6 +2,7 @@
 #include "core/bus/includs.h"
 #include "core/bus/file_loader.h"
 #include "core/frame.h"
+#include <sstream>
 
 namespace cfeg::bus {
 
@@ -20,8 +21,7 @@ namespace cfeg::bus {
 
 
   void ScriptWorkThread::push(Req&& s) {
-    auto r = q.enqueue(std::forward<Req>(s));
-    assert(r && "cannot enqueue");
+    q.push(std::forward<Req>(s));
   }
 
 
@@ -30,25 +30,30 @@ namespace cfeg::bus {
   } 
 
 
-  bool ScriptWorkThread::makeWorks(ScriptWorkThread::Queue& rq, Works& wq) {
+  bool ScriptWorkThread::isTimeout() {
+    frame.end();
+    lastUsedTime = frame.usedTime();
+    return lastUsedTime >= frame.frameTime();
+  }
+
+
+  bool ScriptWorkThread::makeWorks() {
     ScriptWorkThread::Req sr;
     bool workChanged = false;
     
-    while (rq.try_dequeue(sr)) {
+    while (q.tryPop(sr)) {
       WorkPtr work = sr.moveWork();
       work->bind(ctx);
       // 每个脚本都有 init() 
       if (work->init()) {
         // 如果有 loop() 则脚本注册到循环列表中, 每帧执行一次.
         if (work->hasLoop()) {
-          wq.push_back(std::move(work));
+          works.push_back(std::move(work));
           workChanged = true;
         }
       }
 
-      frame.end();
-      lastUsedTime = frame.usedTime();
-      if (lastUsedTime >= frame.frameTime()) {
+      if (isTimeout()) {
         break;
       }
     }
@@ -60,7 +65,7 @@ namespace cfeg::bus {
     asIScriptEngine& engine = singleton::getScriptEngine();
     // 此时 ctx 引用计数为 1
     ctx = engine.CreateContext();
-    Works works;
+    
     Works::iterator nowWork = works.end();
     FrameSync& sync = cfeg::singleton::globalSync();
     FrameSync::Flag syncFlag = 0;
@@ -68,7 +73,7 @@ namespace cfeg::bus {
     while (running()) {
       frame.begin();
 
-      if (makeWorks(q, works)) {
+      if (makeWorks()) {
         nowWork = works.begin();
       }
 
@@ -82,12 +87,10 @@ namespace cfeg::bus {
           nowWork++;
         } else {
           nowWork = works.erase(nowWork);
-          Error("Uninstall loop() script.");
+          // Warn("Uninstall work."); 
         }
 
-        frame.end();
-        lastUsedTime = frame.usedTime();
-        if (lastUsedTime >= frame.frameTime()) {
+        if (isTimeout()) {
           break;
         }
       } 
@@ -97,7 +100,6 @@ namespace cfeg::bus {
       syncFlag = sync.wait(syncFlag);
     }
 
-    ctx->Release();
     asThreadCleanup();
   }
 
@@ -108,7 +110,14 @@ namespace cfeg::bus {
                              bool et, 
                              Action* act) 
   : file(fn), mod(md), buf(b), everyThread(et), work(act) 
-  {}
+  {
+  }
+
+
+  ScriptWorkThread::Req::Req(Action* act)
+  : work(act), everyThread(false)
+  {
+  }
 
 
   void ScriptWorkThread::Req::check() {
@@ -144,29 +153,6 @@ namespace cfeg::bus {
   }
 
 
-  void ScriptWorkManager::buildModuleVar(Req& req, ModuleConfig::Ptr& mc) {
-    mc->addVar(mc->def("__file__", req.filename()));
-    mc->addVar(mc->def("__mod__", req.modName()));
-  }
-
-
-  bool ScriptWorkManager::compile(Req& req) {
-    if (!req.buffer()) {
-      Error("Cannot complie to NULL source");
-      return false;
-    }
-    ModuleConfig::Ptr mc = std::make_unique<ModuleConfig>();
-    buildModuleVar(req, mc);
-    auto r = compileScript(&req, req.funcRef(), mc);
-    if (r) {
-      Debug("Compile success `{}`", req.filename());
-    } else {
-      Error("Cannot compile script `{}`", req.filename());
-    }
-    return r;
-  }
-
-
   int ScriptWorkManager::script_work_count() {
     int cpu = SDL_GetCPUCount();
     int work = cpu - cpu / 10 - (cpu % 10 > 0 ? 1: 0);
@@ -175,8 +161,7 @@ namespace cfeg::bus {
 
 
   void ScriptWorkManager::push(Req &&s) {
-    auto r = cq.enqueue(std::forward<Req>(s));
-    assert(r && "cannot enqueue");
+    cq.push(std::forward<Req>(s));
   }
 
 
@@ -184,8 +169,8 @@ namespace cfeg::bus {
     while (running()) {
       Req sr;
       
-      while (cq.wait_dequeue_timed(sr, std::chrono::seconds(1))) {
-        if (compile(sr)) {
+      while (cq.popTimeout(sr)) {
+        if (sr.compile()) {
           if (sr.isEveryThread()) {
             sendEvery(sr);
           } else {
@@ -205,12 +190,13 @@ namespace cfeg::bus {
 
 
   void ScriptWorkManager::sendOne(Req& r) {
-    ScriptWorkThread *w = findIdleThreads();
+    // findIdleThread randomThread
+    ScriptWorkThread *w = findIdleThread();
     w->push(std::move(r));
   }
 
 
-  ScriptWorkThread* ScriptWorkManager::findIdleThreads() {
+  ScriptWorkThread* ScriptWorkManager::findIdleThread() {
     ScriptWorkThread *w = scriptWorks[0];
     float ut = w->utime();
 
@@ -223,12 +209,31 @@ namespace cfeg::bus {
     return w;
   }
 
+
+  ScriptWorkThread* ScriptWorkManager::randomThread() {
+    static int t = 0;
+    if (t >= sc) {
+      t = 0;
+    }
+    return scriptWorks[t++];
+  }
+
+
+  static void buildModuleVar(ScriptWorkThread::Req& req, ModuleConfig::Ptr& mc) {
+    mc->addVar(mc->def("__file__", req.filename()));
+    mc->addVar(mc->def("__mod__", req.modName()));
+  }
+
     
   void load_script(std::string& filename, bool everyThread) {
     class Flat : public ScriptWorkThread::Action {
+    private:
+      cfeg::Functions sfn;
     public:
       Flat() = default;
-      Flat(Flat* f) : ScriptWorkThread::Action(f) {}
+      Flat(Flat* f) {
+        sfn = f->sfn;
+      }
       virtual bool init() override {
         return sfn.$init();
       }
@@ -237,6 +242,27 @@ namespace cfeg::bus {
       }
       virtual Action* copy() override {
         return new Flat(this);
+      }
+      virtual void bind(SoRef<asIScriptContext> c) override {
+        sfn.bind(c);
+      }
+      virtual bool hasLoop() override {
+        return sfn.hasLoop();
+      }
+      virtual bool compile(ScriptWorkThread::Req& req) override {
+        if (!req.buffer()) {
+          Error("Cannot complie to NULL source");
+          return false;
+        }
+        ModuleConfig::Ptr mc = std::make_unique<ModuleConfig>();
+        buildModuleVar(req, mc);
+        auto r = compileScript(&req, sfn, mc);
+        if (r) {
+          Debug("Compile success `{}`", req.filename());
+        } else {
+          Error("Cannot compile script `{}`", req.filename());
+        }
+        return r;
       }
     };
 
@@ -247,5 +273,41 @@ namespace cfeg::bus {
 
     fileLoader()->push(FileLoaderManager::Req(filename, fcb));
   }
+
+
+  static bool getFilename(std::string& s, std::string& fn) {
+    if (s.size() <= 0) return false;
+    if (s[0] == '#') return false;
+    
+    int i = 0;
+    while (i < s.size()) {
+      if (!std::isspace(s[i])) break;
+      ++i;
+    }
+    if (i < s.size()) {
+      int j = i;
+      while (j < s.size() && s[j] != '#') ++j;
+      fn = s.substr(i, j);
+      return fn.size() > 0;
+    }
+    return false;
+  }
   
+
+  void loadScriptList(std::string path) {
+    auto fcb = [](std::string& fn, FixBuffer buf) {
+      Info("Load scripts list from `{}`", fn);
+      std::istringstream ibuf(buf.string());
+      std::string line;
+
+      while (std::getline(ibuf, line)) {
+        std::string filename;
+        if (getFilename(line, filename)) {
+          load_script(filename, false);
+        }
+      }
+    };
+    
+    fileLoader()->push(FileLoaderManager::Req(path, fcb));
+  }
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "core/config.h"
+#include "core/script/ref.h"
 #include <memory>
 #include <string>
 #include <functional>
@@ -8,6 +9,8 @@
 class asIScriptFunction;
 class asIScriptModule;
 class asIScriptContext;
+class asITypeInfo;
+class asIScriptObject;
 
 
 namespace cfeg {
@@ -15,6 +18,8 @@ namespace cfeg {
   class Functions;
   class SourceCode;
   class ModuleConfig;
+  class GameObject;
+  class MaterialBinding;
   struct FunctionArg;
   struct InternalFunctions;
   
@@ -55,12 +60,12 @@ namespace cfeg {
 
   class Functions {
   private:
-    std::shared_ptr<InternalFunctions> f;
+    std::shared_ptr<InternalFunctions> pf;
     std::string filename;
     std::string modname;
-    asIScriptContext* ctx = 0;
+    SoRef<asIScriptContext> ctx = 0;
 
-    bool call(asIScriptFunction* f, SetArgs args = 0);
+    bool call(SoRef<asIScriptFunction> f, SetArgs args = 0);
     void update(asIScriptModule* mod, std::string &file, std::string &modname);
 
   public:
@@ -69,15 +74,50 @@ namespace cfeg {
 
     bool isOk();
     bool hasLoop();
-    void bind(asIScriptContext* c);
+    void bind(SoRef<asIScriptContext> c);
 
     bool $init();
     bool $loop(double sec);
 
     friend bool compileScript(SourceCode*, Functions&, ModuleConfig::Ptr&);
   };
+
+
+  class GameLogicProxy {
+  private:
+    SoRef<asITypeInfo> type;
+    SoRef<asIScriptObject> instance;
+    SoRef<asIScriptContext> ctx;
+    SoRef<asIScriptFunction> $onFrame;
+    SoRef<asIScriptFunction> $bind;
+    SoRef<asIScriptFunction> $unbind;
+    SoRef<asIScriptFunction> $onMaterial;
+    std::string module;
+
+  public:
+    GameLogicProxy(std::string&, asITypeInfo*, asIScriptObject*);
+    ~GameLogicProxy();
+    void bindContext(SoRef<asIScriptContext>);
+    void onFrame(double);
+    void bind(GameObject*);
+    void unbind();
+    void onMaterial(MaterialBinding*);
+  };
+
+
+  class ICounter {
+  public:
+    virtual ~ICounter() = default;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+  };
  
 
   void initScriptEngine();
   bool compileScript(SourceCode* code, Functions &f, ModuleConfig::Ptr& c);
+  bool createLogic(std::unique_ptr<GameLogicProxy>&, 
+                   SoRef<asIScriptContext>,
+                   std::string& module, 
+                   std::string &classname);
+  bool isIGameLogic(asITypeInfo* type);
 }

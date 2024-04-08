@@ -1,8 +1,8 @@
 #include "core/game.h"
 #include "core/config.h"
 #include "core/welcome.h"
-#include "core/singleton.h"
 #include "core/log.h"
+#include "core/version.h"
 
 #include <exception> 
 #include <stdio.h>
@@ -40,6 +40,8 @@ static void printWelcome() {
   char* st = wel;
   char* ed;
 
+  ConfusionEngineVersion ver;
+
   for (int i=0; ;++i) {
     ed = strchr(st, '\n');
     if (!ed) break;
@@ -48,8 +50,7 @@ static void printWelcome() {
     if ((i > 1) && (i < 9)) {
       printcolor(i, st);
     } else if (i == 10) {
-      printf("%s v%d.%d\n", st, 
-          CONFUSION_ENGINE_VER_MAJ, CONFUSION_ENGINE_VER_MIN);
+      printf("%s v%d.%d.%d\n", st, ver.maj, ver.min, ver.build);
     } else {
       printf("%s\n", st);
     }

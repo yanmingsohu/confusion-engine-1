@@ -1,6 +1,7 @@
 #include "core/bus/bus.h"
 #include "core/bus/file_loader.h"
 #include "core/bus/includs.h"
+#include <cctype>
 
 namespace cfeg::bus {
 
@@ -18,7 +19,7 @@ namespace cfeg::bus {
 
     while (running()) {
       Req fr;
-      if (q.wait_dequeue_timed(fr, std::chrono::seconds(1))) {
+      if (q.popTimeout(fr)) {
         FixBuffer buf;
         if (fs.readFile(fr.filename, buf)) {
           fr.callback(fr.filename, buf);
@@ -29,20 +30,29 @@ namespace cfeg::bus {
 
 
   void FileLoaderManager::push(Req &&f) {
-    auto r = q.enqueue(f);
-    assert(r && "cannot enqueue");
+    q.push(std::forward<Req>(f));
   }
 
 
   void load_material(std::string& filename, std::string& mName) {
-    auto fcb = [&](std::string& fn, FixBuffer buf) {
+    auto fcb = [mName](std::string& fn, FixBuffer buf) {
       cfeg::MaterialFactory &mf = cfeg::singleton::getMaterialFactory();
-      int size = mf.size();
-      mf.loadMaterial(mName, buf, size == 0);
-      Debug("Load meterial [{}]=`{}`", mName, filename);
+      mf.loadMaterial(mName, buf);
+      Debug("Load meterial [{}] from `{}`", mName, fn);
     };
 
     fileLoader()->push(FileLoaderManager::Req(filename, fcb));
+  }
+
+
+  std::string FileLoaderManager::Req::trim(std::string& s) {
+    int st = 0;
+    int ed = s.size()-1;
+
+    while ((st < s.size()) && std::isspace(s[st])) ++st;
+    while ((ed > 0) && std::isspace(s[ed])) --ed;
+
+    return s.substr(st, ed+1);
   }
 
 }

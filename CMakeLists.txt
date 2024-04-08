@@ -87,8 +87,12 @@ set(imguiSrc
     ${imguiDir}/imgui.cpp 
     ${imguiDir}/imgui_draw.cpp 
     ${imguiDir}/imgui_tables.cpp
-    ${imguiDir}/imgui_widgets.cpp)
+    ${imguiDir}/imgui_widgets.cpp
+    ${imguiDir}/backends/imgui_impl_sdl3.cpp
+    ${imguiDir}/backends/imgui_impl_sdlrenderer3.cpp
+    )
 add_library(imguiLib OBJECT ${imguiSrc})
+target_link_libraries(imguiLib PUBLIC SDL3::SDL3-static)
 target_include_directories(imguiLib PUBLIC ${imguiDir})
 target_link_libraries(coreLib PUBLIC imguiLib)
 
@@ -111,16 +115,35 @@ add_subdirectory(bullet3)
 set(BULLET_LIBRARIES # copy from bullet3/CMakeLists.txt
     LinearMath Bullet3Common BulletInverseDynamics 
     BulletCollision BulletDynamics BulletSoftBody)
-target_link_libraries(coreLib PUBLIC ${BULLET_LIBRARIES}) 
+target_link_libraries(coreLib PRIVATE ${BULLET_LIBRARIES}) 
 target_include_directories(coreLib PUBLIC bullet3/src) 
 
 
 # filament - a real-time physically based rendering engine for ...
 file(GLOB_RECURSE filamentLib 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
-target_include_directories(coreLib PUBLIC 
+add_library(filament STATIC core/filament.cc 
+    ${bdp}/filament.conf/libs/filagui/generated/resources/filagui_resources.c)
+target_link_libraries(filament PUBLIC ${filamentLib})
+target_include_directories(filament PUBLIC 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
-target_link_libraries(coreLib PUBLIC ${filamentLib})
+target_link_libraries(coreLib PRIVATE filament)
+
+function(find_filalib libname) 
+    find_library(${libname}_LIB ${libname} 
+        PATHS ${bdp}/filament.conf/libs/${libname}/${CMAKE_BUILD_TYPE}/ 
+        REQUIRED)
+    target_link_libraries(filament PUBLIC ${${libname}_LIB})
+    message(Load ${${libname}_LIB})
+endfunction()
+
+# Compiled filagui uses inconsistent ImGui context
+# target_include_directories(filament PUBLIC filament/libs/filagui/include)
+# find_filalib(filagui)
+# find_filalib(utils)
+# IF (WIN32)
+#     target_link_libraries(filament PRIVATE Shlwapi.lib)
+# endif()
 
 
 # daScript [not used]
@@ -148,3 +171,13 @@ set(USE_STATIC_CRT ON)
 add_subdirectory(assimp)
 target_link_libraries(coreLib PUBLIC assimp::assimp)
 
+
+# STB images loader
+set(STB_PATH filament/third_party/stb)
+add_library(stb_lib STATIC ${STB_PATH}/stb_image.cpp)
+target_include_directories(stb_lib PUBLIC ${STB_PATH})
+target_link_libraries(coreLib PRIVATE stb_lib)
+
+
+# magic_enum
+target_include_directories(coreLib PUBLIC magic_enum/include)

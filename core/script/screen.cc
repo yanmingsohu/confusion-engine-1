@@ -10,7 +10,7 @@ namespace cfeg {
   }
 
 
-  void script_screen() {
+  static void texture_inf() {
     ClassInfo<Texture::Inf> t("TextureInf");
     t.objValue();
     t.prop("uint width", asOFFSET(Texture::Inf, width));
@@ -24,22 +24,47 @@ namespace cfeg {
     t.prop("uint8 sg", asOFFSET(Texture::Inf, sg));
     t.prop("uint8 sb", asOFFSET(Texture::Inf, sb));
     t.prop("uint8 sa", asOFFSET(Texture::Inf, sa));
+  }
 
+
+  /**
+   * Vec4f c;
+   * c.set(0.1, 0.123, 0.25, 1.0);
+   * SkyboxInf sk;
+   * sk.color = c;
+   */
+  static void skeybox_inf() {
     ClassInfo<Skybox::Inf> s("SkyboxInf");
     s.objValue();
     s.prop("Vec4f color", asOFFSET(Skybox::Inf, color));
     s.prop("float intensity", asOFFSET(Skybox::Inf, intensity));
     s.prop("bool sun", asOFFSET(Skybox::Inf, sun));
     s.prop("TextureInf tex", asOFFSET(Skybox::Inf, tex));
+  }
 
-    ClassInfo<CameraInf> carmi("CameraInf");
-    carmi.objValue();
-    s.prop("double fov", asOFFSET(CameraInf, fov));
-    s.prop("double aspect", asOFFSET(CameraInf, aspect));
-    s.prop("double near", asOFFSET(CameraInf, near));
-    s.prop("double far", asOFFSET(CameraInf, far));
-    s.prop("bool useVertical", asOFFSET(CameraInf, useVertical));
 
+  /**
+   * CameraInf ci;
+   * ci.fov = 60;
+   * s.setCamera(ci);
+   */
+  static void camera_inf() {
+    ClassInfo<CameraInf> c("CameraInf");
+    c.objValue();
+    c.prop("double fov", asOFFSET(CameraInf, fov));
+    c.prop("double aspect", asOFFSET(CameraInf, aspect));
+    c.prop("double near", asOFFSET(CameraInf, near));
+    c.prop("double far", asOFFSET(CameraInf, far));
+    c.prop("bool useVertical", asOFFSET(CameraInf, useVertical));
+  }
+
+
+  /**
+   * Screen@ s = getScreen();
+   * s.setSkybox(sk);
+   * s.updateCamera(...)
+   */
+  static void screen_inf() {
     ClassInfo<Screen> sc("Screen");
     sc.objGlobalRef();
     sc.method("void setSkybox(SkyboxInf &in)", asMETHOD(Screen, setSkybox));
@@ -48,6 +73,14 @@ namespace cfeg {
       asMETHOD(Screen, updateCamera));
 
     glb_func("Screen& getScreen()", singleton::getScreen);
+  }
+
+
+  void script_screen() {
+    texture_inf();
+    skeybox_inf();
+    camera_inf();
+    screen_inf();
   }
 
 }
