@@ -63,13 +63,13 @@ namespace cfeg::bus {
     using Works = std::vector<WorkPtr>;
 
   private:
+    Queue q;
     cfeg::Frame frame;
     std::thread t;
     int id;
     float lastUsedTime = 0;
     SoRef<asIScriptContext> ctx;
     Works works;
-    Queue q;
 
     bool makeWorks();
 
@@ -91,10 +91,10 @@ namespace cfeg::bus {
     using AMods = std::unordered_map<std::string, SoRef<asIScriptModule>>;
 
   private:
+    Queue cq;
     const int sc;
     ScriptWorkThread** scriptWorks;
     std::thread ct;
-    Queue cq;
 
     void buildModuleVar(Req& req, ModuleConfig::Ptr& mc);
     ScriptWorkThread* findIdleThread();

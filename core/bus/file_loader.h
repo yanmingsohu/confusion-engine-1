@@ -23,8 +23,8 @@ namespace cfeg::bus {
     using Queue = cfeg::bus::Queue<Req>;
 
   private:
-    std::thread t;
     Queue q;
+    std::thread t;
 
   public:
     FileLoaderManager();

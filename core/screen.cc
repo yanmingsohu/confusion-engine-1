@@ -178,7 +178,7 @@ namespace cfeg {
 
 
   Screen::~Screen() {
-    scene->setSkybox(0);
+    // scene->setSkybox(0);
     auto& engine = singleton::getEngine();
     engine.destroy(swapChain);
     engine.destroy(renderer);

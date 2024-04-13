@@ -74,11 +74,11 @@ namespace cfeg::bus {
     };
 
   private:
+    Queue q;
     std::mutex forTypes;
     SoRef<asIScriptContext> ctx;
     Types types;
     GArray gameObjects;
-    Queue q;
     std::thread t;
 
     void run();

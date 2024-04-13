@@ -45,6 +45,7 @@ help:
 	@echo " make dpk      -- Build game data package 'game.1'"
 	@echo " make gpk      -- Build debug game package 'game1-$(OS).tgz'"
 	@echo " make run      -- run "
+	@echo " make rundbg   -- run with debugger"
 	@echo " make clean    -- delete generated files"
 	@echo " make d=0 <T>  -- target with release"
 	@echo " make d=1 <T>  -- target with debug(default)"
@@ -79,6 +80,9 @@ gpk:
 
 run:
 	../_build/$(TC)/$(exefile)
+
+rundbg:
+	lldb ../_build/$(TC)/$(exefile) -o 'run'
 
 clean:
 	rm -f game1-$(OS).tgz game.1

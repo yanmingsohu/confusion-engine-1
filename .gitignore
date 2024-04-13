@@ -11,6 +11,7 @@
 *.tmp
 *.exp
 .DS_Store
+**/.DS_Store
 
 bullet3/**
 daScript/**

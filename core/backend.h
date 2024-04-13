@@ -8,7 +8,7 @@
 #define __VULKAN_DRV    2
 #define __METAL_DRV     3
 
-#define BACKEND_DRV   __VULKAN_DRV
+#define BACKEND_DRV   __METAL_DRV
 
 
 #if (BACKEND_DRV == __VULKAN_DRV)

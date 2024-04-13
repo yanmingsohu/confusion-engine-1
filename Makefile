@@ -10,7 +10,7 @@ debug ?= $(d)
 ifeq ($(OS),Windows_NT)
 	CMOPT := -G "Visual Studio 17 2022"
 	exefile := confusion-engine.exe
-	objfile := -e \\.obj$ -e \\.pch$ -e \\.ifc$ -e \\.pdb$ -e \\.ilk$ 
+	objfile := -e '\.obj$$' -e '\.pch$$' -e '\.ifc$$' -e '\.pdb$$' -e '\.ilk$$' 
 	MSVCR_DBG := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDebug
 	MSVCR_REL := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 	Find := cmd /C dir /S /B 
@@ -24,7 +24,7 @@ else
   endif
 	
 	exefile := confusion-engine
-	objfile := -e \\.o$
+	objfile := -e "\.o$$" -e "\.a$$"
 	Find := find
 endif
 
