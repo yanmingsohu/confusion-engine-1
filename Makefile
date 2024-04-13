@@ -10,7 +10,7 @@ debug ?= $(d)
 ifeq ($(OS),Windows_NT)
 	CMOPT := -G "Visual Studio 17 2022"
 	exefile := confusion-engine.exe
-	objfile := -e .obj -e .pch -e .ifc -e .pdb -e .ilk 
+	objfile := -e \\.obj$ -e \\.pch$ -e \\.ifc$ -e \\.pdb$ -e \\.ilk$ 
 	MSVCR_DBG := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDebug
 	MSVCR_REL := -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 	Find := cmd /C dir /S /B 
@@ -18,12 +18,13 @@ else
 	UNAME_S := $(shell uname -s)
 	ifeq ($(UNAME_S),Darwin)
     CMOPT := -G "Ninja"
+		OS := Apple
 	else
 		CMOPT :=
   endif
 	
 	exefile := confusion-engine
-	objfile := .o
+	objfile := -e \\.o$
 	Find := find
 endif
 
@@ -102,7 +103,7 @@ $(build)/$(TC)/$(exefile): $(build)/CMakeCache.txt allwaydo
 
 
 main: init $(build)/$(TC)/$(exefile)
-	@ls --block-size=M -l "$(build)/$(TC)/$(exefile)"
+	@ls -lah "$(build)/$(TC)/$(exefile)"
 	@echo ">>" OK
 
 all: main inc_version

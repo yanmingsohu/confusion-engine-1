@@ -43,7 +43,7 @@ namespace cfeg {
   public:
     using Flag = uint32_t;
   private:
-    std::atomic::atomic<Flag> i;
+    std::atomic<Flag> i;
   public:
     FrameSync();
     void nextFrame();

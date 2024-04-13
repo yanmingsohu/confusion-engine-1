@@ -5,8 +5,11 @@ class asIScriptFunction;
 class asIScriptModule;
 class asIScriptContext;
 
-namespace cfeg {
+#ifdef __clang__
+#include "angelscript.h"
+#endif
 
+namespace cfeg {
 
   template<class So> class SoRefConstructor {
   public:

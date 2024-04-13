@@ -6,6 +6,10 @@
 #include <memory>
 #include <vector>
 
+#ifdef __clang__
+#include "assimp/material.h"
+#endif
+
 namespace cfeg {
 
   typedef unsigned char stbi_uc;

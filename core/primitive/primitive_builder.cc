@@ -19,6 +19,7 @@
 #include "utils/EntityManager.h"
 
 #include <filesystem>
+#include <sstream>
 #include "stb_image.h"
 #include "assimp/scene.h"
 
@@ -102,7 +103,7 @@ namespace cfeg {
         snprintf(msg, sizeof(msg), "%lld", *static_cast<int64_t*>(e.mData));
         break;
       case AI_UINT32:
-        snprintf(msg, sizeof(msg), "%ld", *static_cast<uint32_t*>(e.mData));
+        snprintf(msg, sizeof(msg), "%u", *static_cast<uint32_t*>(e.mData));
         break;
 
       case AI_AISTRING:

@@ -4,7 +4,10 @@ struct aiScene;
 struct aiAABB;
 struct aiMaterial;
 class asIScriptContext;
+
+#ifdef _MSC_VER
 enum aiTextureType;
+#endif
 
 struct SDL_Window;
 struct SDL_Renderer;

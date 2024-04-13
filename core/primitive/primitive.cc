@@ -23,7 +23,8 @@ namespace cfeg {
 
 
   static filament::Box from(aiAABB &ab) {
-    return Box(from(ab.mMin), from(ab.mMax));
+    // return filament::Box(from(ab.mMin), from(ab.mMax));
+    return filament::Box().set(from(ab.mMin), from(ab.mMax));
   }
 
 

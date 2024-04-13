@@ -29,8 +29,9 @@ namespace cfeg {
    * TODO: thread safe https://en.cppreference.com/w/cpp/container#Iterator_invalidation
    */
   template<class T> class ResCache {
-  public:
+  private:
     struct Wrap;
+  public:
     using Key     = std::string;
     using PValue  = T*;
     using Cache   = std::unordered_map<Key, Wrap>;
@@ -107,7 +108,7 @@ namespace cfeg {
       assert(v != 0 && "null pointer");
       std::shared_ptr<Clearer> pc(new Clearer(*this, v));
       if (cache.count(v->indexKey()) > 0) {
-        throw std::exception("Is exists index of Value in Cache");
+        throw std::invalid_argument("Is exists index of Value in Cache");
       }
 
       Guard guard(lock);
@@ -115,7 +116,7 @@ namespace cfeg {
       typename Cache::value_type pair(v->indexKey(), w);
       auto res = cache.insert(pair);
       if (!res.second) {
-        throw std::exception("Is exists index of Value in Cache");
+        throw std::invalid_argument("Is exists index of Value in Cache");
       }
       return Handle(w);
     }

@@ -14,7 +14,13 @@ message(STATUS "build dir: ${bdp}")
 find_package(OpenGL REQUIRED)
 
 if(APPLE)
-    enable_language(OBJC)
+  enable_language(OBJC)
+  enable_language(ASM)
+  set(RES_ext ".apple.S")
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}) 
+  find_package(Vulkan REQUIRED)
+else()
+  set(RES_ext ".c")
 endif()
 
 
@@ -30,6 +36,7 @@ set(allLib
 # Main Executable
 add_executable(confusion-engine core/main.cc)
 target_link_libraries(confusion-engine PRIVATE ${allLib})
+# target_link_libraries(coreLib Vulkan::Vulkan)
 
 # Tests
 include(test/CMakeLists.txt)
@@ -122,12 +129,16 @@ target_include_directories(coreLib PUBLIC bullet3/src)
 # filament - a real-time physically based rendering engine for ...
 file(GLOB_RECURSE filamentLib 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
+
 add_library(filament STATIC core/filament.cc 
-    ${bdp}/filament.conf/libs/filagui/generated/resources/filagui_resources.c)
+    ${bdp}/filament.conf/libs/filagui/generated/resources/filagui_resources${RES_ext})
 target_link_libraries(filament PUBLIC ${filamentLib})
 target_include_directories(filament PUBLIC 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
+target_include_directories(filament PRIVATE
+    ${bdp}/filament.conf/libs/filagui/generated/resources/)
 target_link_libraries(coreLib PRIVATE filament)
+
 
 function(find_filalib libname) 
     find_library(${libname}_LIB ${libname} 

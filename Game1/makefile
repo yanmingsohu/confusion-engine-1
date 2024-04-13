@@ -14,11 +14,10 @@ else
   UNAME_P := $(shell uname -p)
   OS := $(UNAME_S).$(UNAME_P)
 	ifeq ($(UNAME_S),Darwin)
-    @echo 
+    exefile := confusion-engine
 	else
-    @echo
+    exefile := confusion-engine
   endif
-	exefile := confusion-engine
 endif
 
 
