@@ -132,10 +132,9 @@ namespace cfeg {
     }
 
     sdl_version();
-
+  
     auto native_win = SDL_GetProperty(
-          SDL_GetWindowProperties(sdl_win), 
-          SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+          SDL_GetWindowProperties(sdl_win), HWND_PROP, NULL);
     if (!native_win) {
       Error("Error window HWND");
       return false;

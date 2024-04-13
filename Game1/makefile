@@ -9,14 +9,17 @@ endif
 
 ifeq ($(OS),Windows_NT)
 	exefile := confusion-engine.exe
+	matfmt  := vulkan
 else
 	UNAME_S := $(shell uname -s)
   UNAME_P := $(shell uname -p)
   OS := $(UNAME_S).$(UNAME_P)
 	ifeq ($(UNAME_S),Darwin)
     exefile := confusion-engine
+		matfmt  := metal
 	else
     exefile := confusion-engine
+		matfmt  := vulkan
   endif
 endif
 
@@ -33,7 +36,7 @@ BUILD_MAT2 := $(patsubst %.mat, %.filamat, $(SRC_MAT2))
 
 #-PfeatureLevel=0 -t 
 #--api [opengl(default), vulkan, metal, all]
-MATC_FLAGS := -PstereoscopicType=instanced --api vulkan
+MATC_FLAGS := -PstereoscopicType=instanced --api $(matfmt)
 
 
 .PHONY: help mat dpk gpk run clean waitmsg helpc

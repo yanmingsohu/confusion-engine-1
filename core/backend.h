@@ -23,3 +23,11 @@
 #else
   #error Must define BACKEND_DRV
 #endif
+
+
+// see: SDL_GetWindowProperties()
+#ifdef _WIN32
+  #define HWND_PROP SDL_PROP_WINDOW_WIN32_HWND_POINTER
+#elif defined(TARGET_OS_MAC)
+  #define HWND_PROP SDL_PROP_WINDOW_COCOA_WINDOW_POINTER
+#endif

@@ -15,6 +15,9 @@ clen: `make clean`
 
 ~~ add `add_compile_options("/MT$<$<CONFIG:Debug>:d>")` to `physfs` projects. ~~
 
+on Macos:
+  `brew install coreutils [findutils]` 解决 cp 等命令兼容.
+
 # Design
 
 ## Mod
