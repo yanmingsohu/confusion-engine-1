@@ -46,8 +46,8 @@ namespace cfeg {
       genCounter();
     }
 
-    void podValue() {
-      engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE | asGetTypeTraits<T>());
+    void podValue(uint32_t opt=0) {
+      engine.RegisterObjectType(name, sizeof(T), asOBJ_VALUE | asGetTypeTraits<T>() | opt);
       api.add("<Copy>");
     }
 

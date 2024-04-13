@@ -72,7 +72,7 @@ namespace cfeg {
   template<class T>
   static void typeDiv(const char* name, const char* type) {
     ClassInfo<T> div_t(name);
-    div_t.podValue();
+    div_t.podValue(asOBJ_APP_CLASS_ALLINTS);
     div_t.genConstruct();
     div_t.genDestruct();
     div_t.opAssignConstruct();
