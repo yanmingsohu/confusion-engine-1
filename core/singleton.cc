@@ -15,7 +15,13 @@ namespace cfeg::singleton {
     filament::Engine *engine;
 
     EngineRef() {
-      engine = filament::Engine::create(FILAMENT_DRIVER_N);
+      // engine = filament::Engine::create(FILAMENT_DRIVER_N);
+      filament::Engine::Config engineConfig = {};
+      engine = filament::Engine::Builder()
+                .backend(FILAMENT_DRIVER_N)
+                .featureLevel(filament::backend::FeatureLevel::FEATURE_LEVEL_3)
+                .config(&engineConfig)
+                .build();
     }
     ~EngineRef() {
       filament::Engine::destroy(&engine);

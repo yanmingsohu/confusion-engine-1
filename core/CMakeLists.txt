@@ -38,3 +38,8 @@ set(coreSrc
   core/script/api_writer.cc
   core/script/input.cc
 )
+
+if(APPLE)
+  set(coreSrc ${coreSrc}
+    core/backendHelper.mm)
+endif()

@@ -8,7 +8,21 @@
 #define __VULKAN_DRV    2
 #define __METAL_DRV     3
 
-#define BACKEND_DRV   __METAL_DRV
+
+
+// see: SDL_GetWindowProperties()
+#if defined(_WIN32)
+  #define HWND_PROP     SDL_PROP_WINDOW_WIN32_HWND_POINTER
+  #define BACKEND_DRV   __VULKAN_DRV
+#elif defined(__APPLE__)
+  struct SDL_Window;
+  void* getNativeWindow(SDL_Window* sdlWindow);
+  #define HWND_PROP     SDL_PROP_WINDOW_COCOA_WINDOW_POINTER
+  #define BACKEND_DRV   __METAL_DRV
+#else
+  #define BACKEND_DRV   __VULKAN_DRV
+  // #warning "This platform Undefined backend, use VULKAN"
+#endif
 
 
 #if (BACKEND_DRV == __VULKAN_DRV)
@@ -22,12 +36,4 @@
   #define FILAMENT_DRIVER_N   filament::Engine::Backend::METAL
 #else
   #error Must define BACKEND_DRV
-#endif
-
-
-// see: SDL_GetWindowProperties()
-#ifdef _WIN32
-  #define HWND_PROP SDL_PROP_WINDOW_WIN32_HWND_POINTER
-#elif defined(TARGET_OS_MAC)
-  #define HWND_PROP SDL_PROP_WINDOW_COCOA_WINDOW_POINTER
 #endif

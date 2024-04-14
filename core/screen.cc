@@ -133,8 +133,14 @@ namespace cfeg {
 
     sdl_version();
   
+  #ifdef TARGET_OS_MAC
+    auto native_win = getNativeWindow(sdl_win);
+    filament::Viewport vsize(0, 0, width*2, height*2);
+  #else
     auto native_win = SDL_GetProperty(
           SDL_GetWindowProperties(sdl_win), HWND_PROP, NULL);
+    filament::Viewport vsize(0, 0, width, height);
+  #endif
     if (!native_win) {
       Error("Error window HWND");
       return false;
@@ -152,7 +158,7 @@ namespace cfeg {
 
     view->setCamera(camera);
     view->setScene(scene);
-    view->setViewport({ 0, 0, uint32_t(width), uint32_t(height) });
+    view->setViewport(vsize);
     
     skipCounter = std::make_shared<FrameSkip>();
     gui->push(skipCounter);

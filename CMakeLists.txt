@@ -38,6 +38,7 @@ add_executable(confusion-engine core/main.cc)
 target_link_libraries(confusion-engine PRIVATE ${allLib})
 # target_link_libraries(coreLib Vulkan::Vulkan)
 
+
 # Tests
 include(test/CMakeLists.txt)
 
@@ -104,7 +105,7 @@ target_include_directories(imguiLib PUBLIC ${imguiDir})
 target_link_libraries(coreLib PUBLIC imguiLib)
 
 
-# SDL
+# SDL3
 set(SDL_STATIC ON)
 set(SDL_SHARED OFF)
 set(SDL_TEST_LIBRARY OFF)
