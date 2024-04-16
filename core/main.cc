@@ -76,6 +76,6 @@ int main() {
     printf("Error: %s \n", e.what());
   }
 
-  printf("\n\tbye.\n");
+  printf("\n\tbye.\n\n");
   return 0;
 }

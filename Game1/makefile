@@ -16,7 +16,7 @@ else
   OS := $(UNAME_S).$(UNAME_P)
 	ifeq ($(UNAME_S),Darwin)
     exefile := confusion-engine
-		matfmt  := metal
+		matfmt  := opengl
 	else
     exefile := confusion-engine
 		matfmt  := vulkan
@@ -70,7 +70,7 @@ $(MATP):
 	mkdir -p $@
 
 mat: $(MATP) waitmsg $(BUILD_MAT) $(BUILD_MAT2)
-	cp -fuv ../_build/filament.conf/filament/generated/material/* $(MATP)
+	cp -fv ../_build/filament.conf/filament/generated/material/* $(MATP)
 	@echo Build material OK
 
 

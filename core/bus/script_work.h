@@ -65,11 +65,11 @@ namespace cfeg::bus {
   private:
     Queue q;
     cfeg::Frame frame;
-    std::thread t;
     int id;
     float lastUsedTime = 0;
     SoRef<asIScriptContext> ctx;
     Works works;
+    std::thread t;
 
     bool makeWorks();
 

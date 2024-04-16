@@ -48,6 +48,7 @@ namespace cfeg {
     std::vector<filament::VertexBuffer*> mVertexBuffers;
     std::vector<filament::IndexBuffer*> mIndexBuffers;
     std::vector<filament::MaterialInstance*> mMaterialInstances;
+    bool mHasSynced = false;
 
   public:
     GuiInternal(SDL_Window* window) {
@@ -57,11 +58,12 @@ namespace cfeg {
 
       // Create a simple alpha-blended 2D blitting material.
       mMaterial = Material::Builder()
-              .package(FILAGUI_RESOURCES_PACKAGE, FILAGUI_RESOURCES_UIBLIT_SIZE)
+              .package(FILAGUI_RESOURCES_PACKAGE + FILAGUI_RESOURCES_UIBLIT_OFFSET, 
+                       FILAGUI_RESOURCES_UIBLIT_SIZE)
               .build(*mEngine);
 
       createAtlasTexture();
-
+      
       utils::EntityManager& em = utils::EntityManager::get();
       mCameraEntity = em.create();
       mCamera = mEngine->createCamera(mCameraEntity);
@@ -82,8 +84,7 @@ namespace cfeg {
       int width, height;
       SDL_GetWindowSize(window, &width, &height);
       mCamera->setProjection(
-        Camera::Projection::ORTHO, 
-        0.0, double(width), double(height), 0.0, 0.0, 1.0);
+          Camera::Projection::ORTHO, 0.0, double(width), double(height), 0.0, 0.0, 1.0);
       mView->setViewport({ 0, 0, uint32_t(width), uint32_t(height) });
     }
 
@@ -97,7 +98,7 @@ namespace cfeg {
           mEngine->destroy(mi);
       }
       mEngine->destroy(mMaterial);
-      // mEngine->destroy(mTexture);
+      mEngine->destroy(mTexture);
       for (auto& vb : mVertexBuffers) {
           mEngine->destroy(vb);
       }
@@ -115,12 +116,13 @@ namespace cfeg {
     }
 
     void renderDrawData(ImDrawData* commands) {
+      mHasSynced = false;
       auto& rcm = mEngine->getRenderableManager();
       ImGuiIO& io = ImGui::GetIO();
 
       // Avoid rendering when minimized and scale coordinates for retina displays.
-      int fbwidth = (int)(io.DisplaySize.x * io.DisplayFramebufferScale.x);
-      int fbheight = (int)(io.DisplaySize.y * io.DisplayFramebufferScale.y);
+      const int fbwidth = (int)(io.DisplaySize.x * io.DisplayFramebufferScale.x);
+      const int fbheight = (int)(io.DisplaySize.y * io.DisplayFramebufferScale.y);
       if (fbwidth == 0 || fbheight == 0)
           return;
       commands->ScaleClipRects(io.DisplayFramebufferScale);
@@ -130,7 +132,7 @@ namespace cfeg {
 
       // Count how many primitives we'll need, then create a Renderable builder.
       size_t nPrims = 0;
-      std::unordered_map<uint64_t, filament::MaterialInstance*> scissorRects;
+      // std::unordered_map<uint64_t, filament::MaterialInstance*> scissorRects;
       for (int cmdListIndex = 0; cmdListIndex < commands->CmdListsCount; cmdListIndex++) {
           const ImDrawList* cmds = commands->CmdLists[cmdListIndex];
           nPrims += cmds->CmdBuffer.size();
@@ -139,7 +141,7 @@ namespace cfeg {
       rbuilder.boundingBox({{ 0, 0, 0 }, { 10000, 10000, 10000 }}).culling(false);
 
       // Ensure that we have a material instance for each primitive.
-      size_t previousSize = mMaterialInstances.size();
+      const size_t previousSize = mMaterialInstances.size();
       if (nPrims > mMaterialInstances.size()) {
           mMaterialInstances.resize(nPrims);
           for (size_t i = previousSize; i < mMaterialInstances.size(); i++) {
@@ -157,9 +159,11 @@ namespace cfeg {
           populateVertexData(bufferIndex,
                   cmds->VtxBuffer.Size * sizeof(ImDrawVert), cmds->VtxBuffer.Data,
                   cmds->IdxBuffer.Size * sizeof(ImDrawIdx), cmds->IdxBuffer.Data);
+
           for (const auto& pcmd : cmds->CmdBuffer) {
             if (pcmd.UserCallback) {
                 pcmd.UserCallback(cmds, &pcmd);
+                // printf("User callback %x\n", &pcmd.UserCallback);
             } else {
               MaterialInstance* materialInstance = mMaterialInstances[primIndex];
               materialInstance->setScissor(
@@ -169,11 +173,7 @@ namespace cfeg {
                   (uint16_t) (pcmd.ClipRect.w - pcmd.ClipRect.y));
 
               if (pcmd.TextureId) {
-                TextureSampler sampler(
-                    TextureSampler::MinFilter::LINEAR, 
-                    TextureSampler::MagFilter::LINEAR);
-                materialInstance->setParameter("albedo",
-                    (Texture const*)pcmd.TextureId, sampler);
+                materialInstance->setParameter("albedo", (Texture const*)pcmd.TextureId, mSampler);
               } else {
                 materialInstance->setParameter("albedo", mTexture, mSampler);
               }
@@ -189,6 +189,7 @@ namespace cfeg {
           }
           bufferIndex++;
       }
+
       if (commands->CmdListsCount > 0) {
         rbuilder.build(*mEngine, mRenderable);
       }
@@ -196,6 +197,7 @@ namespace cfeg {
 
   private:
     void createVertexBuffer(size_t bufferIndex, size_t capacity) {
+      syncThreads();
       mEngine->destroy(mVertexBuffers[bufferIndex]);
       mVertexBuffers[bufferIndex] = VertexBuffer::Builder()
               .vertexCount(capacity)
@@ -212,6 +214,7 @@ namespace cfeg {
 
 
     void createIndexBuffer(size_t bufferIndex, size_t capacity) {
+      syncThreads();
       mEngine->destroy(mIndexBuffers[bufferIndex]);
       mIndexBuffers[bufferIndex] = IndexBuffer::Builder()
               .indexCount(capacity)
@@ -252,10 +255,12 @@ namespace cfeg {
       }
       size_t nVbBytes = requiredVertCount * sizeof(ImDrawVert);
       void* vbFilamentData = malloc(nVbBytes);
+      // if (!vbFilamentData) Error("malloc fail!");
       memcpy(vbFilamentData, vbImguiData, nVbBytes);
       mVertexBuffers[bufferIndex]->setBufferAt(*mEngine, 0,
               VertexBuffer::BufferDescriptor(vbFilamentData, nVbBytes,
                   [](void* buffer, size_t size, void* user) {
+                      // printf("free vertex %x\n", buffer);
                       free(buffer);
                   }, /* user = */ nullptr));
 
@@ -268,10 +273,12 @@ namespace cfeg {
       }
       size_t nIbBytes = requiredIndexCount * 2;
       void* ibFilamentData = malloc(nIbBytes);
+      // if (!ibFilamentData) Error("malloc fail!");
       memcpy(ibFilamentData, ibImguiData, nIbBytes);
       mIndexBuffers[bufferIndex]->setBuffer(*mEngine,
               IndexBuffer::BufferDescriptor(ibFilamentData, nIbBytes,
                   [](void* buffer, size_t size, void* user) {
+                      // printf("free index %x\n", buffer);
                       free(buffer);
                   }, /* user = */ nullptr));
     }
@@ -282,12 +289,12 @@ namespace cfeg {
       ImGuiIO& io = ImGui::GetIO();
       // Create the grayscale texture that ImGui uses for its glyph atlas.
       static unsigned char* pixels;
-      int width, height;
-      io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
-      size_t size = (size_t) (width * height * 4);
+      int width, height, psize;
+      io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height, &psize);
+      const size_t size = (size_t) (width * height * psize);
+      // printf("Atlas %d %d %d %d\n", width, height, size, psize);
       Texture::PixelBufferDescriptor pb(
-              pixels, size,
-              Texture::Format::RGBA, Texture::Type::UBYTE);
+              pixels, size, Texture::Format::RGBA, Texture::Type::UBYTE);
       mTexture = Texture::Builder()
               .width((uint32_t) width)
               .height((uint32_t) height)
@@ -298,8 +305,17 @@ namespace cfeg {
       mTexture->setImage(*mEngine, 0, std::move(pb));
 
       mSampler = TextureSampler(
-        TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR);
+          TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR);
       mMaterial->setDefaultParameter("albedo", mTexture, mSampler);
+    }
+
+    void syncThreads() {
+      if (!mHasSynced) {
+          // This is called only when ImGui needs to grow a vertex buffer, which occurs a few times
+          // after launching and rarely (if ever) after that.
+          Fence::waitAndDestroy(mEngine->createFence());
+          mHasSynced = true;
+      }
     }
   };
 
@@ -418,6 +434,7 @@ namespace cfeg {
   bool Gui::oneFrame(SDL_Event* event, Frame& f) {
     if (isEmpty()) return true;
 
+    ImGui::SetCurrentContext(ctx);
     ImGui_ImplSDL3_ProcessEvent(event);
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
@@ -425,7 +442,7 @@ namespace cfeg {
     renderQueue(f);
 
     ImGui::Render();
-    gi->renderDrawData(ImGui::GetDrawData());//TODO:......fail
+    gi->renderDrawData(ImGui::GetDrawData()); //TODO:......fail
 
     if (!configPath.empty()) {
       ImGuiIO& io = ImGui::GetIO();

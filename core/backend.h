@@ -18,7 +18,7 @@
   struct SDL_Window;
   void* getNativeWindow(SDL_Window* sdlWindow);
   #define HWND_PROP     SDL_PROP_WINDOW_COCOA_WINDOW_POINTER
-  #define BACKEND_DRV   __METAL_DRV
+  #define BACKEND_DRV   __OPEN_GL_DRV
 #else
   #define BACKEND_DRV   __VULKAN_DRV
   // #warning "This platform Undefined backend, use VULKAN"

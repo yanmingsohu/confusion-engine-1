@@ -10,15 +10,15 @@ include_directories(.)
 # add_compile_definitions(_ITERATOR_DEBUG_LEVEL=0)
 add_compile_options("$<$<C_COMPILER_ID:MSVC>:/utf-8>")
 add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
-message(STATUS "build dir: ${bdp}")
-find_package(OpenGL REQUIRED)
+message(STATUS "Build DIR: ${bdp}")
+find_package(OpenGL REQUIRED) # bullet3 need
 
 if(APPLE)
   enable_language(OBJC)
   enable_language(ASM)
   set(RES_ext ".apple.S")
   set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}) 
-  find_package(Vulkan REQUIRED)
+  # find_package(Vulkan REQUIRED)
 else()
   set(RES_ext ".c")
 endif()
@@ -131,31 +131,20 @@ target_include_directories(coreLib PUBLIC bullet3/src)
 file(GLOB_RECURSE filamentLib 
     "${bdp}/filament.${CMAKE_BUILD_TYPE}/lib/*/*")
 
-add_library(filament STATIC core/filament.cc 
-    ${bdp}/filament.conf/libs/filagui/generated/resources/filagui_resources${RES_ext})
+add_library(filament STATIC core/filament.cc )
 target_link_libraries(filament PUBLIC ${filamentLib})
-target_include_directories(filament PUBLIC 
-    "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
-target_include_directories(filament PRIVATE
-    ${bdp}/filament.conf/libs/filagui/generated/resources/)
-target_link_libraries(coreLib PRIVATE filament)
+target_include_directories(filament PUBLIC "${bdp}/filament.${CMAKE_BUILD_TYPE}/include")
+target_link_libraries(coreLib PUBLIC filament)
 
-
-function(find_filalib libname) 
-    find_library(${libname}_LIB ${libname} 
-        PATHS ${bdp}/filament.conf/libs/${libname}/${CMAKE_BUILD_TYPE}/ 
-        REQUIRED)
-    target_link_libraries(filament PUBLIC ${${libname}_LIB})
-    message(Load ${${libname}_LIB})
+function(fila_lib_res libname) 
+  set(LP ${bdp}/filament.conf/libs/${libname})
+  set(LN fila_lib_${libname})
+  add_library(${LN} STATIC ${LP}/generated/resources/${libname}_resources${RES_ext})
+  target_include_directories(${LN} PRIVATE ${LP}/generated/resources/)
+  target_link_libraries(filament PRIVATE ${LN})
 endfunction()
 
-# Compiled filagui uses inconsistent ImGui context
-# target_include_directories(filament PUBLIC filament/libs/filagui/include)
-# find_filalib(filagui)
-# find_filalib(utils)
-# IF (WIN32)
-#     target_link_libraries(filament PRIVATE Shlwapi.lib)
-# endif()
+fila_lib_res(filagui)
 
 
 # daScript [not used]
