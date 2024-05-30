@@ -83,9 +83,14 @@ namespace cfeg {
 
       int width, height;
       SDL_GetWindowSize(window, &width, &height);
+      #ifdef TARGET_OS_MAC
+        // width <<= 1;
+        // height <<= 1;
+      #endif
+      
       mCamera->setProjection(
-          Camera::Projection::ORTHO, 0.0, double(width), double(height), 0.0, 0.0, 1.0);
-      mView->setViewport({ 0, 0, uint32_t(width), uint32_t(height) });
+          Camera::Projection::ORTHO, 0.0, double(width/2), double(height/2), 0.0, 0.0, 1.0);
+      mView->setViewport({ 0, 0, uint32_t(width*2), uint32_t(height*2) });
     }
 
     ~GuiInternal() {

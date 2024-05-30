@@ -112,6 +112,7 @@ namespace cfeg {
       sync.nextFrame();
     }
 
+    singleton::getEngine().flushAndWait();
     sysframe->begin();
     sync.quit();
   }

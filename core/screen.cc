@@ -141,6 +141,7 @@ namespace cfeg {
           SDL_GetWindowProperties(sdl_win), HWND_PROP, NULL);
     filament::Viewport vsize(0, 0, width, height);
   #endif
+
     if (!native_win) {
       Error("Error window HWND");
       return false;

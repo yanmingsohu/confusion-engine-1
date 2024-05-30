@@ -28,6 +28,7 @@ void* getNativeWindow(SDL_Window* sdlWindow) {
     
   #if (BACKEND_DRV == __OPEN_GL_DRV)
     [view setWantsBestResolutionOpenGLSurface:YES];
+    // [view NSHighResolutionCapable:NO];
     return view;
 
   #elif (BACKEND_DRV == __METAL_DRV)
