@@ -109,6 +109,7 @@ main: init $(build)/$(TC)/$(exefile)
 all: main inc_version
 
 allwaydo:
+	@echo wait...
 
 # find big file:
 # du -a _build | sort -n -r | head -n 20
